@@ -54,4 +54,7 @@ internal class Head(
     val y: Float,
     /** The sign the note needs before it where it needs one: 1 a sharp, -1 a flat, 0 a natural. */
     val accidental: Int?,
+    /** Which of the seven notes from C (0) to B (6) it is, and whether the key spells it with a sharp (1), a flat (-1) or neither (0). */
+    val letter: Int,
+    val alteration: Int,
 )

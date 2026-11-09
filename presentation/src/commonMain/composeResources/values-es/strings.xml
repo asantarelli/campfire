@@ -824,6 +824,17 @@
     <string name="score_error_not_guitar_pro">Este no es un archivo de Guitar Pro.</string>
     <string name="score_error_unsupported">Esta versión de Guitar Pro todavía no se puede leer. Solo se leen los archivos de Guitar Pro 3, 4 y 5.</string>
     <string name="score_error_unexpected_end">El archivo se corta antes de terminar la partitura.</string>
+    <string name="score_note_names">Nombres de las notas</string>
+    <string name="score_scroll_start">Desplazar la partitura sola</string>
+    <string name="score_scroll_stop">Detener el desplazamiento</string>
+    <string name="score_scroll_slower">Desplazar más lento</string>
+    <string name="score_scroll_faster">Desplazar más rápido</string>
+    <string name="score_scroll_speed">Velocidad de desplazamiento %1$d</string>
+    <string name="score_click_start">Iniciar el metrónomo</string>
+    <string name="score_click_stop">Detener el metrónomo</string>
+    <string name="score_tempo_slower">Metrónomo más lento</string>
+    <string name="score_tempo_faster">Metrónomo más rápido</string>
+    <string name="score_tempo_value">%1$d BPM</string>
     <string name="score_unreadable">No se puede leer esta partitura.</string>
     <string name="score_error_corrupt">El archivo está dañado y no se puede leer.</string>
     <!-- Song editor screen -->

@@ -202,6 +202,29 @@ internal class MetronomeController(
 
     fun stopMetronome() = metronome.stop()
 
+    /**
+     * Starts a click at [bpm] in [timeSignature], which is a score's, with everything else about how it sounds as the player set
+     * it, or stops the one that plays. The click of a score is not bound to a song or to the Metronome tab: the sheet that started it
+     * stops it as it closes, and a tempo stepped there is [updateMetronomeForScore].
+     */
+    fun toggleMetronomeForScore(bpm: Int, timeSignature: TimeSignature) {
+        if (metronome.playback.value is MetronomePlayback.Playing) metronome.stop() else metronome.start(scorePattern(bpm, timeSignature))
+    }
+
+    /** Moves a click that plays for a score to [bpm], from the next beat. */
+    fun updateMetronomeForScore(bpm: Int, timeSignature: TimeSignature) = metronome.update(scorePattern(bpm, timeSignature), fromNextBar = false)
+
+    private fun scorePattern(bpm: Int, timeSignature: TimeSignature) = metronomeSettings.value.let { settings ->
+        MetronomePattern(
+            bpm = MetronomePattern.coerceBpm(bpm),
+            timeSignature = timeSignature,
+            beatLevels = settings.beatLevelsOf(timeSignature),
+            subdivision = settings.subdivision,
+            sound = settings.sound,
+            volume = settings.volume,
+        )
+    }
+
     fun previewMetronomeSound(sound: MetronomeSound) = metronome.preview(sound, BeatLevel.ACCENT)
 
     fun updateMetronomeSettings(change: MetronomeSettings.() -> MetronomeSettings) =

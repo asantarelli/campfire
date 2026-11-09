@@ -69,7 +69,7 @@ internal class MeasurePainter(private val context: LayoutContext) {
         val (step, alteration) = pitchPosition(tuning + note.fret + 12, key)
         val current = accidentals[step] ?: keyAlteration(step.mod(7), key)
         val accidental = if (alteration != current) alteration.also { accidentals[step] = it } else null
-        return Head(step = step, y = 4f - (step - 30) * 0.5f, accidental = accidental)
+        return Head(step = step, y = 4f - (step - 30) * 0.5f, accidental = accidental, letter = step.mod(7), alteration = alteration)
     }
 
     /** What is written over the staves: the chords, the texts and the tempo. */

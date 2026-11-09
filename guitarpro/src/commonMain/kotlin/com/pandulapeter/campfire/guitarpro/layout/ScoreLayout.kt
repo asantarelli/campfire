@@ -23,6 +23,11 @@ public data class LayoutOptions(
     val showTab: Boolean = true,
     /** The stems and beams under the tablature, which say how long each note lasts. */
     val showRhythm: Boolean = true,
+    /**
+     * The seven names of the notes from C to B, which are written inside every notehead where there are some: the letters, or the syllables
+     * the player reads them by. Null leaves the heads empty.
+     */
+    val noteNames: List<String>? = null,
 )
 
 /** The page: its systems from the top, and how big it is, in staff spaces. */

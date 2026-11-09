@@ -22,6 +22,9 @@ import androidx.compose.ui.test.performClick
 import com.pandulapeter.campfire.data.model.importing.ImportedFile
 import com.pandulapeter.campfire.presentation.resources.Res
 import com.pandulapeter.campfire.presentation.resources.import_files
+import com.pandulapeter.campfire.presentation.resources.score_click_start
+import com.pandulapeter.campfire.presentation.resources.score_note_names
+import com.pandulapeter.campfire.presentation.resources.score_scroll_start
 import com.pandulapeter.campfire.presentation.resources.score_staff
 import com.pandulapeter.campfire.presentation.resources.score_tablature
 import com.pandulapeter.campfire.presentation.resources.import_review_confirm
@@ -53,6 +56,17 @@ internal class ScoreSheetTest {
         onNodeWithText(string(Res.string.score_staff)).performClick()
         // The page keeps one of the two: the staff, which the second tap would have taken away, is still shown.
         onNodeWithText(string(Res.string.score_staff)).assertExists()
+    }
+
+    @Test
+    fun `a score can scroll by itself and be played along with a click, and its notes can be named`() = runAppTest(pickedFiles = listOf(score)) {
+        importScore()
+        onNodeWithText(SCORE_TITLE).performClick()
+        // The short score of the fixture fits the sheet, so there is nothing for the button to scroll to: it is there, and off.
+        onNodeWithContentDescription(string(Res.string.score_scroll_start)).assertExists()
+        onNodeWithContentDescription(string(Res.string.score_click_start)).assertExists()
+        onNodeWithText(string(Res.string.score_note_names)).performClick()
+        onNodeWithText(string(Res.string.score_note_names)).assertExists()
     }
 
     @Test

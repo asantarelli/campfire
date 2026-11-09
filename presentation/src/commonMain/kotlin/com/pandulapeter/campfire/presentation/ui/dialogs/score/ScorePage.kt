@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -43,8 +43,8 @@ internal fun ColumnScope.ScorePage(
     score: Score,
     view: ScoreView,
     contentPadding: PaddingValues,
+    listState: LazyListState,
 ) {
-    val listState = rememberLazyListState()
     val background = sheetContainerColor()
     val colors = MaterialTheme.colorScheme
     val palette = remember(colors, background) {
@@ -63,6 +63,7 @@ internal fun ColumnScope.ScorePage(
                         showNotation = shown.showNotation,
                         showTab = shown.showTab,
                         showRhythm = shown.showRhythm,
+                        noteNames = shown.noteNames,
                     ),
                 )
             }

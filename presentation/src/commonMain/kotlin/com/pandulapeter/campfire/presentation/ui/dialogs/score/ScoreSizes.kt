@@ -19,6 +19,9 @@ internal object ScoreSizes {
     const val MAX = 16
     const val DEFAULT = 10
 
+    /** The least a staff space is for the names written in the noteheads to be read. */
+    const val NOTE_NAMES_MIN = 14
+
     /** How many dp the page is padded by on each side, which the room the systems are set in leaves out. */
     const val PAGE_PADDING = 12
 

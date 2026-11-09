@@ -194,6 +194,8 @@ internal class PreferencesController(
 
     fun setChordDotLabels(value: UserPreferences.ChordDotLabels) = changeUserPreferences { copy(chordDotLabels = value) }
 
+    fun setScoreNoteNamesShown(value: Boolean) = changeUserPreferences { copy(areScoreNoteNamesShown = value) }
+
     /** Adds an answer of the neck trainer to the totals kept over every session. */
     fun recordNeckTraining(isHit: Boolean) = changeUserPreferences {
         copy(neckTrainerAttempts = neckTrainerAttempts + 1, neckTrainerHits = neckTrainerHits + if (isHit) 1 else 0)

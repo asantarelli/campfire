@@ -823,6 +823,17 @@
     <string name="score_error_not_guitar_pro">Ez nem Guitar Pro-fájl.</string>
     <string name="score_error_unsupported">A Guitar Pro ezen verzióját még nem lehet beolvasni. Csak a Guitar Pro 3, 4 és 5 fájljait lehet.</string>
     <string name="score_error_unexpected_end">A fájl a kotta vége előtt megszakad.</string>
+    <string name="score_note_names">Hangok nevei</string>
+    <string name="score_scroll_start">A kotta automatikus görgetése</string>
+    <string name="score_scroll_stop">A görgetés leállítása</string>
+    <string name="score_scroll_slower">Lassabb görgetés</string>
+    <string name="score_scroll_faster">Gyorsabb görgetés</string>
+    <string name="score_scroll_speed">Görgetési sebesség: %1$d</string>
+    <string name="score_click_start">A metronóm indítása</string>
+    <string name="score_click_stop">A metronóm leállítása</string>
+    <string name="score_tempo_slower">Lassabb metronóm</string>
+    <string name="score_tempo_faster">Gyorsabb metronóm</string>
+    <string name="score_tempo_value">%1$d BPM</string>
     <string name="score_unreadable">Ez a kotta nem olvasható.</string>
     <string name="score_error_corrupt">A fájl sérült, nem olvasható.</string>
     <!-- Song editor screen -->

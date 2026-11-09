@@ -47,6 +47,7 @@ internal class NotationPainter(private val options: LayoutOptions) {
                 val y = top + head.y
                 ledgerLines(draws, headX, head.y, top)
                 draws += Glyphs.notehead(headX, y, value)
+                options.noteNames?.let { names -> draws += noteName(names, head, headX, y, value) }
                 head.accidental?.let { alteration ->
                     val signX = column.x - 1.5f - accidentalSlot
                     draws += when (alteration) {
@@ -70,6 +71,22 @@ internal class NotationPainter(private val options: LayoutOptions) {
         }
         stemsAndBeams(draws, columns, groups, ends, top)
         tuplets(draws, columns, ends, top)
+    }
+
+    /** The name of the note written inside its head: in the page's color on a filled one, in ink on a hollow one. */
+    private fun noteName(names: List<String>, head: Head, x: Float, y: Float, value: Int): Draw {
+        val sign = when (head.alteration) {
+            1 -> "\u266F"
+            -1 -> "\u266D"
+            else -> ""
+        }
+        val name = names.getOrElse(head.letter) { "" } + sign
+        val size = when {
+            name.length <= 1 -> 0.85f
+            name.length == 2 -> 0.68f
+            else -> 0.52f
+        }
+        return textOf(x, y, name, size, Anchor.CENTER, TextStyle.BOLD, if (value >= 4) Tone.PAPER else Tone.INK)
     }
 
     /** Heads that are a step apart do not fit side by side on one stem: the second goes to the other side of it. */

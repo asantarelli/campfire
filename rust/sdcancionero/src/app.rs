@@ -1274,7 +1274,7 @@ impl eframe::App for App {
             Screen::Settings => self.settings_screen(ui),
             Screen::Score => {
                 let colors = SongColors::of(self.settings.is_dark);
-                let action = self.score.as_mut().map(|score| score.show(ui, &colors)).unwrap_or(ScoreAction::Close);
+                let action = self.score.as_mut().map(|score| score.show(ui, &colors, &self.settings)).unwrap_or(ScoreAction::Close);
                 if action == ScoreAction::Close {
                     self.score = None;
                     self.screen = Screen::Songs;

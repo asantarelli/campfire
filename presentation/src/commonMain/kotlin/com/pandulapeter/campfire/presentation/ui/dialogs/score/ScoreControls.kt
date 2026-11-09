@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.score_note_names
 import com.pandulapeter.campfire.presentation.resources.score_rhythm
 import com.pandulapeter.campfire.presentation.resources.score_size
 import com.pandulapeter.campfire.presentation.resources.score_staff
@@ -45,11 +46,13 @@ internal fun ScoreControls(
     showNotation: Boolean,
     showTab: Boolean,
     showRhythm: Boolean,
+    showNoteNames: Boolean,
     space: Int,
     onTrackSelected: (Int) -> Unit,
     onNotationToggled: () -> Unit,
     onTabToggled: () -> Unit,
     onRhythmToggled: () -> Unit,
+    onNoteNamesToggled: () -> Unit,
     onSpaceChanged: (Int) -> Unit,
 ) {
     if (score.tracks.size > 1) {
@@ -76,6 +79,13 @@ internal fun ScoreControls(
             isEnabled = showTab,
             role = Role.Checkbox,
             onClick = onRhythmToggled,
+        )
+        ScoreChip(
+            label = stringResource(Res.string.score_note_names),
+            isSelected = showNoteNames && showNotation,
+            isEnabled = showNotation,
+            role = Role.Checkbox,
+            onClick = onNoteNamesToggled,
         )
         val sizeDescription = stringResource(Res.string.score_size)
         Text(text = sizeDescription, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

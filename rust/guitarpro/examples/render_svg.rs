@@ -18,6 +18,7 @@ fn tone(tone: Tone) -> &'static str {
         Tone::Ink => "ink",
         Tone::Muted => "muted",
         Tone::Accent => "accent",
+        Tone::Paper => "paper",
     }
 }
 

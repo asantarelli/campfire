@@ -16,4 +16,6 @@ internal data class ScoreView(
     val showTab: Boolean,
     val showRhythm: Boolean,
     val space: Int,
+    /** The names written inside the noteheads, from C to B, or null for none. */
+    val noteNames: List<String>? = null,
 )

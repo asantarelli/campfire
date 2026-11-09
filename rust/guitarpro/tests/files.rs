@@ -150,6 +150,24 @@ fn a_file_whose_last_measure_lacks_the_closing_byte_is_read() {
 }
 
 #[test]
+fn the_name_of_a_note_is_written_in_its_head_where_names_are_asked_for() {
+    use guitarpro::draw::{Draw, Tone};
+    use guitarpro::layout::{layout, Options};
+    let score = score_of("song.gp5");
+    let names: Vec<String> = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"].iter().map(|name| name.to_string()).collect();
+    let texts = |options: &Options| -> Vec<(String, Tone)> {
+        layout(&score, 0, options).systems.iter().flat_map(|system| &system.draws).filter_map(|draw| if let Draw::Text { text, tone, .. } = draw { Some((text.clone(), *tone)) } else { None }).collect()
+    };
+    let without = texts(&Options::default());
+    let with = texts(&Options { note_names: Some(names), ..Options::default() });
+    // The first beat of the fixture is an open A string and an E on the D string.
+    assert!(!without.iter().any(|(text, _)| text == "La"));
+    assert!(with.iter().any(|(text, tone)| text == "La" && *tone == Tone::Paper));
+    assert!(with.iter().any(|(text, _)| text == "Mi"));
+    assert!(with.len() > without.len());
+}
+
+#[test]
 fn a_chord_diagram_with_no_name_is_drawn_over_its_beat() {
     use guitarpro::draw::Draw;
     use guitarpro::layout::{layout, Options};

@@ -24,5 +24,6 @@ internal class ScorePalette(
         Tone.INK -> ink
         Tone.MUTED -> muted
         Tone.ACCENT -> accent
+        Tone.PAPER -> background
     }
 }

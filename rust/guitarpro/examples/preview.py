@@ -13,7 +13,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-COLORS = {'ink': (17, 17, 17), 'muted': (136, 136, 136), 'accent': (194, 87, 10)}
+COLORS = {'ink': (17, 17, 17), 'muted': (136, 136, 136), 'accent': (194, 87, 10), 'paper': (255, 255, 255)}
 SUPER = 3
 
 

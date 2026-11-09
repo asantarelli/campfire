@@ -10,6 +10,7 @@
 package com.pandulapeter.campfire.guitarpro
 
 import com.pandulapeter.campfire.guitarpro.draw.Draw
+import com.pandulapeter.campfire.guitarpro.draw.Tone
 import com.pandulapeter.campfire.guitarpro.GuitarProFixtures.bytesOf
 import com.pandulapeter.campfire.guitarpro.layout.LayoutOptions
 import com.pandulapeter.campfire.guitarpro.layout.ScoreLayouter
@@ -62,6 +63,18 @@ class ScoreLayouterTest {
         val all = texts(LayoutOptions())
         assertTrue("Am" in all)
         assertTrue("7" in all)
+    }
+
+    @Test
+    fun `the name of a note is written in its head where names are asked for, in the page's color on a filled one`() {
+        val names = listOf("Do", "Re", "Mi", "Fa", "Sol", "La", "Si")
+        val without = texts(LayoutOptions())
+        val with = ScoreLayouter.layout(score, 0, LayoutOptions(noteNames = names)).systems.flatMap { it.draws }.filterIsInstance<Draw.Text>()
+        // The first beat of the fixture is an open A string and an E on the D string.
+        assertTrue("La" !in without)
+        assertTrue(with.any { it.text == "La" && it.tone == Tone.PAPER })
+        assertTrue(with.any { it.text == "Mi" })
+        assertTrue(with.size > without.size)
     }
 
     @Test

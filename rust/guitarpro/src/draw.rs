@@ -19,6 +19,8 @@ pub enum Tone {
     Muted,
     /// What the reader looks for: markers, chords, tempo.
     Accent,
+    /// The color of the page, for what is written on the ink of a filled notehead.
+    Paper,
 }
 
 /// Where a text is anchored on the point it is given.

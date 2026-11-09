@@ -82,6 +82,9 @@ public enum class Tone {
 
     /** What the reader looks for: markers, chords, tempo. */
     ACCENT,
+
+    /** The color of the page, for what is written on the ink of a filled notehead. */
+    PAPER,
 }
 
 /** Where a text is anchored on the point it is given. */

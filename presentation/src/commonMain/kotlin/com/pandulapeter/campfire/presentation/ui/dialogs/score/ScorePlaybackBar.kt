@@ -1,0 +1,149 @@
+/*
+ * This file is part of Campfire.
+ * Copyright (c) Pandula Péter 2017-2026.
+ * https://github.com/pandulapeter/campfire
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.campfire.presentation.ui.dialogs.score
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pandulapeter.campfire.data.model.preferences.UserPreferences
+import com.pandulapeter.campfire.guitarpro.model.Score
+import com.pandulapeter.campfire.metronome.api.model.MetronomePattern
+import com.pandulapeter.campfire.metronome.api.model.MetronomePlayback
+import com.pandulapeter.campfire.metronome.api.model.TimeSignature
+import com.pandulapeter.campfire.presentation.localization.stringResource
+import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.ic_add
+import com.pandulapeter.campfire.presentation.resources.ic_metronome_body
+import com.pandulapeter.campfire.presentation.resources.ic_pause
+import com.pandulapeter.campfire.presentation.resources.ic_play
+import com.pandulapeter.campfire.presentation.resources.ic_subtract
+import com.pandulapeter.campfire.presentation.resources.score_click_start
+import com.pandulapeter.campfire.presentation.resources.score_click_stop
+import com.pandulapeter.campfire.presentation.resources.score_scroll_faster
+import com.pandulapeter.campfire.presentation.resources.score_scroll_slower
+import com.pandulapeter.campfire.presentation.resources.score_scroll_speed
+import com.pandulapeter.campfire.presentation.resources.score_scroll_start
+import com.pandulapeter.campfire.presentation.resources.score_scroll_stop
+import com.pandulapeter.campfire.presentation.resources.score_tempo_faster
+import com.pandulapeter.campfire.presentation.resources.score_tempo_slower
+import com.pandulapeter.campfire.presentation.resources.score_tempo_value
+import com.pandulapeter.campfire.presentation.ui.CampfireViewModel
+import org.jetbrains.compose.resources.painterResource
+
+/**
+ * What the player plays along with: the score scrolling by itself (play, and the two buttons that set its speed, which is the one a
+ * song's auto scroll keeps) and a click at the score's tempo in its time signature, whose tempo can be stepped to practice it slower.
+ * The click is there only while the Metronome is switched on, and goes with the sheet.
+ */
+@Composable
+internal fun ScorePlaybackBar(
+    viewModel: CampfireViewModel,
+    score: Score,
+    listState: LazyListState,
+    space: Int,
+) {
+    val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
+    val speed = userPreferences?.autoScrollSpeed ?: UserPreferences.DEFAULT_AUTO_SCROLL_SPEED
+    var isScrolling by remember { mutableStateOf(false) }
+    ScoreAutoScrollEffect(
+        isRunning = isScrolling,
+        listState = listState,
+        dpPerSecond = scoreScrollDpPerSecond(speed, space),
+        onFinished = { isScrolling = false },
+    )
+    val timeSignature = remember(score) { score.openingTimeSignature() }
+    var bpm by remember(score) { mutableIntStateOf(MetronomePattern.coerceBpm(score.tempo.takeIf { it > 0 } ?: MetronomePattern.DEFAULT_BPM)) }
+    val playback by viewModel.metronomeController.metronomePlayback.collectAsStateWithLifecycle()
+    val isClickPlaying = playback is MetronomePlayback.Playing
+    // A tempo stepped while the click plays is heard from the next beat.
+    LaunchedEffect(bpm) { if (isClickPlaying) viewModel.metronomeController.updateMetronomeForScore(bpm, timeSignature) }
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // There is nothing to scroll in a score that fits the sheet.
+        IconButton(enabled = isScrolling || listState.canScrollForward, onClick = { isScrolling = !isScrolling }) {
+            Icon(
+                painter = painterResource(if (isScrolling) Res.drawable.ic_pause else Res.drawable.ic_play),
+                contentDescription = stringResource(if (isScrolling) Res.string.score_scroll_stop else Res.string.score_scroll_start),
+            )
+        }
+        val speedDescription = stringResource(Res.string.score_scroll_speed, speed)
+        StepButton(painterResource(Res.drawable.ic_subtract), stringResource(Res.string.score_scroll_slower)) { viewModel.preferencesController.setAutoScrollSpeed(speed - 1) }
+        Text(
+            modifier = Modifier.semantics { contentDescription = speedDescription },
+            text = speed.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        StepButton(painterResource(Res.drawable.ic_add), stringResource(Res.string.score_scroll_faster)) { viewModel.preferencesController.setAutoScrollSpeed(speed + 1) }
+        if (userPreferences?.isMetronomeEnabled != false) {
+            IconToggleButton(
+                modifier = Modifier.padding(start = 16.dp),
+                checked = isClickPlaying,
+                onCheckedChange = { viewModel.metronomeController.toggleMetronomeForScore(bpm, timeSignature) },
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_metronome_body),
+                    contentDescription = stringResource(if (isClickPlaying) Res.string.score_click_stop else Res.string.score_click_start),
+                )
+            }
+            StepButton(painterResource(Res.drawable.ic_subtract), stringResource(Res.string.score_tempo_slower)) { bpm = MetronomePattern.coerceBpm(bpm - TEMPO_STEP) }
+            Text(
+                text = stringResource(Res.string.score_tempo_value, bpm),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            StepButton(painterResource(Res.drawable.ic_add), stringResource(Res.string.score_tempo_faster)) { bpm = MetronomePattern.coerceBpm(bpm + TEMPO_STEP) }
+        }
+    }
+}
+
+@Composable
+private fun StepButton(
+    icon: androidx.compose.ui.graphics.painter.Painter,
+    description: String,
+    onClick: () -> Unit,
+) = IconButton(modifier = Modifier.size(STEP_BUTTON_SIZE), onClick = onClick) {
+    Icon(painter = icon, contentDescription = description)
+}
+
+/** The time signature the score opens in, which the click counts by: 4/4 where it names none the click can count. */
+internal fun Score.openingTimeSignature(): TimeSignature {
+    val header = headers.firstOrNull() ?: return TimeSignature.COMMON_TIME
+    return TimeSignature.parse("${header.numerator}/${header.denominator}") ?: TimeSignature.COMMON_TIME
+}
+
+private const val TEMPO_STEP = 5
+private val STEP_BUTTON_SIZE = 36.dp

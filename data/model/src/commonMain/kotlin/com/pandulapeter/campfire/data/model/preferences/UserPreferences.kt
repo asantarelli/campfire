@@ -246,6 +246,8 @@ data class UserPreferences(
     /** The same for the chord study mode. */
     val chordStudyHits: Int = 0,
     val chordStudyAttempts: Int = 0,
+    /** Whether a score writes the name of each note inside its notehead. */
+    val areScoreNoteNamesShown: Boolean = false,
 ) {
 
     /**

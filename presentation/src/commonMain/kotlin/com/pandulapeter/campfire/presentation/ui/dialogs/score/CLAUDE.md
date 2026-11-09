@@ -25,6 +25,12 @@
   the whole page whatever the columns and are never split, a system that does not fit starts a page of its own, and a page
   of nothing but systems is a page like the others. They are painted by the sheet's own `drawScoreSystem` in black, in
   points (`ScorePaintMetrics`), and are no selectable text: the fret numbers would be read back as a song.
+- **A score is played along with, not played**: a bar over the page (`ScorePlaybackBar`) scrolls it by itself at the speed a
+  song's auto scroll keeps (`ScoreAutoScrollEffect`, which lets go the moment a finger or the wheel takes the list) and starts
+  a click at the score's tempo and opening time signature, steppable to practice slower (`toggleMetronomeForScore`; only
+  while the Metronome is switched on). The click is the sheet's: it stops as the sheet goes.
+- The name of each note can be written inside its head (`LayoutOptions.noteNames`, a preference), in the player's notation;
+  the score grows to `ScoreSizes.NOTE_NAMES_MIN` so that the letters read. A filled head carries it in the page's color.
 - The score is read when the sheet composes (`readScore`, which never throws: a failure is a reason, worded from strings).
   No `SavedDialog`: a process Android restores does not reopen it.
 - The page is one canvas to a line (`ScorePage`), so a long score draws only what is in sight; the layout is set again

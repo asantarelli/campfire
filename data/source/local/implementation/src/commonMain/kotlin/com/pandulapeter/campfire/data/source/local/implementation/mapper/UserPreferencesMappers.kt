@@ -91,6 +91,7 @@ internal fun UserPreferencesDocument.toModel() = UserPreferences(
     neckTrainerAttempts = neckTrainerAttempts.coerceAtLeast(0),
     chordStudyHits = chordStudyHits.coerceAtLeast(0),
     chordStudyAttempts = chordStudyAttempts.coerceAtLeast(0),
+    areScoreNoteNamesShown = areScoreNoteNamesShown,
     areChordDotsColoredByFunction = areChordDotsColoredByFunction,
 )
 
@@ -156,6 +157,7 @@ internal fun UserPreferences.toDocument() = UserPreferencesDocument(
     neckTrainerAttempts = neckTrainerAttempts,
     chordStudyHits = chordStudyHits,
     chordStudyAttempts = chordStudyAttempts,
+    areScoreNoteNamesShown = areScoreNoteNamesShown,
     areChordDotsColoredByFunction = areChordDotsColoredByFunction,
 )
 

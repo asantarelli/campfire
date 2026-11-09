@@ -96,6 +96,7 @@ internal data class UserPreferencesDocument(
     val neckTrainerAttempts: Int = 0,
     val chordStudyHits: Int = 0,
     val chordStudyAttempts: Int = 0,
+    val areScoreNoteNamesShown: Boolean = false,
     val areChordDotsColoredByFunction: Boolean = false,
 )
 

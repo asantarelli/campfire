@@ -824,6 +824,17 @@
     <string name="score_error_not_guitar_pro">This is not a Guitar Pro file.</string>
     <string name="score_error_unsupported">This version of Guitar Pro cannot be read yet. Only Guitar Pro 3, 4 and 5 files can.</string>
     <string name="score_error_unexpected_end">The file ends before the score does.</string>
+    <string name="score_note_names">Note names</string>
+    <string name="score_scroll_start">Scroll the score by itself</string>
+    <string name="score_scroll_stop">Stop scrolling</string>
+    <string name="score_scroll_slower">Scroll slower</string>
+    <string name="score_scroll_faster">Scroll faster</string>
+    <string name="score_scroll_speed">Scroll speed %1$d</string>
+    <string name="score_click_start">Start the click</string>
+    <string name="score_click_stop">Stop the click</string>
+    <string name="score_tempo_slower">Slower click</string>
+    <string name="score_tempo_faster">Faster click</string>
+    <string name="score_tempo_value">%1$d BPM</string>
     <string name="score_unreadable">This score cannot be read.</string>
     <string name="score_error_corrupt">The file is damaged and cannot be read.</string>
     <!-- Song editor screen -->

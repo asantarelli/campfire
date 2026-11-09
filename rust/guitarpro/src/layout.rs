@@ -27,11 +27,13 @@ pub struct Options {
     pub tab: bool,
     /// The stems and beams under the tablature, which say how long each note lasts.
     pub rhythm: bool,
+    /// The seven names of the notes from C to B, written inside every notehead where there are some; `None` leaves the heads empty.
+    pub note_names: Option<Vec<String>>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { width: 80.0, notation: true, tab: true, rhythm: true }
+        Options { width: 80.0, notation: true, tab: true, rhythm: true, note_names: None }
     }
 }
 
@@ -288,6 +290,9 @@ struct Column<'a> {
 }
 
 struct Head {
+    /// Which of the seven notes from C (0) to B (6) it is, and whether the key spells it with a sharp (1), a flat (-1) or neither (0).
+    letter: usize,
+    alteration: i8,
     /// Steps up from the C of the octave below the staff's: a position the staff lines are counted in.
     step: i32,
     y: f32,
@@ -499,7 +504,7 @@ impl Painter<'_> {
         } else {
             None
         };
-        Head { step, y: 4.0 - (step - 30) as f32 * 0.5, accidental }
+        Head { letter, alteration, step, y: 4.0 - (step - 30) as f32 * 0.5, accidental }
     }
 
     // ---- the notation ----------------------------------------------------------------------------------------------------------
@@ -548,6 +553,9 @@ impl Painter<'_> {
                     }
                 }
                 draws.push(glyphs::notehead(head_x, y, value));
+                if let Some(names) = &self.options.note_names {
+                    draws.push(note_name(names, head, head_x, y, value));
+                }
                 if let Some(alteration) = head.accidental {
                     let sign_x = column.x - 1.5 - accidental_slot;
                     let sign = match alteration {
@@ -842,6 +850,22 @@ fn flag_count(value: u8) -> u8 {
         32 => 3,
         _ => 4,
     }
+}
+
+/// The name of the note written inside its head: in the page's color on a filled one, in ink on a hollow one.
+fn note_name(names: &[String], head: &Head, x: f32, y: f32, value: u8) -> Draw {
+    let sign = match head.alteration {
+        1 => "\u{266F}",
+        -1 => "\u{266D}",
+        _ => "",
+    };
+    let name = format!("{}{sign}", names.get(head.letter).map(String::as_str).unwrap_or(""));
+    let size = match name.chars().count() {
+        0 | 1 => 0.85,
+        2 => 0.68,
+        _ => 0.52,
+    };
+    Draw::text(x, y, name, size, Anchor::Center, TextStyle::Bold, if value >= 4 { Tone::Paper } else { Tone::Ink })
 }
 
 /// Draws a flag drawn for a stem that points down as if for one that points up from `tip` instead: reflected through `tip`.
