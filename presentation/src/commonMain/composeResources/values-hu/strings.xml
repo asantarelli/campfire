@@ -839,6 +839,8 @@
     <string name="score_play_slower">Lassabb lejátszás</string>
     <string name="score_play_faster">Gyorsabb lejátszás</string>
     <string name="score_play_speed">%1$d%%</string>
+    <string name="score_play_click_on">Az ütemek számolása a kottával együtt</string>
+    <string name="score_play_click_off">Az ütemek számolásának leállítása</string>
     <string name="score_unreadable">Ez a kotta nem olvasható.</string>
     <string name="score_error_corrupt">A fájl sérült, nem olvasható.</string>
     <!-- Song editor screen -->

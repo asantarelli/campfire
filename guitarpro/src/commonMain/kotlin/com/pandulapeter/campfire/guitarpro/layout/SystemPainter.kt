@@ -64,7 +64,16 @@ internal class SystemPainter(private val context: LayoutContext) {
             val bodyLeft = cursor + MEASURE_PADDING * 0.6f
             val bodyWidth = context.plans[index].body * stretch
             val bar = bodyLeft + bodyWidth + MEASURE_PADDING * 0.4f + if (header.repeatClose > -1) 1.4f else 0f
-            spans += MeasureSpan(index, bodyLeft, bodyLeft + bodyWidth)
+            spans += MeasureSpan(
+                index = index,
+                left = bodyLeft,
+                right = bodyLeft + bodyWidth,
+                length = header.length,
+                beats = context.plans[index].beats.map { plan ->
+                    val grace = if (plan.beat.notes.any { it.effects.grace != null }) 1.2f else 0f
+                    BeatMark((plan.beat.start - header.start).coerceAtLeast(0), bodyLeft + plan.x * stretch + 0.9f + grace)
+                }.sortedBy { it.tick },
+            )
             barLineStart(draws, measureLeft, header, staves)
             measurePainter.paint(draws, index, bodyLeft, stretch, staves)
             val isFinal = index + 1 == minOf(context.track.measures.size, score.headers.size)

@@ -20,6 +20,7 @@ import com.pandulapeter.campfire.guitarpro.model.NoteKind
 import com.pandulapeter.campfire.guitarpro.model.QUARTER_TICKS
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.guitarpro.model.Track
+import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -151,6 +152,28 @@ class PlaybackTimelineTest {
         val cursor = checkNotNull(playback.cursorAt(5000.0))
         assertEquals(0, cursor.measure)
         assertEquals(0.5, cursor.fraction, 0.001)
+    }
+
+    @Test
+    fun `the cursor in ticks follows the beats, also where the tempo changes inside the measure`() {
+        val playback = PlaybackTimeline.build(scoreOf(headers(header(0)), listOf(measure(0, changes = mapOf(2 to 240)))), 0)
+        // The third beat starts at 1000 ms and the fourth at 1250 ms: a quarter of a second after the third is a beat further.
+        assertEquals(1920.0, checkNotNull(playback.cursorAt(1000.0)).tick, 0.001)
+        assertEquals(2400.0, checkNotNull(playback.cursorAt(1125.0)).tick, 0.001)
+        assertEquals(2880.0, checkNotNull(playback.cursorAt(1250.0)).tick, 0.001)
+        assertEquals(480.0, checkNotNull(playback.cursorAt(250.0)).tick, 0.001)
+    }
+
+    @Test
+    fun `a metronome counting the score clicks on every beat of every pass, the first of each measure accented, at the tempo of the moment`() {
+        val playback = PlaybackTimeline.build(
+            scoreOf(headers(header(0, open = true), header(3840, close = 2)), listOf(measure(0, changes = mapOf(2 to 240)), measure(3840))),
+            0,
+        )
+        assertEquals(16, playback.clicks.size)
+        assertEquals(listOf(true, false, false, false), playback.clicks.take(4).map { it.isAccent })
+        assertEquals(listOf(0L, 500L, 1000L, 1250L), playback.clicks.take(4).map { it.startMs.roundToLong() })
+        assertEquals(4, playback.clicks.count { it.isAccent })
     }
 
     @Test

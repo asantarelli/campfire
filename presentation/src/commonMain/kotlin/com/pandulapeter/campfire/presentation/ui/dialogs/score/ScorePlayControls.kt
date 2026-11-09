@@ -12,6 +12,7 @@ package com.pandulapeter.campfire.presentation.ui.dialogs.score
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,9 +21,12 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.resources.Res
 import com.pandulapeter.campfire.presentation.resources.ic_add
+import com.pandulapeter.campfire.presentation.resources.ic_metronome_body
 import com.pandulapeter.campfire.presentation.resources.ic_pause
 import com.pandulapeter.campfire.presentation.resources.ic_play
 import com.pandulapeter.campfire.presentation.resources.ic_subtract
+import com.pandulapeter.campfire.presentation.resources.score_play_click_off
+import com.pandulapeter.campfire.presentation.resources.score_play_click_on
 import com.pandulapeter.campfire.presentation.resources.score_play_faster
 import com.pandulapeter.campfire.presentation.resources.score_play_slower
 import com.pandulapeter.campfire.presentation.resources.score_play_speed
@@ -57,6 +61,12 @@ internal fun ScorePlayControls(player: ScorePlayer) {
         onClick = { player.changeSpeed(player.speedPercent + ScorePlayer.SPEED_STEP) },
     ) {
         Icon(painter = painterResource(Res.drawable.ic_add), contentDescription = stringResource(Res.string.score_play_faster))
+    }
+    IconToggleButton(enabled = player.canPlay, checked = player.isClickEnabled, onCheckedChange = { player.toggleClick() }) {
+        Icon(
+            painter = painterResource(Res.drawable.ic_metronome_body),
+            contentDescription = stringResource(if (player.isClickEnabled) Res.string.score_play_click_off else Res.string.score_play_click_on),
+        )
     }
 }
 

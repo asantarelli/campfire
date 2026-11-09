@@ -111,6 +111,21 @@ class ScoreSynthTest {
     }
 
     @Test
+    fun `a click sounds on the beats only while it is switched on`() {
+        val clicks = listOf(PlayedClick(0.0, true), PlayedClick(500.0, false))
+        val playback = ScorePlayback(emptyList(), listOf(PlayedMeasure(0, 0.0, 1000.0, 120, 4, 4)), emptyList(), clicks)
+        val silent = render(ScoreSynth(playback, rate), 36_000)
+        assertTrue(silent.all { it == 0f })
+        val synth = ScoreSynth(playback, rate)
+        synth.isClickEnabled = true
+        val heard = render(synth, 36_000)
+        assertTrue(heard.take(500).any { abs(it) > 0.1f })
+        assertTrue(heard.drop(2_000).take(20_000).all { it == 0f })
+        assertTrue(heard.drop(24_000).take(500).any { abs(it) > 0.1f })
+        assertTrue(heard.all { abs(it) <= 1f })
+    }
+
+    @Test
     fun `the synth is finished once the score is played and the strings are quiet`() {
         val synth = ScoreSynth(playbackOf(note(60, durationMs = 100.0)), rate)
         assertTrue(!synth.isFinished)

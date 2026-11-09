@@ -84,7 +84,13 @@ internal fun ScorePlaybackBar(
     )
     // Two things moving the page at once would fight over it.
     val isPlaying = player?.isPlaying == true
-    LaunchedEffect(isPlaying) { if (isPlaying) isScrolling = false }
+    LaunchedEffect(isPlaying) {
+        if (isPlaying) {
+            isScrolling = false
+            // The score has a click of its own that follows its tempo, and two would not agree.
+            viewModel.metronomeController.stopMetronome()
+        }
+    }
     val timeSignature = remember(score) { score.openingTimeSignature() }
     var bpm by remember(score) { mutableIntStateOf(MetronomePattern.coerceBpm(score.tempo.takeIf { it > 0 } ?: MetronomePattern.DEFAULT_BPM)) }
     val playback by viewModel.metronomeController.metronomePlayback.collectAsStateWithLifecycle()
@@ -118,6 +124,7 @@ internal fun ScorePlaybackBar(
         if (userPreferences?.isMetronomeEnabled != false) {
             IconToggleButton(
                 modifier = Modifier.padding(start = 16.dp),
+                enabled = !isPlaying,
                 checked = isClickPlaying,
                 onCheckedChange = { viewModel.metronomeController.toggleMetronomeForScore(bpm, timeSignature) },
             ) {

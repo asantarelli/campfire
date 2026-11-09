@@ -180,3 +180,17 @@ fn a_chord_diagram_with_no_name_is_drawn_over_its_beat() {
         assert!(texts.contains(&"Am"), "{name}");
     }
 }
+
+#[test]
+fn a_cursor_is_put_on_the_notes_of_the_beat_it_is_at_and_moves_from_one_to_the_next() {
+    use guitarpro::layout::{layout, Options};
+    let score = score_of("song.gp5");
+    let page = layout(&score, 0, &Options { width: 120.0, ..Options::default() });
+    let span = page.systems[0].spans[0].clone();
+    assert!(span.beats.len() > 1);
+    assert_eq!(span.x_at(0.0), span.beats[0].x);
+    assert!((span.x_at(span.beats[1].tick as f64) - span.beats[1].x).abs() < 0.001);
+    let middle = (span.beats[0].tick + span.beats[1].tick) as f64 / 2.0;
+    assert!(span.x_at(middle) > span.beats[0].x && span.x_at(middle) < span.beats[1].x);
+    assert!(span.x_at(span.length as f64) <= span.right + 0.001);
+}

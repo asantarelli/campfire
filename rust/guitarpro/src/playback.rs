@@ -71,6 +71,8 @@ pub struct PlayedMeasure {
     pub end_ms: f64,
     /// The tempo it starts at, in beats a minute.
     pub bpm: u32,
+    /// How long the measure lasts, in ticks.
+    pub length_ticks: u32,
 }
 
 /// A place in the score: a measure, from 0, and how far through it, from 0 to 1.
@@ -78,6 +80,23 @@ pub struct PlayedMeasure {
 pub struct Cursor {
     pub measure: usize,
     pub fraction: f64,
+    /// The same in ticks, which follows the beats.
+    pub tick: f64,
+}
+
+/// A beat of the track, for a cursor to stop on: how far into the pass over its measure it is, in ticks, and when it sounds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlayedBeat {
+    pub position: usize,
+    pub tick: u32,
+    pub start_ms: f64,
+}
+
+/// A click of the metronome that counts the score, `start_ms` into it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlayedClick {
+    pub start_ms: f64,
+    pub is_accent: bool,
 }
 
 /// A track of a score laid out in time, repeats written out.
@@ -85,6 +104,10 @@ pub struct Cursor {
 pub struct Playback {
     pub notes: Vec<PlayedNote>,
     pub measures: Vec<PlayedMeasure>,
+    /// The beats of the track, by pass over a measure and tick.
+    pub beats: Vec<PlayedBeat>,
+    /// The clicks of a metronome that counts the score: every beat of every measure, the first of each accented.
+    pub clicks: Vec<PlayedClick>,
 }
 
 impl Playback {
@@ -99,10 +122,27 @@ impl Playback {
 
     /// Where on the page `ms` is, or `None` for a track with no measures.
     pub fn cursor_at(&self, ms: f64) -> Option<Cursor> {
-        let measure = self.measures.get(self.position_at(ms))?;
+        let position = self.position_at(ms);
+        let measure = self.measures.get(position)?;
         let length = measure.end_ms - measure.start_ms;
         let fraction = if length <= 0.0 { 0.0 } else { ((ms - measure.start_ms) / length).clamp(0.0, 1.0) };
-        Some(Cursor { measure: measure.index, fraction })
+        Some(Cursor { measure: measure.index, fraction, tick: self.tick_at(position, measure, ms) })
+    }
+
+    /// The ticks into a pass over a measure that `ms` is, between the beats it is between.
+    fn tick_at(&self, position: usize, measure: &PlayedMeasure, ms: f64) -> f64 {
+        let length = measure.length_ticks as f64;
+        let first = self.beats.partition_point(|beat| beat.position < position);
+        let mut anchors: Vec<(f64, f64)> = vec![(0.0, measure.start_ms)];
+        anchors.extend(self.beats[first..].iter().take_while(|beat| beat.position == position).filter(|beat| beat.tick > 0 && (beat.tick as f64) < length).map(|beat| (beat.tick as f64, beat.start_ms)));
+        anchors.push((length, measure.end_ms));
+        let next = anchors.iter().position(|(_, at)| *at > ms).map_or(anchors.len() - 1, |index| index.max(1));
+        let ((from_tick, from_ms), (to_tick, to_ms)) = (anchors[next - 1], anchors[next]);
+        if to_ms <= from_ms {
+            from_tick
+        } else {
+            from_tick + (to_tick - from_tick) * ((ms - from_ms) / (to_ms - from_ms)).clamp(0.0, 1.0)
+        }
     }
 }
 
@@ -165,6 +205,8 @@ pub fn timeline(score: &Score, track_index: usize) -> Playback {
     let changes = tempo_changes(score);
     let mut measures: Vec<PlayedMeasure> = Vec::new();
     let mut notes: Vec<PlayedNote> = Vec::new();
+    let mut beats: Vec<PlayedBeat> = Vec::new();
+    let mut clicks: Vec<PlayedClick> = Vec::new();
     // The note still ringing on each string, which a tie lengthens.
     let mut held: HashMap<u8, usize> = HashMap::new();
     let mut bpm = u32::try_from(score.tempo).ok().filter(|tempo| *tempo > 0).unwrap_or(DEFAULT_BPM);
@@ -173,26 +215,36 @@ pub fn timeline(score: &Score, track_index: usize) -> Playback {
         let header = &score.headers[index];
         let timing = MeasureTiming { start_bpm: bpm, changes: &changes[index] };
         let length = header.length();
-        measures.push(PlayedMeasure { index, start_ms: clock, end_ms: clock + timing.ms_at(length), bpm: timing.bpm_at(0) });
+        let position = measures.len();
+        measures.push(PlayedMeasure { index, start_ms: clock, end_ms: clock + timing.ms_at(length), bpm: timing.bpm_at(0), length_ticks: length });
+        let beat_ticks = QUARTER_TICKS * 4 / header.denominator.max(1) as u32;
+        for count in 0..header.numerator as u32 {
+            clicks.push(PlayedClick { start_ms: clock + timing.ms_at(count * beat_ticks), is_accent: count == 0 });
+        }
         if let Some(measure) = track.filter(|track| !track.is_percussion).and_then(|track| track.measures.get(index)) {
             let track = track.expect("a measure came from it");
-            for beat in measure.voices.iter().flatten() {
-                if beat.status != BeatStatus::Normal {
-                    continue;
-                }
-                let tick = beat.start.saturating_sub(header.start).min(length);
-                let start = clock + timing.ms_at(tick);
-                let duration = beat.duration.ticks() as f64 * timing.ms_per_tick_at(tick);
-                for note in &beat.notes {
-                    match (note.kind, held.get(&note.string).copied()) {
-                        (NoteKind::Dead, _) => {
-                            held.remove(&note.string);
-                        }
-                        (NoteKind::Tie, Some(ringing)) => notes[ringing].duration_ms += duration,
-                        _ => {
-                            let Some(open) = track.strings.get((note.string as usize).wrapping_sub(1)) else { continue };
-                            notes.push(PlayedNote { start_ms: start, duration_ms: duration, pitch: open + track.capo + note.fret, string: note.string });
-                            held.insert(note.string, notes.len() - 1);
+            for (voice_index, voice) in measure.voices.iter().enumerate() {
+                for beat in voice {
+                    let tick = beat.start.saturating_sub(header.start).min(length);
+                    let start = clock + timing.ms_at(tick);
+                    if voice_index == 0 {
+                        beats.push(PlayedBeat { position, tick, start_ms: start });
+                    }
+                    if beat.status != BeatStatus::Normal {
+                        continue;
+                    }
+                    let duration = beat.duration.ticks() as f64 * timing.ms_per_tick_at(tick);
+                    for note in &beat.notes {
+                        match (note.kind, held.get(&note.string).copied()) {
+                            (NoteKind::Dead, _) => {
+                                held.remove(&note.string);
+                            }
+                            (NoteKind::Tie, Some(ringing)) => notes[ringing].duration_ms += duration,
+                            _ => {
+                                let Some(open) = track.strings.get((note.string as usize).wrapping_sub(1)) else { continue };
+                                notes.push(PlayedNote { start_ms: start, duration_ms: duration, pitch: open + track.capo + note.fret, string: note.string });
+                                held.insert(note.string, notes.len() - 1);
+                            }
                         }
                     }
                 }
@@ -202,7 +254,9 @@ pub fn timeline(score: &Score, track_index: usize) -> Playback {
         bpm = timing.bpm_at(length);
     }
     notes.sort_by(|a, b| a.start_ms.total_cmp(&b.start_ms));
-    Playback { notes, measures }
+    beats.sort_by_key(|beat| (beat.position, beat.tick));
+    beats.dedup_by_key(|beat| (beat.position, beat.tick));
+    Playback { notes, measures, beats, clicks }
 }
 
 const A4_PITCH: i32 = 69;
@@ -216,6 +270,11 @@ const MAX_VOICES: usize = 24;
 const MIN_SUSTAIN_FRAMES: u64 = 64;
 const VOICE_GAIN: f32 = 0.35;
 const SOFT_LIMIT: f32 = 1.5;
+const CLICK_SECONDS: f64 = 0.04;
+const CLICK_DECAY_SECONDS: f64 = 0.008;
+const CLICK_HERTZ: f64 = 1_000.0;
+const ACCENT_HERTZ: f64 = 1_500.0;
+const CLICK_GAIN: f32 = 0.5;
 const MIN_SPEED: f64 = 0.1;
 const MAX_SPEED: f64 = 4.0;
 
@@ -313,6 +372,11 @@ pub struct Synth {
     total_frames: u64,
     sample_rate: f64,
     frames_per_ms: f64,
+    clicks: Vec<(u64, bool)>,
+    next_click: usize,
+    click_frames: u64,
+    /// Whether a metronome counts the score along with it: a click on every beat, the first of each measure higher. Can change while it plays.
+    pub click: bool,
 }
 
 impl Synth {
@@ -327,6 +391,10 @@ impl Synth {
             total_frames: (playback.duration_ms() * frames_per_ms).round() as u64,
             sample_rate: sample_rate as f64,
             frames_per_ms,
+            clicks: playback.clicks.iter().map(|click| ((click.start_ms * frames_per_ms).round() as u64, click.is_accent)).collect(),
+            next_click: 0,
+            click_frames: ((sample_rate as f64 * CLICK_SECONDS) as u64).max(1),
+            click: false,
         }
     }
 
@@ -355,6 +423,8 @@ impl Synth {
         self.voices.clear();
         self.position = frame;
         self.next = self.starts.iter().position(|start| *start >= frame).unwrap_or(self.starts.len());
+        let click_frames = self.click_frames;
+        self.next_click = self.clicks.iter().position(|(start, _)| *start + click_frames > frame).unwrap_or(self.clicks.len());
     }
 
     /// Fills `out` with the next of the score.
@@ -378,10 +448,32 @@ impl Synth {
             self.voices.retain(|voice| !voice.is_finished());
             done = stop;
         }
-        self.position += count as u64;
-        for sample in out.iter_mut() {
-            *sample = soften(*sample * VOICE_GAIN);
+        let with_click = self.click;
+        for (offset, sample) in out.iter_mut().enumerate() {
+            let click = if with_click { self.click_at(self.position + offset as u64) } else { 0.0 };
+            *sample = soften(*sample * VOICE_GAIN + click);
         }
+        self.position += count as u64;
+    }
+
+    /// The sound of the clicks that are ringing at `frame`: a short burst of a sine wave, fading at once.
+    fn click_at(&mut self, frame: u64) -> f32 {
+        let mut sum = 0.0f32;
+        let mut index = self.next_click;
+        while index < self.clicks.len() && self.clicks[index].0 <= frame {
+            let (start, is_accent) = self.clicks[index];
+            let age = frame - start;
+            if age < self.click_frames {
+                let pitch = if is_accent { ACCENT_HERTZ } else { CLICK_HERTZ };
+                let seconds = age as f64 / self.sample_rate;
+                sum += ((std::f64::consts::TAU * pitch * seconds).sin() * (-seconds / CLICK_DECAY_SECONDS).exp()) as f32 * CLICK_GAIN;
+            }
+            index += 1;
+        }
+        while self.next_click < self.clicks.len() && self.clicks[self.next_click].0 + self.click_frames <= frame {
+            self.next_click += 1;
+        }
+        sum
     }
 
     fn start(&mut self, index: usize) {

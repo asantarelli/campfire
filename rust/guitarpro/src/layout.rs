@@ -62,11 +62,41 @@ pub struct System {
 }
 
 /// The stretch of a system that holds the notes of one measure, in staff spaces from the left of the page.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MeasureSpan {
     pub index: usize,
     pub left: f32,
     pub right: f32,
+    /// How long the measure lasts, in ticks.
+    pub length: u32,
+    /// Where the notes of its beats are, from the first.
+    pub beats: Vec<BeatMark>,
+}
+
+/// The notes of a beat of a measure: `tick` ticks in, at `x` staff spaces from the left of the page.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BeatMark {
+    pub tick: u32,
+    pub x: f32,
+}
+
+impl MeasureSpan {
+    /// Where a cursor is `tick` ticks into the measure: on the notes of the beat it is at, and between those of two beats as far along as it is
+    /// between them, so that it moves from note to note and not evenly through the measure.
+    pub fn x_at(&self, tick: f64) -> f32 {
+        let Some(first) = self.beats.first() else {
+            return if self.length > 0 { self.left + (self.right - self.left) * (tick / self.length as f64).clamp(0.0, 1.0) as f32 } else { self.left };
+        };
+        if tick <= first.tick as f64 {
+            return first.x;
+        }
+        let (from, to) = match self.beats.iter().position(|mark| mark.tick as f64 > tick) {
+            Some(after) => (self.beats[after - 1], self.beats[after]),
+            None => (*self.beats.last().unwrap_or(first), BeatMark { tick: self.length, x: self.right }),
+        };
+        let span = to.tick.saturating_sub(from.tick).max(1) as f64;
+        from.x + (to.x - from.x) * ((tick - from.tick as f64) / span).clamp(0.0, 1.0) as f32
+    }
 }
 
 /// The space between two strings of the tablature.
@@ -351,7 +381,16 @@ impl Painter<'_> {
             let body_left = cursor + MEASURE_PADDING * 0.6;
             let body_width = plans[index].body * stretch;
             let bar = body_left + body_width + MEASURE_PADDING * 0.4 + if header.repeat_close > -1 { 1.4 } else { 0.0 };
-            spans.push(MeasureSpan { index, left: body_left, right: body_left + body_width });
+            let mut marks: Vec<BeatMark> = plans[index]
+                .beats
+                .iter()
+                .map(|plan| {
+                    let grace = if plan.beat.notes.iter().any(|note| note.effects.grace.is_some()) { 1.2 } else { 0.0 };
+                    BeatMark { tick: plan.beat.start.saturating_sub(header.start), x: body_left + plan.x * stretch + 0.9 + grace }
+                })
+                .collect();
+            marks.sort_by_key(|mark| mark.tick);
+            spans.push(MeasureSpan { index, left: body_left, right: body_left + body_width, length: header.length(), beats: marks });
             self.bar_line_start(&mut draws, measure_left, header, &staves);
             self.paint_measure(&mut draws, index, body_left, stretch, &staves);
             let is_final = index + 1 == self.track.measures.len().min(score.headers.len());

@@ -29,11 +29,13 @@ pub struct ScorePlayer {
     is_playing: bool,
     speed_percent: u32,
     position_ms: f64,
+    /// Whether a click counts the beats along with the score, at its tempo and in its time signature whatever they change to.
+    is_click_enabled: bool,
 }
 
 impl ScorePlayer {
     pub fn new(score: &Score, track: usize) -> ScorePlayer {
-        ScorePlayer { output: None, error: None, playback: timeline(score, track), is_playing: false, speed_percent: SPEED_DEFAULT, position_ms: 0.0 }
+        ScorePlayer { output: None, error: None, playback: timeline(score, track), is_playing: false, speed_percent: SPEED_DEFAULT, position_ms: 0.0, is_click_enabled: false }
     }
 
     /// Starts over on another track: what was playing stops.
@@ -83,6 +85,7 @@ impl ScorePlayer {
         let rate = output.sample_rate();
         let mut synth = Synth::new(&self.playback, rate, self.speed_percent as f64 / 100.0);
         synth.seek((self.position_ms * self.frames_per_ms(rate)) as u64);
+        synth.click = self.is_click_enabled;
         output.play_score(synth);
         self.is_playing = true;
     }
@@ -140,6 +143,12 @@ impl ScorePlayer {
         ui.label(format!("{} %", self.speed_percent));
         if ui.add_enabled(self.can_play(), egui::Button::new("+").small()).on_hover_text("Tocar más rápido").clicked() {
             self.change_speed(speed + SPEED_STEP);
+        }
+        if ui.add_enabled(self.can_play(), egui::Button::new("♩ Metrónomo").selected(self.is_click_enabled)).on_hover_text("Marca el compás junto con la partitura, siguiendo sus cambios de tempo").clicked() {
+            self.is_click_enabled = !self.is_click_enabled;
+            if let Some(output) = &self.output {
+                output.set_score_click(self.is_click_enabled);
+            }
         }
         if let Some(error) = &self.error {
             ui.colored_label(colors.muted, error);

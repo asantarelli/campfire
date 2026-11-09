@@ -840,6 +840,8 @@
     <string name="score_play_slower">Reproducir más lento</string>
     <string name="score_play_faster">Reproducir más rápido</string>
     <string name="score_play_speed">%1$d%%</string>
+    <string name="score_play_click_on">Marcar el compás junto con la partitura</string>
+    <string name="score_play_click_off">Dejar de marcar el compás</string>
     <string name="score_unreadable">No se puede leer esta partitura.</string>
     <string name="score_error_corrupt">El archivo está dañado y no se puede leer.</string>
     <!-- Song editor screen -->

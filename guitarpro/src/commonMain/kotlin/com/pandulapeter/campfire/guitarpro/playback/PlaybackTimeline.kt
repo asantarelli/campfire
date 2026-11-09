@@ -25,6 +25,7 @@ public object PlaybackTimeline {
         val changes = tempoChanges(score)
         val measures = ArrayList<PlayedMeasure>()
         val beats = ArrayList<PlayedBeat>()
+        val clicks = ArrayList<PlayedClick>()
         val notes = ArrayList<Ringing>()
         val held = HashMap<Int, Ringing>()
         var bpm = score.tempo.takeIf { it > 0 } ?: DEFAULT_BPM
@@ -34,6 +35,10 @@ public object PlaybackTimeline {
             val inMeasure = changes.getOrNull(index).orEmpty()
             val timing = MeasureTiming(bpm, inMeasure)
             measures += PlayedMeasure(index, clock, clock + timing.msAt(header.length), timing.bpmAt(0), header.numerator, header.denominator)
+            val beatTicks = QUARTER_TICKS * 4 / header.denominator.coerceAtLeast(1)
+            for (count in 0 until header.numerator) {
+                clicks += PlayedClick(clock + timing.msAt(count * beatTicks), isAccent = count == 0)
+            }
             val measure = track?.takeIf { !it.isPercussion }?.measures?.getOrNull(index)
             if (track != null && measure != null) {
                 for ((voiceIndex, voice) in measure.voices.withIndex()) {
@@ -65,6 +70,7 @@ public object PlaybackTimeline {
             notes = notes.sortedBy { it.startMs }.map { PlayedNote(it.startMs, it.durationMs, it.pitch, it.string, it.position) },
             measures = measures,
             beats = beats.sortedWith(compareBy({ it.position }, { it.tick })).distinctBy { it.position to it.tick },
+            clicks = clicks,
         )
     }
 

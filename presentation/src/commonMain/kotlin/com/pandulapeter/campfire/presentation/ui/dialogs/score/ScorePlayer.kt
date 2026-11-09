@@ -46,6 +46,12 @@ internal class ScorePlayer(
     var positionMs by mutableDoubleStateOf(0.0)
         private set
 
+    /** Whether a click counts the beats along with the score, at its tempo and in its time signature whatever they change to. */
+    var isClickEnabled by mutableStateOf(false)
+        private set
+
+    private var synth: ScoreSynth? = null
+
     /** Whether there is anything to hear: a track of percussion, or one with no notes, plays nothing. */
     val canPlay: Boolean get() = playback.notes.isNotEmpty()
 
@@ -56,6 +62,8 @@ internal class ScorePlayer(
         if (isPlaying || !canPlay) return
         val synth = ScoreSynth(playback, output.sampleRate, speedPercent / PERCENT)
         synth.seek((positionMs * framesPerMs()).toLong())
+        synth.isClickEnabled = isClickEnabled
+        this.synth = synth
         isPlaying = true
         output.start(synth) {
             // Off the main thread, and only when the score played out or the device went: a pause stops the output first.
@@ -69,6 +77,11 @@ internal class ScorePlayer(
         synchronize()
         output.stop()
         isPlaying = false
+    }
+
+    fun toggleClick() {
+        isClickEnabled = !isClickEnabled
+        synth?.isClickEnabled = isClickEnabled
     }
 
     fun changeSpeed(percent: Int) {

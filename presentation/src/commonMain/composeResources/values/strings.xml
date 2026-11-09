@@ -840,6 +840,8 @@
     <string name="score_play_slower">Play slower</string>
     <string name="score_play_faster">Play faster</string>
     <string name="score_play_speed">%1$d%%</string>
+    <string name="score_play_click_on">Count the beats along with the score</string>
+    <string name="score_play_click_off">Stop counting the beats</string>
     <string name="score_unreadable">This score cannot be read.</string>
     <string name="score_error_corrupt">The file is damaged and cannot be read.</string>
     <!-- Song editor screen -->

@@ -46,6 +46,10 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 - `ScoreSynth` plays it as mono samples a block at a time with plucked strings (`PluckedString`, Karplus-Strong): seeded
   noise, so every platform gets the same samples however the blocks are cut. Speed changes time, never pitch. Platform
   outputs (`ScoreSoundOutput` in `:presentation`) only move the samples to the device.
+- The synthesizer can count the score with a click of its own (`ScoreSynth.isClickEnabled`, from `ScorePlayback.clicks`: every
+  beat of every measure, the first accented), placed by frame so that it follows the tempo changes and the speed. A cursor is
+  in ticks (`PlaybackCursor.tick`, between the beats of the pass), and the layout says where each beat's notes are
+  (`MeasureSpan.beats`), so it moves from note to note.
 
 ## `layout/` and `draw/`
 

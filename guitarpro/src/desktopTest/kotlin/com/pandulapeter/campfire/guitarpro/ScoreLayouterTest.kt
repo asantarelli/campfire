@@ -78,6 +78,17 @@ class ScoreLayouterTest {
     }
 
     @Test
+    fun `a cursor is put on the notes of the beat it is at and moves from one to the next`() {
+        val span = ScoreLayouter.layout(score, 0, LayoutOptions(width = 120f)).systems.first().spans.first()
+        assertTrue(span.beats.size > 1)
+        assertEquals(span.beats.first().x, span.xAt(0.0))
+        assertEquals(span.beats[1].x, span.xAt(span.beats[1].tick.toDouble()), 0.001f)
+        val middle = (span.beats[0].tick + span.beats[1].tick) / 2.0
+        assertTrue(span.xAt(middle) > span.beats[0].x && span.xAt(middle) < span.beats[1].x)
+        assertTrue(span.xAt(span.length.toDouble()) <= span.right + 0.001f)
+    }
+
+    @Test
     fun `the chord and the marker of a measure are written over it`() {
         val all = texts(LayoutOptions())
         assertTrue("Intro" in all)

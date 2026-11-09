@@ -33,8 +33,11 @@
   150 percent, through the platform's `ScoreSoundOutput` (`ui/platform`; none on iOS and the web, and the controls are then
   not offered). `positionMs` is the score's own time, taken from what the device has played, not from what was queued. A
   cursor runs along the staves (`drawScoreCursor`, read while drawing so a frame recomposes nothing) and the page follows it
-  a line at a time (`ScoreFollowEffect`); the cursor moves evenly through a measure, not note by note. Auto scroll is off
-  while the score plays. The click beside it is still the fixed tempo of the bar, not tied to the score's tempo changes.
+  a line at a time (`ScoreFollowEffect`); it moves from the notes of one beat to the next (`MeasureSpan.xAt`), not evenly
+  through the measure. Auto scroll is off while the score plays.
+- **Two clicks, never together.** The bar's own click is a fixed tempo for practicing along with the scroll; while the score
+  plays, the synthesizer counts the beats itself (`ScorePlayer.isClickEnabled`, its metronome button), so it follows every
+  tempo and time signature change and the speed, and the bar's click is switched off and unavailable.
 - The name of each note can be written inside its head (`LayoutOptions.noteNames`, a preference), in the player's notation;
   the score grows to `ScoreSizes.NOTE_NAMES_MIN` so that the letters read. A filled head carries it in the page's color.
 - The score is read when the sheet composes (`readScore`, which never throws: a failure is a reason, worded from strings).

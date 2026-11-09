@@ -188,7 +188,7 @@ impl ScoreView {
             let cursor = cursor?;
             let (index, system) = page.systems.iter().enumerate().find(|(_, system)| system.spans.iter().any(|span| span.index == cursor.measure))?;
             let span = system.spans.iter().find(|span| span.index == cursor.measure)?;
-            let x = origin.x + (span.left + (span.right - span.left) * cursor.fraction as f32) * space;
+            let x = origin.x + span.x_at(cursor.tick) * space;
             let line = [Pos2::new(x, origin.y + system.cursor_top * space), Pos2::new(x, origin.y + system.cursor_bottom * space)];
             painter.line_segment(line, Stroke::new((0.3 * space).max(2.0), colors.chord.gamma_multiply(0.85)));
             if is_playing && followed != Some(index) {

@@ -106,6 +106,15 @@ impl AudioOutput {
         self.with_playing(|playing| playing.score = Some(synth));
     }
 
+    /// Switches the metronome that counts the score along with it on or off, while it plays too.
+    pub fn set_score_click(&self, is_enabled: bool) {
+        self.with_playing(|playing| {
+            if let Some(synth) = playing.score.as_mut() {
+                synth.click = is_enabled;
+            }
+        });
+    }
+
     /// Stops the score and answers how many frames of it had been played.
     pub fn stop_score(&self) -> u64 {
         self.with_playing(|playing| playing.score.take().map_or(0, |synth| synth.position()))

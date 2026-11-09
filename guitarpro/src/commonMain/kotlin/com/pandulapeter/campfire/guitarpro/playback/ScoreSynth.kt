@@ -9,8 +9,11 @@
  */
 package com.pandulapeter.campfire.guitarpro.playback
 
+import kotlin.math.PI
+import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.math.sin
 
 /**
  * Plays a [ScorePlayback] as mono samples, a block at a time, for whatever audio output a platform has. Every note is a plucked
@@ -28,6 +31,14 @@ public class ScoreSynth(
     private val starts = LongArray(notes.size) { (notes[it].startMs * framesPerMs).roundToLong() }
     private val voices = ArrayList<PluckedString>()
     private var next = 0
+    private val clicks = playback.clicks
+    private val clickStarts = LongArray(clicks.size) { (clicks[it].startMs * framesPerMs).roundToLong() }
+    private val clickFrames = (sampleRate * CLICK_SECONDS).toInt().coerceAtLeast(1)
+    private var nextClick = 0
+
+    /** Whether a metronome counts the score along with it: a click on every beat, the first of each measure higher. Can change while it plays. */
+    @kotlin.concurrent.Volatile
+    public var isClickEnabled: Boolean = false
 
     /** Where the next block starts, in frames. */
     public var position: Long = 0L
@@ -44,6 +55,7 @@ public class ScoreSynth(
         voices.clear()
         position = frame.coerceAtLeast(0L)
         next = starts.indexOfFirst { it >= position }.let { if (it < 0) starts.size else it }
+        nextClick = clickStarts.indexOfFirst { it > position - clickFrames }.let { if (it < 0) clickStarts.size else it }
     }
 
     /** Fills [count] frames of [out] from [offset] with the next of the score. */
@@ -58,8 +70,25 @@ public class ScoreSynth(
             voices.removeAll { it.isFinished }
             done = stop
         }
+        val withClick = isClickEnabled
+        for (i in offset until offset + count) out[i] = soften(out[i] * VOICE_GAIN + if (withClick) clickAt(position + (i - offset)) else 0f)
         position += count
-        for (i in offset until offset + count) out[i] = soften(out[i] * VOICE_GAIN)
+    }
+
+    /** The sound of the clicks that are ringing at [frame]: a short burst of a sine wave, fading at once. */
+    private fun clickAt(frame: Long): Float {
+        var sum = 0f
+        var index = nextClick
+        while (index < clickStarts.size && clickStarts[index] <= frame) {
+            val age = (frame - clickStarts[index]).toInt()
+            if (age < clickFrames) {
+                val pitch = if (clicks[index].isAccent) ACCENT_HERTZ else CLICK_HERTZ
+                sum += (sin(2.0 * PI * pitch * age / sampleRate) * exp(-age.toDouble() / (sampleRate * CLICK_DECAY_SECONDS))).toFloat() * CLICK_GAIN
+            }
+            index++
+        }
+        while (nextClick < clickStarts.size && clickStarts[nextClick] <= frame - clickFrames) nextClick++
+        return sum
     }
 
     private fun start(index: Int) {
@@ -87,5 +116,10 @@ public class ScoreSynth(
         const val SEED_PRIME = 7919
         const val VOICE_GAIN = 0.35f
         const val SOFT_LIMIT = 1.5f
+        const val CLICK_SECONDS = 0.04
+        const val CLICK_DECAY_SECONDS = 0.008
+        const val CLICK_HERTZ = 1_000.0
+        const val ACCENT_HERTZ = 1_500.0
+        const val CLICK_GAIN = 0.5f
     }
 }

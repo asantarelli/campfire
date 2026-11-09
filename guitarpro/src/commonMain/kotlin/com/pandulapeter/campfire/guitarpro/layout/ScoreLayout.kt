@@ -50,7 +50,32 @@ public data class ScoreSystem(
 )
 
 /** The stretch of a system that holds the notes of one measure, in staff spaces from the left of the page. */
-public data class MeasureSpan(val index: Int, val left: Float, val right: Float)
+public data class MeasureSpan(
+    val index: Int,
+    val left: Float,
+    val right: Float,
+    /** How long the measure lasts, in ticks. */
+    val length: Int = 0,
+    /** Where the notes of its beats are, from the first. */
+    val beats: List<BeatMark> = emptyList(),
+) {
+
+    /**
+     * Where a cursor is [tick] ticks into the measure: on the notes of the beat it is at, and between those of two beats as far along as
+     * it is between them, so that it moves from note to note and not evenly through the measure.
+     */
+    public fun xAt(tick: Double): Float {
+        val first = beats.firstOrNull() ?: return if (length > 0) left + (right - left) * (tick / length).coerceIn(0.0, 1.0).toFloat() else left
+        if (tick <= first.tick) return first.x
+        val after = beats.indexOfFirst { it.tick > tick }
+        val (from, to) = if (after < 0) beats.last() to BeatMark(length, right) else beats[after - 1] to beats[after]
+        val span = (to.tick - from.tick).coerceAtLeast(1)
+        return from.x + (to.x - from.x) * ((tick - from.tick) / span).coerceIn(0.0, 1.0).toFloat()
+    }
+}
+
+/** The notes of a beat of a measure: [tick] ticks in, at [x] staff spaces from the left of the page. */
+public data class BeatMark(val tick: Int, val x: Float)
 
 /**
  * Sets a track of a score on a page: measures shared out into systems as wide as the window, and in each the notes on a staff and on

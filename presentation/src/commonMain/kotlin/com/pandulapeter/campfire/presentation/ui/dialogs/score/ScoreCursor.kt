@@ -24,7 +24,7 @@ internal fun DrawScope.drawScoreCursor(
     color: Color,
 ) {
     val span = system.spans.firstOrNull { it.index == cursor.measure } ?: return
-    val x = (span.left + (span.right - span.left) * cursor.fraction.toFloat()) * space
+    val x = span.xAt(cursor.tick) * space
     drawLine(
         color = color.copy(alpha = CURSOR_ALPHA),
         start = Offset(x, (system.cursorTop - system.top) * space),

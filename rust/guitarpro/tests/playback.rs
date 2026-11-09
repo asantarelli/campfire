@@ -191,3 +191,42 @@ fn half_the_speed_doubles_the_time_of_everything_and_the_synth_finishes() {
     let _ = render(&mut synth, 4 * RATE as usize);
     assert!(synth.is_finished());
 }
+
+#[test]
+fn the_cursor_in_ticks_follows_the_beats_also_where_the_tempo_changes_inside_the_measure() {
+    let playback = timeline(&score(vec![plain(0)], vec![measure(0, 0, &[(2, 240)])], 0), 0);
+    let tick = |ms: f64| playback.cursor_at(ms).expect("a cursor").tick;
+    assert!((tick(1000.0) - 1920.0).abs() < 0.001);
+    assert!((tick(1125.0) - 2400.0).abs() < 0.001);
+    assert!((tick(1250.0) - 2880.0).abs() < 0.001);
+    assert!((tick(250.0) - 480.0).abs() < 0.001);
+}
+
+#[test]
+fn a_metronome_counting_the_score_clicks_on_every_beat_of_every_pass_at_the_tempo_of_the_moment() {
+    let playback = timeline(&score(vec![header(0, true, -1, 0), header(3840, false, 2, 0)], vec![measure(0, 0, &[(2, 240)]), measure(3840, 0, &[])], 0), 0);
+    assert_eq!(playback.clicks.len(), 16);
+    assert_eq!(playback.clicks.iter().take(4).map(|click| click.is_accent).collect::<Vec<_>>(), vec![true, false, false, false]);
+    let starts: Vec<i64> = playback.clicks.iter().take(4).map(|click| click.start_ms.round() as i64).collect();
+    assert_eq!(starts, vec![0, 500, 1000, 1250]);
+    assert_eq!(playback.clicks.iter().filter(|click| click.is_accent).count(), 4);
+}
+
+#[test]
+fn a_click_sounds_on_the_beats_only_while_it_is_switched_on() {
+    use guitarpro::playback::{PlayedClick, PlayedMeasure, Playback};
+    let playback = Playback {
+        notes: vec![],
+        measures: vec![PlayedMeasure { index: 0, start_ms: 0.0, end_ms: 1000.0, bpm: 120, length_ticks: 3840 }],
+        beats: vec![],
+        clicks: vec![PlayedClick { start_ms: 0.0, is_accent: true }, PlayedClick { start_ms: 500.0, is_accent: false }],
+    };
+    assert!(render(&mut Synth::new(&playback, RATE, 1.0), 36_000).iter().all(|sample| *sample == 0.0));
+    let mut synth = Synth::new(&playback, RATE, 1.0);
+    synth.click = true;
+    let heard = render(&mut synth, 36_000);
+    assert!(heard[..500].iter().any(|sample| sample.abs() > 0.1));
+    assert!(heard[2_000..22_000].iter().all(|sample| *sample == 0.0));
+    assert!(heard[24_000..24_500].iter().any(|sample| sample.abs() > 0.1));
+    assert!(heard.iter().all(|sample| sample.abs() <= 1.0));
+}
