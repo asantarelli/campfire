@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.campfire.guitarpro.draw.Tone
 import com.pandulapeter.campfire.guitarpro.layout.LayoutOptions
 import com.pandulapeter.campfire.guitarpro.layout.ScoreLayouter
 import com.pandulapeter.campfire.guitarpro.model.Score
@@ -44,6 +45,7 @@ internal fun ColumnScope.ScorePage(
     view: ScoreView,
     contentPadding: PaddingValues,
     listState: LazyListState,
+    player: ScorePlayer?,
 ) {
     val background = sheetContainerColor()
     val colors = MaterialTheme.colorScheme
@@ -52,7 +54,7 @@ internal fun ColumnScope.ScorePage(
     }
     val textMeasurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.bodyMedium
-    BoxWithConstraints(modifier = Modifier.weight(1f, fill = false).fillMaxWidth()) {
+    BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
         Crossfade(targetState = view) { shown ->
             val layout = remember(score, shown, maxWidth) {
                 ScoreLayouter.layout(
@@ -67,6 +69,7 @@ internal fun ColumnScope.ScorePage(
                     ),
                 )
             }
+            ScoreFollowEffect(layout = layout, player = player, listState = listState)
             LazyColumn(
                 modifier = Modifier.bounceScrollableContent(listState).fadingTopEdge(listState, background),
                 state = listState,
@@ -76,6 +79,8 @@ internal fun ColumnScope.ScorePage(
                     val pitch = (layout.systems.getOrNull(index + 1)?.top ?: layout.height) - system.top
                     Canvas(modifier = Modifier.fillMaxWidth().height((pitch * shown.space).dp).padding(horizontal = ScoreSizes.PAGE_PADDING.dp)) {
                         drawScoreSystem(system = system, space = shown.space.dp.toPx(), palette = palette, textMeasurer = textMeasurer, textStyle = textStyle)
+                        // Read while drawing, so that the cursor moving redraws the lines in sight and recomposes nothing.
+                        player?.cursor?.let { drawScoreCursor(system = system, cursor = it, space = shown.space.dp.toPx(), color = palette.colorOf(Tone.ACCENT)) }
                     }
                 }
             }

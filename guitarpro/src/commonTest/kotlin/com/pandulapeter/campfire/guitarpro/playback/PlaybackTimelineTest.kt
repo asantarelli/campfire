@@ -1,0 +1,164 @@
+/*
+ * This file is part of Campfire.
+ * Copyright (c) Pandula Péter 2017-2026.
+ * https://github.com/pandulapeter/campfire
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.campfire.guitarpro.playback
+
+import com.pandulapeter.campfire.guitarpro.model.Beat
+import com.pandulapeter.campfire.guitarpro.model.BeatStatus
+import com.pandulapeter.campfire.guitarpro.model.Duration
+import com.pandulapeter.campfire.guitarpro.model.Measure
+import com.pandulapeter.campfire.guitarpro.model.MeasureHeader
+import com.pandulapeter.campfire.guitarpro.model.Note
+import com.pandulapeter.campfire.guitarpro.model.NoteEffects
+import com.pandulapeter.campfire.guitarpro.model.NoteKind
+import com.pandulapeter.campfire.guitarpro.model.QUARTER_TICKS
+import com.pandulapeter.campfire.guitarpro.model.Score
+import com.pandulapeter.campfire.guitarpro.model.Track
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class PlaybackTimelineTest {
+
+    private fun header(start: Int, open: Boolean = false, close: Int = -1, endings: Int = 0) =
+        MeasureHeader(4, 4, isRepeatOpen = open, repeatClose = close, repeatAlternative = endings, start = start)
+
+    private fun headers(vararg shape: MeasureHeader) = shape.toList()
+
+    private fun note(string: Int = 1, fret: Int = 0, kind: NoteKind = NoteKind.NORMAL) = Note(string, fret, kind, NoteEffects())
+
+    private fun beat(start: Int, vararg notes: Note, tempo: Int? = null, value: Int = 4) =
+        Beat(start, Duration(value), if (notes.isEmpty()) BeatStatus.REST else BeatStatus.NORMAL, notes.toList(), tempo = tempo)
+
+    /** A measure of four quarter notes on the first string; the ones in [changes] carry a tempo. */
+    private fun measure(start: Int, fret: Int = 0, changes: Map<Int, Int> = emptyMap()) =
+        Measure(listOf(List(4) { beat(start + it * QUARTER_TICKS, note(fret = fret), tempo = changes[it]) }))
+
+    private fun scoreOf(headers: List<MeasureHeader>, measures: List<Measure>, tempo: Int = 120, capo: Int = 0) = Score(
+        tempo = tempo,
+        headers = headers,
+        tracks = listOf(Track("Guitar", listOf(64, 59, 55, 50, 45, 40), capo, false, measures)),
+    )
+
+    @Test
+    fun `a measure with no repeat is played once and in order`() {
+        assertEquals(listOf(0, 1, 2), PlayOrder.of(headers(header(0), header(3840), header(7680))))
+    }
+
+    @Test
+    fun `a repeat is played as many times as its closing measure says`() {
+        val order = PlayOrder.of(headers(header(0), header(3840, open = true), header(7680, close = 3), header(11520)))
+        assertEquals(listOf(0, 1, 2, 1, 2, 1, 2, 3), order)
+    }
+
+    @Test
+    fun `a repeat with no opening goes back to the start`() {
+        assertEquals(listOf(0, 1, 0, 1, 2), PlayOrder.of(headers(header(0), header(3840, close = 2), header(7680))))
+    }
+
+    @Test
+    fun `the endings are played on their own passes`() {
+        val order = PlayOrder.of(
+            headers(header(0, open = true), header(3840, close = 2, endings = 1), header(7680, endings = 2), header(11520)),
+        )
+        assertEquals(listOf(0, 1, 0, 2, 3), order)
+    }
+
+    @Test
+    fun `a damaged file cannot make the order endless`() {
+        val order = PlayOrder.of(List(40) { header(it * 3840, open = true, close = 127) })
+        assertTrue(order.size <= 20_000)
+    }
+
+    @Test
+    fun `the notes sound at the pitch of the string, the capo and the fret`() {
+        val playback = PlaybackTimeline.build(scoreOf(headers(header(0)), listOf(measure(0, fret = 3)), capo = 2), 0)
+        assertEquals(64 + 2 + 3, playback.notes.first().pitch)
+        assertEquals(4, playback.notes.size)
+    }
+
+    @Test
+    fun `a quarter note lasts half a second at 120 beats a minute`() {
+        val playback = PlaybackTimeline.build(scoreOf(headers(header(0)), listOf(measure(0))), 0)
+        assertEquals(500.0, playback.notes[1].startMs, 0.001)
+        assertEquals(500.0, playback.notes[0].durationMs, 0.001)
+        assertEquals(2000.0, playback.durationMs, 0.001)
+    }
+
+    @Test
+    fun `a tempo that changes inside a measure speeds up what follows it`() {
+        val playback = PlaybackTimeline.build(scoreOf(headers(header(0)), listOf(measure(0, changes = mapOf(2 to 240)))), 0)
+        assertEquals(1000.0, playback.notes[2].startMs, 0.001)
+        assertEquals(1250.0, playback.notes[3].startMs, 0.001)
+        assertEquals(1500.0, playback.durationMs, 0.001)
+    }
+
+    @Test
+    fun `the tempo a measure changes to is kept for the measures after it`() {
+        val playback = PlaybackTimeline.build(
+            scoreOf(headers(header(0), header(3840)), listOf(measure(0, changes = mapOf(0 to 60)), measure(3840))),
+            0,
+        )
+        assertEquals(4000.0, playback.measures[1].startMs, 0.001)
+        assertEquals(60, playback.measures[1].bpm)
+    }
+
+    @Test
+    fun `a tied note lengthens the note before it instead of sounding again`() {
+        val tied = Measure(listOf(listOf(beat(0, note(fret = 5)), beat(QUARTER_TICKS, note(fret = 5, kind = NoteKind.TIE)))))
+        val playback = PlaybackTimeline.build(scoreOf(headers(header(0)), listOf(tied)), 0)
+        assertEquals(1, playback.notes.size)
+        assertEquals(1000.0, playback.notes.single().durationMs, 0.001)
+    }
+
+    @Test
+    fun `a rest and a dead note are silent`() {
+        val silent = Measure(listOf(listOf(beat(0), beat(QUARTER_TICKS, note(kind = NoteKind.DEAD)))))
+        assertTrue(PlaybackTimeline.build(scoreOf(headers(header(0)), listOf(silent)), 0).notes.isEmpty())
+    }
+
+    @Test
+    fun `a repeated measure is played again further along in time`() {
+        val playback = PlaybackTimeline.build(
+            scoreOf(headers(header(0, open = true), header(3840, close = 2)), listOf(measure(0, 1), measure(3840, 2))),
+            0,
+        )
+        assertEquals(listOf(0, 1, 0, 1), playback.measures.map { it.index })
+        assertEquals(listOf(1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2), playback.notes.map { it.pitch - 64 })
+        assertEquals(8000.0, playback.durationMs, 0.001)
+    }
+
+    @Test
+    fun `a percussion track and a missing track make no notes`() {
+        val drums = scoreOf(headers(header(0)), listOf(measure(0))).let { it.copy(tracks = it.tracks.map { track -> track.copy(isPercussion = true) }) }
+        assertTrue(PlaybackTimeline.build(drums, 0).notes.isEmpty())
+        assertTrue(PlaybackTimeline.build(drums, 5).notes.isEmpty())
+        assertEquals(2000.0, PlaybackTimeline.build(drums, 5).durationMs, 0.001)
+    }
+
+    @Test
+    fun `the cursor is the measure of the score being played, also when it is a repeat`() {
+        val playback = PlaybackTimeline.build(
+            scoreOf(headers(header(0, open = true), header(3840, close = 2)), listOf(measure(0), measure(3840))),
+            0,
+        )
+        val cursor = checkNotNull(playback.cursorAt(5000.0))
+        assertEquals(0, cursor.measure)
+        assertEquals(0.5, cursor.fraction, 0.001)
+    }
+
+    @Test
+    fun `the pass and the place in it are found from the time`() {
+        val playback = PlaybackTimeline.build(scoreOf(headers(header(0), header(3840)), listOf(measure(0), measure(3840))), 0)
+        assertEquals(1, playback.positionAt(2500.0))
+        assertEquals(0.25, playback.fractionAt(2500.0), 0.001)
+        assertEquals(0, playback.positionAt(-5.0))
+        assertEquals(1, playback.positionAt(99_000.0))
+    }
+}

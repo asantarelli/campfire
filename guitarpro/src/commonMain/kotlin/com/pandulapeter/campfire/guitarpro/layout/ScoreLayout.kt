@@ -42,7 +42,15 @@ public data class ScoreSystem(
     val top: Float,
     val height: Float,
     val draws: List<Draw>,
+    /** Where the notes of each measure of the system are, for a cursor to move along. */
+    val spans: List<MeasureSpan> = emptyList(),
+    /** The page height a cursor runs from and to: the staves of the system, without what is written over and under them. */
+    val cursorTop: Float = top,
+    val cursorBottom: Float = top + height,
 )
+
+/** The stretch of a system that holds the notes of one measure, in staff spaces from the left of the page. */
+public data class MeasureSpan(val index: Int, val left: Float, val right: Float)
 
 /**
  * Sets a track of a score on a page: measures shared out into systems as wide as the window, and in each the notes on a staff and on

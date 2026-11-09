@@ -24,6 +24,8 @@ import com.pandulapeter.campfire.presentation.resources.Res
 import com.pandulapeter.campfire.presentation.resources.import_files
 import com.pandulapeter.campfire.presentation.resources.score_click_start
 import com.pandulapeter.campfire.presentation.resources.score_note_names
+import com.pandulapeter.campfire.presentation.resources.score_play_faster
+import com.pandulapeter.campfire.presentation.resources.score_play_start
 import com.pandulapeter.campfire.presentation.resources.score_scroll_start
 import com.pandulapeter.campfire.presentation.resources.score_staff
 import com.pandulapeter.campfire.presentation.resources.score_tablature
@@ -65,6 +67,9 @@ internal class ScoreSheetTest {
         // The short score of the fixture fits the sheet, so there is nothing for the button to scroll to: it is there, and off.
         onNodeWithContentDescription(string(Res.string.score_scroll_start)).assertExists()
         onNodeWithContentDescription(string(Res.string.score_click_start)).assertExists()
+        // The score has its own sound and a speed to play it at; a device with no output offers neither.
+        onNodeWithContentDescription(string(Res.string.score_play_start)).assertExists()
+        onNodeWithContentDescription(string(Res.string.score_play_faster)).assertExists()
         onNodeWithText(string(Res.string.score_note_names)).performClick()
         onNodeWithText(string(Res.string.score_note_names)).assertExists()
     }

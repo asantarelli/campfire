@@ -1,0 +1,193 @@
+// This file is part of Campfire.
+// Copyright (c) Pandula Péter 2017-2026.
+// https://github.com/pandulapeter/campfire
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at
+// https://mozilla.org/MPL/2.0/.
+
+use guitarpro::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Track, QUARTER_TICKS};
+use guitarpro::playback::{play_order, timeline, Synth};
+
+const RATE: u32 = 48_000;
+
+fn header(start: u32, open: bool, close: i32, endings: u8) -> MeasureHeader {
+    MeasureHeader {
+        numerator: 4,
+        denominator: 4,
+        is_repeat_open: open,
+        repeat_close: close,
+        repeat_alternative: endings,
+        marker: None,
+        key_change: None,
+        has_double_bar: false,
+        start,
+    }
+}
+
+fn plain(start: u32) -> MeasureHeader {
+    header(start, false, -1, 0)
+}
+
+fn note(string: u8, fret: i32, kind: NoteKind) -> Note {
+    Note { string, fret, kind, effects: NoteEffects::default() }
+}
+
+fn beat(start: u32, notes: Vec<Note>, tempo: Option<i32>) -> Beat {
+    let status = if notes.is_empty() { BeatStatus::Rest } else { BeatStatus::Normal };
+    Beat { start, duration: Duration::new(4), status, notes, text: None, chord: None, chord_shape: None, tempo, stroke: None }
+}
+
+/// A measure of four quarter notes on the first string; the ones in `changes` carry a tempo.
+fn measure(start: u32, fret: i32, changes: &[(usize, i32)]) -> Measure {
+    let beats = (0..4).map(|i| beat(start + i as u32 * QUARTER_TICKS, vec![note(1, fret, NoteKind::Normal)], changes.iter().find(|(at, _)| *at == i).map(|(_, tempo)| *tempo))).collect();
+    Measure { voices: vec![beats] }
+}
+
+fn score(headers: Vec<MeasureHeader>, measures: Vec<Measure>, capo: i32) -> Score {
+    let track = Track { name: "Guitar".into(), strings: vec![64, 59, 55, 50, 45, 40], capo, is_percussion: false, measures };
+    Score { tempo: 120, headers, tracks: vec![track], ..Score::default() }
+}
+
+#[test]
+fn a_repeat_is_played_as_many_times_as_its_closing_measure_says() {
+    assert_eq!(play_order(&[plain(0), plain(3840), plain(7680)]), vec![0, 1, 2]);
+    assert_eq!(play_order(&[plain(0), header(3840, true, -1, 0), header(7680, false, 3, 0), plain(11520)]), vec![0, 1, 2, 1, 2, 1, 2, 3]);
+    assert_eq!(play_order(&[plain(0), header(3840, false, 2, 0), plain(7680)]), vec![0, 1, 0, 1, 2]);
+}
+
+#[test]
+fn the_endings_are_played_on_their_own_passes() {
+    let order = play_order(&[header(0, true, -1, 0), header(3840, false, 2, 1), header(7680, false, -1, 2), plain(11520)]);
+    assert_eq!(order, vec![0, 1, 0, 2, 3]);
+}
+
+#[test]
+fn a_damaged_file_cannot_make_the_order_endless() {
+    let headers: Vec<MeasureHeader> = (0..40).map(|i| header(i * 3840, true, 127, 0)).collect();
+    assert!(play_order(&headers).len() <= 20_000);
+}
+
+#[test]
+fn the_notes_sound_at_the_pitch_of_the_string_the_capo_and_the_fret() {
+    let playback = timeline(&score(vec![plain(0)], vec![measure(0, 3, &[])], 2), 0);
+    assert_eq!(playback.notes[0].pitch, 64 + 2 + 3);
+    assert_eq!(playback.notes.len(), 4);
+    assert!((playback.notes[1].start_ms - 500.0).abs() < 0.001);
+    assert!((playback.duration_ms() - 2000.0).abs() < 0.001);
+}
+
+#[test]
+fn a_tempo_that_changes_inside_a_measure_speeds_up_what_follows_it() {
+    let playback = timeline(&score(vec![plain(0)], vec![measure(0, 0, &[(2, 240)])], 0), 0);
+    assert!((playback.notes[2].start_ms - 1000.0).abs() < 0.001);
+    assert!((playback.notes[3].start_ms - 1250.0).abs() < 0.001);
+    assert!((playback.duration_ms() - 1500.0).abs() < 0.001);
+}
+
+#[test]
+fn the_tempo_a_measure_changes_to_is_kept_for_the_measures_after_it() {
+    let playback = timeline(&score(vec![plain(0), plain(3840)], vec![measure(0, 0, &[(0, 60)]), measure(3840, 0, &[])], 0), 0);
+    assert!((playback.measures[1].start_ms - 4000.0).abs() < 0.001);
+    assert_eq!(playback.measures[1].bpm, 60);
+}
+
+#[test]
+fn a_tied_note_lengthens_the_note_before_it_and_a_rest_and_a_dead_note_are_silent() {
+    let tied = Measure { voices: vec![vec![beat(0, vec![note(1, 5, NoteKind::Normal)], None), beat(QUARTER_TICKS, vec![note(1, 5, NoteKind::Tie)], None)]] };
+    let playback = timeline(&score(vec![plain(0)], vec![tied], 0), 0);
+    assert_eq!(playback.notes.len(), 1);
+    assert!((playback.notes[0].duration_ms - 1000.0).abs() < 0.001);
+    let silent = Measure { voices: vec![vec![beat(0, vec![], None), beat(QUARTER_TICKS, vec![note(1, 0, NoteKind::Dead)], None)]] };
+    assert!(timeline(&score(vec![plain(0)], vec![silent], 0), 0).notes.is_empty());
+}
+
+#[test]
+fn a_repeated_measure_is_played_again_further_along_in_time_and_the_cursor_finds_it() {
+    let playback = timeline(&score(vec![header(0, true, -1, 0), header(3840, false, 2, 0)], vec![measure(0, 1, &[]), measure(3840, 2, &[])], 0), 0);
+    assert_eq!(playback.measures.iter().map(|m| m.index).collect::<Vec<_>>(), vec![0, 1, 0, 1]);
+    assert!((playback.duration_ms() - 8000.0).abs() < 0.001);
+    let cursor = playback.cursor_at(5000.0).expect("a cursor");
+    assert_eq!(cursor.measure, 0);
+    assert!((cursor.fraction - 0.5).abs() < 0.001);
+    assert_eq!(playback.position_at(-5.0), 0);
+    assert_eq!(playback.position_at(99_000.0), 3);
+}
+
+#[test]
+fn a_percussion_track_and_a_missing_track_make_no_notes() {
+    let mut drums = score(vec![plain(0)], vec![measure(0, 0, &[])], 0);
+    drums.tracks[0].is_percussion = true;
+    assert!(timeline(&drums, 0).notes.is_empty());
+    assert!(timeline(&drums, 5).notes.is_empty());
+    assert!((timeline(&drums, 5).duration_ms() - 2000.0).abs() < 0.001);
+}
+
+fn one_note(fret: i32) -> Score {
+    score(vec![plain(0)], vec![Measure { voices: vec![vec![beat(0, vec![note(1, fret, NoteKind::Normal)], None)]] }], 0)
+}
+
+fn render(synth: &mut Synth, frames: usize) -> Vec<f32> {
+    let mut out = vec![0.0; frames];
+    synth.render(&mut out);
+    out
+}
+
+/// The pitch heard, from the lag at which the signal best matches itself.
+fn frequency_of(samples: &[f32], from: usize) -> f64 {
+    let window = 4096;
+    let (mut best_lag, mut best) = (0usize, f64::NEG_INFINITY);
+    for lag in (RATE as usize / 1500)..(RATE as usize / 70) {
+        let sum: f64 = (from..from + window).map(|i| samples[i] as f64 * samples[i + lag] as f64).sum();
+        if sum > best {
+            best = sum;
+            best_lag = lag;
+        }
+    }
+    RATE as f64 / best_lag as f64
+}
+
+#[test]
+fn a_note_sounds_at_its_pitch_the_high_ones_too() {
+    for fret in [0, 5, 12, 17] {
+        let playback = timeline(&one_note(fret), 0);
+        let mut synth = Synth::new(&playback, RATE, 1.0);
+        let heard = frequency_of(&render(&mut synth, 20_000), 2_000);
+        let expected = 440.0 * 2f64.powf((64 + fret - 69) as f64 / 12.0);
+        assert!((heard / expected - 1.0).abs() < 0.02, "fret {fret}: expected {expected}, heard {heard}");
+    }
+}
+
+#[test]
+fn the_same_score_is_the_same_samples_however_the_blocks_are_cut_and_seeking_skips_what_came_before() {
+    let playback = timeline(&score(vec![plain(0)], vec![measure(0, 3, &[])], 0), 0);
+    let whole = render(&mut Synth::new(&playback, RATE, 1.0), 40_000);
+    let mut synth = Synth::new(&playback, RATE, 1.0);
+    let mut pieces = Vec::new();
+    for size in [1usize, 777, 4_800, 123, 34_299] {
+        pieces.extend(render(&mut synth, size));
+    }
+    assert_eq!(whole, pieces);
+    assert!(whole.iter().all(|sample| sample.abs() <= 1.0));
+
+    let mut seeked = Synth::new(&playback, RATE, 1.0);
+    seeked.seek(46_000);
+    let after = render(&mut seeked, 4_000);
+    // The note before it is not played, the one at the second beat (48 000 frames) is.
+    assert!(after.iter().take(2_000).all(|sample| *sample == 0.0));
+    assert!(after.iter().skip(2_000).any(|sample| *sample != 0.0));
+    assert_eq!(seeked.position(), 50_000);
+}
+
+#[test]
+fn half_the_speed_doubles_the_time_of_everything_and_the_synth_finishes() {
+    let playback = timeline(&score(vec![plain(0)], vec![measure(0, 0, &[])], 0), 0);
+    let mut synth = Synth::new(&playback, RATE, 0.5);
+    assert_eq!(synth.total_frames(), 2 * 2000 * RATE as u64 / 1000);
+    assert!(!synth.is_finished());
+    assert!((synth.ms_of(RATE as u64) - 500.0).abs() < 0.001);
+    let frames = (synth.total_frames() + 10) as usize;
+    let _ = render(&mut synth, frames);
+    let _ = render(&mut synth, 4 * RATE as usize);
+    assert!(synth.is_finished());
+}

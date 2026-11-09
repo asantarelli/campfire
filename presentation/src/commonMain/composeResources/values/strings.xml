@@ -835,6 +835,11 @@
     <string name="score_tempo_slower">Slower click</string>
     <string name="score_tempo_faster">Faster click</string>
     <string name="score_tempo_value">%1$d BPM</string>
+    <string name="score_play_start">Play the score</string>
+    <string name="score_play_stop">Pause the score</string>
+    <string name="score_play_slower">Play slower</string>
+    <string name="score_play_faster">Play faster</string>
+    <string name="score_play_speed">%1$d%%</string>
     <string name="score_unreadable">This score cannot be read.</string>
     <string name="score_error_corrupt">The file is damaged and cannot be read.</string>
     <!-- Song editor screen -->

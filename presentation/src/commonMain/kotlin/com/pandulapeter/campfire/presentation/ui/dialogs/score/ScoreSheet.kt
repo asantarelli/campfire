@@ -86,6 +86,7 @@ private fun ColumnScope.ScoreContent(
     var space by remember { mutableIntStateOf(ScoreSizes.DEFAULT) }
     val showNoteNames = userPreferences?.areScoreNoteNamesShown == true
     val listState = rememberLazyListState()
+    val player = rememberScorePlayer(score = score, track = track)
     // The click a score plays at is its own, and stops with the sheet: a click is never left with nothing on screen to stop it.
     DisposableEffect(Unit) { onDispose { viewModel.metronomeController.stopMetronome() } }
     ScoreControls(
@@ -108,7 +109,7 @@ private fun ColumnScope.ScoreContent(
         },
         onSpaceChanged = { space = it },
     )
-    ScorePlaybackBar(viewModel = viewModel, score = score, listState = listState, space = space)
+    ScorePlaybackBar(viewModel = viewModel, score = score, listState = listState, space = space, player = player)
     ScorePage(
         score = score,
         view = ScoreView(
@@ -121,6 +122,7 @@ private fun ColumnScope.ScoreContent(
         ),
         contentPadding = contentPadding,
         listState = listState,
+        player = player,
     )
 }
 
@@ -131,4 +133,4 @@ private fun Reason.message() = when (this) {
     Reason.CORRUPT -> Res.string.score_error_corrupt
 }
 
-private val SCORE_SHEET_MAX_WIDTH = 1200.dp
+private val SCORE_SHEET_MAX_WIDTH = 10_000.dp

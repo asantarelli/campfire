@@ -54,6 +54,19 @@ pub struct System {
     pub first_measure: usize,
     pub last_measure: usize,
     pub draws: Vec<Draw>,
+    /// Where the notes of each measure of the system are, for a cursor to move along: the measure, and the left and the right of its notes.
+    pub spans: Vec<MeasureSpan>,
+    /// The page height a cursor runs from and to: the staves of the system, without what is written over and under them.
+    pub cursor_top: f32,
+    pub cursor_bottom: f32,
+}
+
+/// The stretch of a system that holds the notes of one measure, in staff spaces from the left of the page.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MeasureSpan {
+    pub index: usize,
+    pub left: f32,
+    pub right: f32,
 }
 
 /// The space between two strings of the tablature.
@@ -323,6 +336,7 @@ impl Painter<'_> {
         let stretch = if is_last { stretch.clamp(1.0, 1.4) } else { stretch.max(1.0) };
 
         let mut x = prefix;
+        let mut spans: Vec<MeasureSpan> = Vec::new();
         for index in plan.measures.clone() {
             let header = &score.headers[index];
             let measure_left = x;
@@ -337,6 +351,7 @@ impl Painter<'_> {
             let body_left = cursor + MEASURE_PADDING * 0.6;
             let body_width = plans[index].body * stretch;
             let bar = body_left + body_width + MEASURE_PADDING * 0.4 + if header.repeat_close > -1 { 1.4 } else { 0.0 };
+            spans.push(MeasureSpan { index, left: body_left, right: body_left + body_width });
             self.bar_line_start(&mut draws, measure_left, header, &staves);
             self.paint_measure(&mut draws, index, body_left, stretch, &staves);
             let is_final = index + 1 == self.track.measures.len().min(score.headers.len());
@@ -376,7 +391,16 @@ impl Painter<'_> {
         let join_bottom = if options.tab { tab_bottom } else { notation_top + 4.0 };
         under.push(Draw::line(0.0, staves.first_staff(options), 0.0, join_bottom, LINE * 1.5));
         under.extend(draws);
-        System { top, height: bottom - top, first_measure: first, last_measure: plan.measures.end - 1, draws: under }
+        System {
+            top,
+            height: bottom - top,
+            first_measure: first,
+            last_measure: plan.measures.end - 1,
+            draws: under,
+            spans,
+            cursor_top: staves.first_staff(options) - 0.5,
+            cursor_bottom: join_bottom + 0.5,
+        }
     }
 
     fn time_signature(&self, draws: &mut Vec<Draw>, x: f32, header: &MeasureHeader, staves: &Staves) {

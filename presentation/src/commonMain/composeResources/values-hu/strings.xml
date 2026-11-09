@@ -834,6 +834,11 @@
     <string name="score_tempo_slower">Lassabb metronóm</string>
     <string name="score_tempo_faster">Gyorsabb metronóm</string>
     <string name="score_tempo_value">%1$d BPM</string>
+    <string name="score_play_start">A kotta lejátszása</string>
+    <string name="score_play_stop">A kotta szüneteltetése</string>
+    <string name="score_play_slower">Lassabb lejátszás</string>
+    <string name="score_play_faster">Gyorsabb lejátszás</string>
+    <string name="score_play_speed">%1$d%%</string>
     <string name="score_unreadable">Ez a kotta nem olvasható.</string>
     <string name="score_error_corrupt">A fájl sérült, nem olvasható.</string>
     <!-- Song editor screen -->

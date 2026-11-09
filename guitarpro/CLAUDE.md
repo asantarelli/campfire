@@ -37,6 +37,16 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
   that), so nothing of the library knows about scores but the import and the screen that opens one.
 - The title and the artist are the song's, which the player changes in About the song; the file inside is never changed.
 
+## `playback/`
+
+- `PlaybackTimeline.build(score, track)` is one track in time, repeats and endings written out (`PlayOrder`): notes at the
+  pitch of the string, the capo and the fret; a tie lengthens the note before it; a dead note, a rest and percussion are
+  silent; bends, slides and the other effects are not played. Tempo belongs to the score, so a change on any track applies,
+  inside the measure it is in and to every measure after it.
+- `ScoreSynth` plays it as mono samples a block at a time with plucked strings (`PluckedString`, Karplus-Strong): seeded
+  noise, so every platform gets the same samples however the blocks are cut. Speed changes time, never pitch. Platform
+  outputs (`ScoreSoundOutput` in `:presentation`) only move the samples to the device.
+
 ## `layout/` and `draw/`
 
 - `ScoreLayouter` answers a list of `Draw`s in **staff spaces** (the distance between two lines), one `ScoreSystem` per line

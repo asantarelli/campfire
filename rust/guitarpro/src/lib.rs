@@ -14,6 +14,7 @@ pub mod draw;
 mod glyphs;
 pub mod layout;
 pub mod model;
+pub mod playback;
 mod reader;
 pub mod song;
 

@@ -16,6 +16,7 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use guitarpro::playback::Synth;
 use cpal::{FromSample, Sample, SampleFormat, SizedSample, Stream, StreamConfig};
 use instruments::metronome::{Accent, Metronome};
 use instruments::tuner::ToneGenerator;
@@ -25,12 +26,15 @@ struct Playing {
     metronome: Metronome,
     is_metronome_running: bool,
     tone: ToneGenerator,
+    /// The score being played, which stays here once it has played out so that whoever asked can see that it did.
+    score: Option<Synth>,
 }
 
-/// The output stream: a metronome and a reference tone.
+/// The output stream: a metronome, a reference tone and the sound of a score.
 pub struct AudioOutput {
     _stream: Stream,
     playing: Arc<Mutex<Playing>>,
+    sample_rate: u32,
 }
 
 fn describe(error: impl std::fmt::Display) -> String {
@@ -45,7 +49,7 @@ impl AudioOutput {
         let sample_format = supported.sample_format();
         let config: StreamConfig = supported.into();
         let sample_rate = config.sample_rate as f32;
-        let playing = Arc::new(Mutex::new(Playing { metronome: Metronome::new(sample_rate), is_metronome_running: false, tone: ToneGenerator::new(sample_rate) }));
+        let playing = Arc::new(Mutex::new(Playing { metronome: Metronome::new(sample_rate), is_metronome_running: false, tone: ToneGenerator::new(sample_rate), score: None }));
         let stream = match sample_format {
             SampleFormat::F32 => build_output::<f32>(&device, config, playing.clone())?,
             SampleFormat::I16 => build_output::<i16>(&device, config, playing.clone())?,
@@ -54,7 +58,7 @@ impl AudioOutput {
             other => return Err(format!("La salida de audio usa un formato que no se maneja ({other}).")),
         };
         stream.play().map_err(describe)?;
-        Ok(AudioOutput { _stream: stream, playing })
+        Ok(AudioOutput { _stream: stream, playing, sample_rate: sample_rate as u32 })
     }
 
     fn with_playing<R>(&self, action: impl FnOnce(&mut Playing) -> R) -> R {
@@ -92,6 +96,26 @@ impl AudioOutput {
         self.with_playing(|playing| if playing.is_metronome_running { playing.metronome.current_beat() } else { None })
     }
 
+    /// The rate the device plays at, which a score's synthesizer has to be made for.
+    pub fn sample_rate(&self) -> u32 {
+        self.sample_rate
+    }
+
+    /// Plays a score from where its synthesizer is, in place of any other.
+    pub fn play_score(&self, synth: Synth) {
+        self.with_playing(|playing| playing.score = Some(synth));
+    }
+
+    /// Stops the score and answers how many frames of it had been played.
+    pub fn stop_score(&self) -> u64 {
+        self.with_playing(|playing| playing.score.take().map_or(0, |synth| synth.position()))
+    }
+
+    /// How many frames of the score have been played and whether it has played out, `None` while no score plays.
+    pub fn score_progress(&self) -> Option<(u64, bool)> {
+        self.with_playing(|playing| playing.score.as_ref().map(|synth| (synth.position(), synth.is_finished())))
+    }
+
     pub fn play_tone(&self, frequency: f32) {
         self.with_playing(|playing| playing.tone.play(frequency));
     }
@@ -112,6 +136,7 @@ where
     let channels = config.channels as usize;
     let mut mono: Vec<f32> = Vec::new();
     let mut tone: Vec<f32> = Vec::new();
+    let mut score: Vec<f32> = Vec::new();
     device
         .build_output_stream(
             config,
@@ -119,6 +144,7 @@ where
                 let frames = data.len() / channels;
                 mono.resize(frames, 0.0);
                 tone.resize(frames, 0.0);
+                score.resize(frames, 0.0);
                 {
                     let mut playing = playing.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     if playing.is_metronome_running {
@@ -127,9 +153,13 @@ where
                         mono.iter_mut().for_each(|sample| *sample = 0.0);
                     }
                     playing.tone.fill(&mut tone);
+                    match playing.score.as_mut() {
+                        Some(synth) if !synth.is_finished() => synth.render(&mut score),
+                        _ => score.iter_mut().for_each(|sample| *sample = 0.0),
+                    }
                 }
-                for (frame, (click, note)) in data.chunks_mut(channels).zip(mono.iter().zip(tone.iter())) {
-                    let value: T = T::from_sample((click + note).clamp(-1.0, 1.0));
+                for (frame, ((click, note), music)) in data.chunks_mut(channels).zip(mono.iter().zip(tone.iter()).zip(score.iter())) {
+                    let value: T = T::from_sample((click + note + music).clamp(-1.0, 1.0));
                     for sample in frame.iter_mut() {
                         *sample = value;
                     }

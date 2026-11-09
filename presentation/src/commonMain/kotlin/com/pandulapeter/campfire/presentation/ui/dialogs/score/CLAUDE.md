@@ -29,6 +29,12 @@
   song's auto scroll keeps (`ScoreAutoScrollEffect`, which lets go the moment a finger or the wheel takes the list) and starts
   a click at the score's tempo and opening time signature, steppable to practice slower (`toggleMetronomeForScore`; only
   while the Metronome is switched on). The click is the sheet's: it stops as the sheet goes.
+- **A score is also played, with sound of its own** (`ScorePlayer`, `ScorePlayControls`): play, pause and a speed from 25 to
+  150 percent, through the platform's `ScoreSoundOutput` (`ui/platform`; none on iOS and the web, and the controls are then
+  not offered). `positionMs` is the score's own time, taken from what the device has played, not from what was queued. A
+  cursor runs along the staves (`drawScoreCursor`, read while drawing so a frame recomposes nothing) and the page follows it
+  a line at a time (`ScoreFollowEffect`); the cursor moves evenly through a measure, not note by note. Auto scroll is off
+  while the score plays. The click beside it is still the fixed tempo of the bar, not tied to the score's tempo changes.
 - The name of each note can be written inside its head (`LayoutOptions.noteNames`, a preference), in the player's notation;
   the score grows to `ScoreSizes.NOTE_NAMES_MIN` so that the letters read. A filled head carries it in the page's color.
 - The score is read when the sheet composes (`readScore`, which never throws: a failure is a reason, worded from strings).

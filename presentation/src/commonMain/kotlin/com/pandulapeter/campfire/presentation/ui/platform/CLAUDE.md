@@ -75,6 +75,12 @@ The `expect` declarations and the interfaces the platform shells provide.
   activity's), swipeable back as a transient bar, and restores what it found afterwards. A landscape keyboard leaves the
   smallest phone ~150dp, a third of which the status bar would take.
 
+### `ScoreSoundOutput.kt`
+
+- Plays a `ScoreSynth` from its own thread (a `SourceDataLine` on the desktop, an `AudioTrack` on Android), a tenth of a
+  second ahead; `heardFrame` is the device's position, which the cursor follows. null on iOS and the web. It takes no audio
+  focus: the metronome's click owns that.
+
 ### The platform's side
 
 - `MetronomeNotifier` (`BackgroundMetronome.kt`) is provided like `SyncNotifier`, and only told a click ended once it

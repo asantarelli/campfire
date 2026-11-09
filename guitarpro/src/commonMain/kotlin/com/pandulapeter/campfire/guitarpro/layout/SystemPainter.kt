@@ -51,6 +51,7 @@ internal class SystemPainter(private val context: LayoutContext) {
         val stretch = if (isLast) rawStretch.coerceIn(1f, 1.4f) else max(rawStretch, 1f)
 
         var x = prefix
+        val spans = mutableListOf<MeasureSpan>()
         for (index in plan.measures) {
             val header = score.headers[index]
             val measureLeft = x
@@ -63,6 +64,7 @@ internal class SystemPainter(private val context: LayoutContext) {
             val bodyLeft = cursor + MEASURE_PADDING * 0.6f
             val bodyWidth = context.plans[index].body * stretch
             val bar = bodyLeft + bodyWidth + MEASURE_PADDING * 0.4f + if (header.repeatClose > -1) 1.4f else 0f
+            spans += MeasureSpan(index, bodyLeft, bodyLeft + bodyWidth)
             barLineStart(draws, measureLeft, header, staves)
             measurePainter.paint(draws, index, bodyLeft, stretch, staves)
             val isFinal = index + 1 == minOf(context.track.measures.size, score.headers.size)
@@ -102,7 +104,14 @@ internal class SystemPainter(private val context: LayoutContext) {
         }
         val joinBottom = if (options.showTab) tabBottom else notationTop + 4f
         under += Draw.Line(0f, staves.firstStaff(options), 0f, joinBottom, Glyphs.LINE * 1.5f)
-        return ScoreSystem(top = top, height = bottom - top, draws = under + draws)
+        return ScoreSystem(
+            top = top,
+            height = bottom - top,
+            draws = under + draws,
+            spans = spans,
+            cursorTop = staves.firstStaff(options) - 0.5f,
+            cursorBottom = joinBottom + 0.5f,
+        )
     }
 
     private fun timeSignature(draws: MutableList<Draw>, x: Float, header: MeasureHeader, staves: Staves) {

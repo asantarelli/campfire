@@ -835,6 +835,11 @@
     <string name="score_tempo_slower">Metrónomo más lento</string>
     <string name="score_tempo_faster">Metrónomo más rápido</string>
     <string name="score_tempo_value">%1$d BPM</string>
+    <string name="score_play_start">Reproducir la partitura</string>
+    <string name="score_play_stop">Pausar la partitura</string>
+    <string name="score_play_slower">Reproducir más lento</string>
+    <string name="score_play_faster">Reproducir más rápido</string>
+    <string name="score_play_speed">%1$d%%</string>
     <string name="score_unreadable">No se puede leer esta partitura.</string>
     <string name="score_error_corrupt">El archivo está dañado y no se puede leer.</string>
     <!-- Song editor screen -->

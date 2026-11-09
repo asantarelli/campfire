@@ -71,6 +71,7 @@ internal fun ScorePlaybackBar(
     score: Score,
     listState: LazyListState,
     space: Int,
+    player: ScorePlayer?,
 ) {
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
     val speed = userPreferences?.autoScrollSpeed ?: UserPreferences.DEFAULT_AUTO_SCROLL_SPEED
@@ -81,6 +82,9 @@ internal fun ScorePlaybackBar(
         dpPerSecond = scoreScrollDpPerSecond(speed, space),
         onFinished = { isScrolling = false },
     )
+    // Two things moving the page at once would fight over it.
+    val isPlaying = player?.isPlaying == true
+    LaunchedEffect(isPlaying) { if (isPlaying) isScrolling = false }
     val timeSignature = remember(score) { score.openingTimeSignature() }
     var bpm by remember(score) { mutableIntStateOf(MetronomePattern.coerceBpm(score.tempo.takeIf { it > 0 } ?: MetronomePattern.DEFAULT_BPM)) }
     val playback by viewModel.metronomeController.metronomePlayback.collectAsStateWithLifecycle()
@@ -92,8 +96,11 @@ internal fun ScorePlaybackBar(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (player != null) {
+            ScorePlayControls(player = player)
+        }
         // There is nothing to scroll in a score that fits the sheet.
-        IconButton(enabled = isScrolling || listState.canScrollForward, onClick = { isScrolling = !isScrolling }) {
+        IconButton(enabled = !isPlaying && (isScrolling || listState.canScrollForward), onClick = { isScrolling = !isScrolling }) {
             Icon(
                 painter = painterResource(if (isScrolling) Res.drawable.ic_pause else Res.drawable.ic_play),
                 contentDescription = stringResource(if (isScrolling) Res.string.score_scroll_stop else Res.string.score_scroll_start),
