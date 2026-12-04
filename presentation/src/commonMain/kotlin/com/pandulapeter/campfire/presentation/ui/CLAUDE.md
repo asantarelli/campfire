@@ -169,8 +169,10 @@ on the right make room for it. It reaches them through `ChordDiagramStyle.scale`
     scale sheet's chord rows follow Chord diagrams.
   - **Scale suggestions** (`areScaleSuggestionsEnabled`): disabled while scales or chords are off, as Chord diagrams is
     with chords, since a suggestion is read off the chords; takes the song's Scales section and the chord sheets' scales.
+  - **Practice academy** and **Progression tree**: each takes its tab and nothing else.
   - **Metronome**: takes its tab, the click button and panel, the M key, and tempo and time wherever a song is read.
-  - **Tuner**: takes its tab and the sheet's entry, and with them every way to ask for the microphone.
+  - **Tuner**: takes its tab and the sheet's entry, and with them every way to ask for the microphone, the academy's
+    listening included.
   - **Setlists**: takes their tab and every way into one; setlist files still travel through import, export, and sync.
     Off with the songs too (`FeatureSwitches.areSetlistsEnabled`).
   - **Online song details** (`isSongDetailsLookupEnabled`): takes the lookup button.

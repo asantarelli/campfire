@@ -16,6 +16,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.academy
+import com.pandulapeter.campfire.presentation.resources.progression
 import com.pandulapeter.campfire.presentation.resources.chords
 import com.pandulapeter.campfire.presentation.resources.metronome
 import com.pandulapeter.campfire.presentation.resources.scales
@@ -39,7 +41,7 @@ internal class ToolsItemTest {
     }
 
     @Test
-    fun `a rail tall enough for every item keeps every tool on it`() = runAppTest(window = TestWindow(width = RAIL_WIDTH, height = 480.dp)) {
+    fun `a rail tall enough for every item keeps every tool on it`() = runAppTest(window = TestWindow(width = RAIL_WIDTH, height = TALL_RAIL_HEIGHT)) {
         onNodeWithText(string(Res.string.tools)).assertDoesNotExist()
         tools().forEach { onNodeWithText(it).assertExists() }
     }
@@ -57,11 +59,21 @@ internal class ToolsItemTest {
         assertTrue(bottom <= LARGE_TEXT_RAIL_HEIGHT.value, "Settings ends at $bottom, below the window.")
     }
 
-    private fun AppTestScope.tools() = listOf(string(Res.string.metronome), string(Res.string.tuner), string(Res.string.chords), string(Res.string.scales))
+    private fun AppTestScope.tools() = listOf(
+        string(Res.string.metronome),
+        string(Res.string.tuner),
+        string(Res.string.chords),
+        string(Res.string.scales),
+        string(Res.string.academy),
+        string(Res.string.progression),
+    )
 }
 
 /** Tall enough for every item at the usual text size, and too short for them at twice it. */
-private val LARGE_TEXT_RAIL_HEIGHT = 500.dp
+private val LARGE_TEXT_RAIL_HEIGHT = 620.dp
+
+/** Tall enough for all nine items at the usual text size. */
+private val TALL_RAIL_HEIGHT = 600.dp
 
 /** Wide enough for a rail rather than a navigation bar, which groups the tools at any height. */
 private val RAIL_WIDTH = 800.dp

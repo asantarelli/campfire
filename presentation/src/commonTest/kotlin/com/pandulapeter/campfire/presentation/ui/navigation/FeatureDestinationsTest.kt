@@ -25,6 +25,8 @@ internal class FeatureDestinationsTest {
         isTunerEnabled: Boolean = true,
         isChordLibraryEnabled: Boolean = true,
         areScalesEnabled: Boolean = true,
+        isAcademyEnabled: Boolean = true,
+        isProgressionTreeEnabled: Boolean = true,
     ) = FeatureSwitches(
         areSongsEnabled = areSongsEnabled,
         areSetlistsEnabled = areSetlistsEnabled,
@@ -33,6 +35,8 @@ internal class FeatureDestinationsTest {
         isChordLibraryEnabled = isChordLibraryEnabled,
         areScalesEnabled = areScalesEnabled,
         areScaleSuggestionsEnabled = areScalesEnabled,
+        isAcademyEnabled = isAcademyEnabled,
+        isProgressionTreeEnabled = isProgressionTreeEnabled,
     )
 
     @Test
@@ -47,11 +51,21 @@ internal class FeatureDestinationsTest {
                     isTunerEnabled = false,
                     isChordLibraryEnabled = false,
                     areScalesEnabled = false,
+                    isAcademyEnabled = false,
+                    isProgressionTreeEnabled = false,
                 ),
             ),
         )
         assertEquals(
-            listOf(CampfireDestination.Songs, CampfireDestination.Setlists, CampfireDestination.Metronome, CampfireDestination.Chords, CampfireDestination.Settings),
+            listOf(
+                CampfireDestination.Songs,
+                CampfireDestination.Setlists,
+                CampfireDestination.Metronome,
+                CampfireDestination.Chords,
+                CampfireDestination.Academy,
+                CampfireDestination.Progression,
+                CampfireDestination.Settings,
+            ),
             CampfireDestination.TopLevel.entries(features(isTunerEnabled = false, areScalesEnabled = false)),
         )
     }
@@ -77,6 +91,17 @@ internal class FeatureDestinationsTest {
         assertFalse(FeatureSwitches.of(preferences.copy(areScaleSuggestionsEnabled = false)).areScaleSuggestionsEnabled)
         assertFalse(FeatureSwitches.of(preferences.copy(areScalesEnabled = false)).areScaleSuggestionsEnabled)
         assertTrue(FeatureSwitches.of(preferences.copy(areScaleSuggestionsEnabled = false)).areScalesEnabled)
+    }
+
+    @Test
+    fun `the academy and the progression tree each follow a switch of their own`() {
+        val preferences = testPreferences()
+        assertTrue(FeatureSwitches.of(null).isAcademyEnabled && FeatureSwitches.of(null).isProgressionTreeEnabled)
+        assertFalse(FeatureSwitches.of(preferences.copy(isPracticeAcademyEnabled = false)).isAcademyEnabled)
+        assertTrue(FeatureSwitches.of(preferences.copy(isPracticeAcademyEnabled = false)).isProgressionTreeEnabled)
+        assertFalse(FeatureSwitches.of(preferences.copy(isProgressionTreeEnabled = false)).isProgressionTreeEnabled)
+        assertFalse(CampfireDestination.isEnabled(CampfireDestination.Academy, features(isAcademyEnabled = false)))
+        assertFalse(CampfireDestination.isEnabled(CampfireDestination.Progression, features(isProgressionTreeEnabled = false)))
     }
 
     @Test
@@ -136,7 +161,14 @@ internal class FeatureDestinationsTest {
         assertEquals(
             CampfireDestination.Settings,
             CampfireDestination.TopLevel.home(
-                songsOff.copy(isMetronomeEnabled = false, isTunerEnabled = false, isChordLibraryEnabled = false, areScalesEnabled = false),
+                songsOff.copy(
+                    isMetronomeEnabled = false,
+                    isTunerEnabled = false,
+                    isChordLibraryEnabled = false,
+                    areScalesEnabled = false,
+                    isAcademyEnabled = false,
+                    isProgressionTreeEnabled = false,
+                ),
             ),
         )
         val song = CampfireDestination.SongDetails(songFileNames = listOf("a.cho"), setlistFileName = null, initialIndex = 0)
@@ -188,6 +220,8 @@ internal class FeatureDestinationsTest {
             isTunerEnabled = false,
             isChordLibraryEnabled = false,
             areScalesEnabled = false,
+            isAcademyEnabled = false,
+            isProgressionTreeEnabled = false,
         )
         val song = CampfireDestination.SongDetails(songFileNames = listOf("a.cho"), setlistFileName = null, initialIndex = 0)
         listOf(
@@ -197,6 +231,8 @@ internal class FeatureDestinationsTest {
             listOf(CampfireDestination.Songs, CampfireDestination.Tuner),
             listOf(CampfireDestination.Songs, CampfireDestination.Chords),
             listOf(CampfireDestination.Songs, CampfireDestination.Scales),
+            listOf(CampfireDestination.Songs, CampfireDestination.Academy),
+            listOf(CampfireDestination.Songs, CampfireDestination.Progression),
             listOf(CampfireDestination.Songs, song),
             listOf(CampfireDestination.Songs, song, CampfireDestination.SongEditor(fileName = "a.cho")),
         ).forEach { backStack ->

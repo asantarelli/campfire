@@ -66,7 +66,9 @@ import com.pandulapeter.campfire.presentation.ui.messages.Messages
 import com.pandulapeter.campfire.presentation.ui.metronome.MetronomeIconBeat
 import com.pandulapeter.campfire.presentation.ui.screens.metronome.MetronomeScreen
 import com.pandulapeter.campfire.presentation.ui.screens.tuner.TunerScreen
+import com.pandulapeter.campfire.presentation.ui.screens.academy.AcademyScreen
 import com.pandulapeter.campfire.presentation.ui.screens.chords.ChordsScreen
+import com.pandulapeter.campfire.presentation.ui.screens.progression.ProgressionScreen
 import com.pandulapeter.campfire.presentation.ui.screens.scales.ScalesScreen
 import com.pandulapeter.campfire.presentation.ui.components.list.ListLayout
 import com.pandulapeter.campfire.presentation.ui.components.list.songGridColumnWidth
@@ -345,6 +347,26 @@ internal fun CampfireScreens(
                             ScalesScreen(
                                 viewModel = viewModel,
                                 layout = settingsLayout,
+                                contentPadding = shellContentPadding,
+                            )
+                        }
+                    }
+                }
+                entry<CampfireDestination.Academy>(metadata = navigationMetadata, clazzContentKey = { it.contentKey }) { destination ->
+                    topLevelScreen(destination) {
+                        toolScreen(destination) {
+                            AcademyScreen(
+                                viewModel = viewModel,
+                                contentPadding = shellContentPadding,
+                            )
+                        }
+                    }
+                }
+                entry<CampfireDestination.Progression>(metadata = navigationMetadata, clazzContentKey = { it.contentKey }) { destination ->
+                    topLevelScreen(destination) {
+                        toolScreen(destination) {
+                            ProgressionScreen(
+                                viewModel = viewModel,
                                 contentPadding = shellContentPadding,
                             )
                         }

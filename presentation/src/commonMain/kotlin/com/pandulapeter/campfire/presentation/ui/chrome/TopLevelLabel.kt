@@ -10,8 +10,10 @@
 package com.pandulapeter.campfire.presentation.ui.chrome
 
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.academy
 import com.pandulapeter.campfire.presentation.resources.chords
 import com.pandulapeter.campfire.presentation.resources.metronome
+import com.pandulapeter.campfire.presentation.resources.progression
 import com.pandulapeter.campfire.presentation.resources.scales
 import com.pandulapeter.campfire.presentation.resources.settings
 import com.pandulapeter.campfire.presentation.resources.setlists
@@ -29,5 +31,7 @@ internal val CampfireDestination.TopLevel.label: StringResource
         CampfireDestination.Tuner -> Res.string.tuner
         CampfireDestination.Chords -> Res.string.chords
         CampfireDestination.Scales -> Res.string.scales
+        CampfireDestination.Academy -> Res.string.academy
+        CampfireDestination.Progression -> Res.string.progression
         CampfireDestination.Settings -> Res.string.settings
     }

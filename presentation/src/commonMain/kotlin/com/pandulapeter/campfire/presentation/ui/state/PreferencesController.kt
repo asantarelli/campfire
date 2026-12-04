@@ -152,6 +152,10 @@ internal class PreferencesController(
 
     fun setScalesEnabled(value: Boolean) = changeUserPreferences { copy(areScalesEnabled = value) }
 
+    fun setPracticeAcademyEnabled(value: Boolean) = changeUserPreferences { copy(isPracticeAcademyEnabled = value) }
+
+    fun setProgressionTreeEnabled(value: Boolean) = changeUserPreferences { copy(isProgressionTreeEnabled = value) }
+
     fun setScaleSuggestionsEnabled(value: Boolean) = changeUserPreferences { copy(areScaleSuggestionsEnabled = value) }
 
     /** The onboarding's scales card, which stands for the scale suggestions too; one write, so neither change is lost. */

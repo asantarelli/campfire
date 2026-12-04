@@ -11,8 +11,10 @@ package com.pandulapeter.campfire.presentation.ui.chrome
 
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination
+import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination.Academy
 import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination.Chords
 import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination.Metronome
+import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination.Progression
 import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination.Scales
 import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination.Settings
 import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination.Setlists
@@ -60,7 +62,7 @@ internal class NavigationBarItemsTest {
 
     @Test
     fun `a rail that holds every screen lists them all`() {
-        assertFalse(areToolsGrouped(NavigationChromeKind.RAIL, all, railCapacity = 7))
+        assertFalse(areToolsGrouped(NavigationChromeKind.RAIL, all, railCapacity = 9))
     }
 
     @Test
@@ -92,19 +94,19 @@ internal class NavigationBarItemsTest {
 
     @Test
     fun `five screens are never grouped, however short the rail`() {
-        assertFalse(areToolsGrouped(NavigationChromeKind.RAIL, all - Setlists - Scales, railCapacity = 4))
+        assertFalse(areToolsGrouped(NavigationChromeKind.RAIL, all - Setlists - Scales - Academy - Progression, railCapacity = 4))
     }
 
     @Test
     fun `a bar that fits every screen switched on offers each of them`() {
-        val fitting = all - Setlists - Scales
+        val fitting = all - Setlists - Scales - Academy - Progression
         assertFalse(areToolsGrouped(NavigationChromeKind.BAR, fitting, railCapacity = Int.MAX_VALUE))
         assertEquals(fitting.map { NavigationBarItem.Destination(it) }, shownItems(fitting))
     }
 
     @Test
-    fun `the four tools are grouped behind one item, which never holds a tool alone`() {
-        assertEquals(listOf(Metronome, Tuner, Chords, Scales), CampfireDestination.TopLevel.tools)
+    fun `the six tools are grouped behind one item, which never holds a tool alone`() {
+        assertEquals(listOf(Metronome, Tuner, Chords, Scales, Academy, Progression), CampfireDestination.TopLevel.tools)
         assertTrue(areToolsGrouped(NavigationChromeKind.BAR, all - Setlists, railCapacity = Int.MAX_VALUE))
         assertFalse(areToolsGrouped(NavigationChromeKind.BAR, listOf(Songs, Setlists, Scales, Settings), railCapacity = Int.MAX_VALUE))
     }

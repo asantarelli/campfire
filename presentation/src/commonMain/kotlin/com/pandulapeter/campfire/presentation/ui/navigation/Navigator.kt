@@ -109,6 +109,10 @@ internal class Navigator(
 
     val tunerScrollPosition = ScrollPosition()
 
+    val academyScrollPosition = ScrollPosition()
+
+    val progressionScrollPosition = ScrollPosition()
+
     val settingsScrollPositions = SettingsTab.entries.associateWith { ScrollPosition() }
 
     /**

@@ -154,8 +154,8 @@ One line each; the detail is in the file named (`ui/` = `presentation/src/common
 - Haptics only where the eye cannot follow (the fast scroller), through the platform's feedback: `ui`.
 - Tabs are moved to the player's instrument and tuning; the player sees only tabs for their instrument: `ui/tabs`,
   `chordpro`.
-- With six screens on, Metronome, Tuner, Chords, and Scales go behind one Tools item on a navigation bar or a rail
-  too short for every item: `ui/chrome`.
+- With six screens on, the tools (Metronome, Tuner, Chords, Scales, Academy, Progression) go behind one Tools item on a
+  navigation bar or a rail too short for every item; a new tool is a screen of its own, over the whole window: `ui/chrome`.
 - One instrument preference, picked with its tuning from song details, Tuner, Chords, Scales, and onboarding:
   `ui/instrument`.
 - A song's chords are shown fingered: its own `{define}`, then the player's library-wide pick, then the app's first:
@@ -168,6 +168,10 @@ One line each; the detail is in the file named (`ui/` = `presentation/src/common
   `ui/screens/scales`, `ui/songView`, `chordpro/scales`.
 - The neck trainer (Scales tab) and the study mode (Chords tab) ask which note a dot of the neck or of a chord diagram holds, and
   ask more of what is missed: `ui/dialogs/training`, `chordpro/training`.
+- The practice academy (a tool of its own) walks finger exercises, scales and arpeggios on the neck, and can follow the
+  player by microphone: `ui/screens/academy`.
+- The progression tree (a tool of its own) builds a song branch by branch or at random, each chord drawn; it never shows
+  the default progression of the file it comes from: `ui/screens/progression`, `chordpro/progression`.
 - The tuner asks for the microphone only on a tap, listens only while on screen, keeps nothing: `ui/tuner`.
 - The demo library (two songs, one setlist) is planted once on a fresh install through the import: `ui/firstRun`.
 - Under three songs, the songs list ends in a hint on pasting from a website and importing another app's songs:

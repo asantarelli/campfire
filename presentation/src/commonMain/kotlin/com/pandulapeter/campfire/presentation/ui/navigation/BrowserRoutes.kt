@@ -81,6 +81,8 @@ internal object BrowserRoutes {
                 CampfireDestination.Tuner -> add(TUNER)
                 CampfireDestination.Chords -> add(CHORDS)
                 CampfireDestination.Scales -> add(SCALES)
+                CampfireDestination.Academy -> add(ACADEMY)
+                CampfireDestination.Progression -> add(PROGRESSION)
 
                 CampfireDestination.Settings -> {
                     add("$SETTINGS/${SettingsTab.GENERAL.pathSegment}")
@@ -149,6 +151,8 @@ internal object BrowserRoutes {
                 TUNER -> home.copy(backStack = home.backStack + CampfireDestination.Tuner)
                 CHORDS -> home.copy(backStack = home.backStack + CampfireDestination.Chords)
                 SCALES -> home.copy(backStack = home.backStack + CampfireDestination.Scales)
+                ACADEMY -> home.copy(backStack = home.backStack + CampfireDestination.Academy)
+                PROGRESSION -> home.copy(backStack = home.backStack + CampfireDestination.Progression)
                 SETTINGS -> home.copy(backStack = home.backStack + CampfireDestination.Settings)
                 else -> null
             }
@@ -287,6 +291,8 @@ internal object BrowserRoutes {
     private const val TUNER = "tuner"
     private const val CHORDS = "chords"
     private const val SCALES = "scales"
+    private const val ACADEMY = "academy"
+    private const val PROGRESSION = "progression"
     private const val SETTINGS = "settings"
     private const val SONG = "song"
     private const val SETLIST = "setlist"

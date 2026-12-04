@@ -102,6 +102,15 @@ internal class TunerController(
         }
     }
 
+    /** Listens for the notes of whatever is played, towards no tuning, while an exercise waits for them. */
+    fun setListeningForNotes(isListening: Boolean) {
+        if (isListening) {
+            tuner.listen(config.copy(tuning = null))
+        } else {
+            stopTuner()
+        }
+    }
+
     /** The page's button: what asks, on the platforms where opening the input is what asks. */
     fun requestMicrophone() {
         if (!tunerSettings.value.hasTurnedOnMicrophone) updateTunerSettings { copy(hasTurnedOnMicrophone = true) }
@@ -217,7 +226,7 @@ internal class TunerController(
 
     /**
      * Tells the engine whether a screen that plays its tones is showing, see `Tuner.setStartable`: the Tuner tab on top of
-     * [backStack], or the tuner sheet as [visibleDialog], while the tuner is switched on, and the scale sheet, whose notes
+     * [backStack] or the academy, which listens too, or the tuner sheet as [visibleDialog], while the tuner is switched on, and the scale sheet, whose notes
      * are its tones whether the tuner is switched on or not.
      */
     fun startStartableRule(backStack: List<CampfireDestination>, visibleDialog: StateFlow<DialogType?>) = scope.launch {
@@ -226,7 +235,7 @@ internal class TunerController(
             visibleDialog,
             userPreferences.map { it?.isTunerEnabled != false },
         ) { top, dialog, isTunerEnabled ->
-            dialog is DialogType.Scale || isTunerEnabled && (top == CampfireDestination.Tuner || dialog is DialogType.Tuner)
+            dialog is DialogType.Scale || isTunerEnabled && (top == CampfireDestination.Tuner || top == CampfireDestination.Academy || dialog is DialogType.Tuner)
         }
             .distinctUntilChanged()
             .collect(tuner::setStartable)

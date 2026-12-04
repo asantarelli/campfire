@@ -18,6 +18,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.academy
+import com.pandulapeter.campfire.presentation.resources.progression
 import com.pandulapeter.campfire.presentation.resources.chords
 import com.pandulapeter.campfire.presentation.resources.onboarding_next
 import com.pandulapeter.campfire.presentation.resources.onboarding_start_playing
@@ -88,6 +90,18 @@ internal fun AppTestScope.openScales() {
 internal fun AppTestScope.openChords() {
     tap(hasText(string(Res.string.tools)) and hasClickAction())
     tap(toolButton(string(Res.string.chords)))
+}
+
+/** Opens the practice academy of a phone, behind the Tools item of its navigation bar. */
+internal fun AppTestScope.openAcademy() {
+    tap(hasText(string(Res.string.tools)) and hasClickAction())
+    tap(toolButton(string(Res.string.academy)))
+}
+
+/** Opens the progression tree of a phone, behind the Tools item of its navigation bar. */
+internal fun AppTestScope.openProgression() {
+    tap(hasText(string(Res.string.tools)) and hasClickAction())
+    tap(toolButton(string(Res.string.progression)))
 }
 
 /** Opens the Tuner tab of a phone, behind the Tools item of its navigation bar. */

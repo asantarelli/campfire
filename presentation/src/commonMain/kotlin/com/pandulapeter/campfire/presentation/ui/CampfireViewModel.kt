@@ -30,6 +30,8 @@ import com.pandulapeter.campfire.data.model.sync.AuthorizationCompletionPage
 import com.pandulapeter.campfire.presentation.ui.components.labels.TagColor
 import com.pandulapeter.campfire.presentation.ui.dialogs.DialogHost
 import com.pandulapeter.campfire.presentation.ui.dialogs.DialogType
+import com.pandulapeter.campfire.presentation.ui.screens.academy.AcademyState
+import com.pandulapeter.campfire.presentation.ui.screens.progression.ProgressionState
 import com.pandulapeter.campfire.presentation.ui.firstRun.FirstRunController
 import com.pandulapeter.campfire.presentation.ui.launch.LaunchState
 import com.pandulapeter.campfire.presentation.ui.fontScale.FontScaleController
@@ -477,6 +479,10 @@ class CampfireViewModel(
         writeDelayMillis = PREFERENCE_WRITE_DEBOUNCE_MILLIS,
     )
 
+    internal val academy = AcademyState()
+
+    internal val progression = ProgressionState()
+
     internal val songPickerState: SongPickerState = SongPickerState(
         scope = viewModelScope,
         savedStateStore = savedStateStore,
@@ -826,6 +832,11 @@ class CampfireViewModel(
     fun openTunerSheet() {
         dialogHost.showDialog(DialogType.Tuner)
         if (dialogHost.visibleDialog.value is DialogType.Tuner) tunerController.markOpenedByTap()
+    }
+
+    /** Opens the editor on a song made up inside the app, which like a pasted one is written once saved. */
+    internal fun openNewSongOn(text: String) {
+        viewModelScope.launch { editorSession.openNewSongEditor(text, suggestion = null) }
     }
 
     /** See [AppExitController.onCleared]. */

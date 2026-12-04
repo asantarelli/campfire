@@ -86,7 +86,11 @@ internal fun ToolsButtonGroup(
         val isSelected = tool == selected
         val label = stringResource(tool.label)
         val weight by animateFloatAsState(
-            targetValue = if (isSelected) SELECTED_BUTTON_WEIGHT else 1f,
+            targetValue = when {
+                !isSelected -> 1f
+                tools.size > ROOMY_TOOLS -> CROWDED_SELECTED_BUTTON_WEIGHT
+                else -> SELECTED_BUTTON_WEIGHT
+            },
             animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         )
         ToggleButton(
@@ -105,7 +109,7 @@ internal fun ToolsButtonGroup(
                 tools.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
             },
-            contentPadding = BUTTON_CONTENT_PADDING,
+            contentPadding = if (tools.size > ROOMY_TOOLS) CROWDED_BUTTON_CONTENT_PADDING else BUTTON_CONTENT_PADDING,
         ) {
             DestinationIcon(destination = tool, metronomeBeat = metronomeBeat, isKeyboard = isKeyboard)
             AnimatedVisibility(
@@ -138,8 +142,13 @@ internal val TOOLS_BUTTON_GROUP_HEIGHT = 56.dp
  */
 private const val SELECTED_BUTTON_WEIGHT = 2.5f
 
+/** As many tools as leave each button Material's room; more take less of it, and the selected one more of the row. */
+private const val ROOMY_TOOLS = 4
+private const val CROWDED_SELECTED_BUTTON_WEIGHT = 3.5f
+
 /**
  * Material's 16dp at each side of a small button's content, with four buttons in 328dp, left the selected one's name
  * too little room. The vertical padding is dropped as the button's height is fixed.
  */
 private val BUTTON_CONTENT_PADDING = PaddingValues(horizontal = 12.dp)
+private val CROWDED_BUTTON_CONTENT_PADDING = PaddingValues(horizontal = 4.dp)

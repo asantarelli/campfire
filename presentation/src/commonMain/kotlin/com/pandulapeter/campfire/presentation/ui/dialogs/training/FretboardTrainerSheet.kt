@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.pandulapeter.campfire.chordpro.scales.Scales
 import com.pandulapeter.campfire.chordpro.training.FretPosition
 import com.pandulapeter.campfire.chordpro.training.FretboardTrainer
 import com.pandulapeter.campfire.data.model.preferences.UserPreferences
@@ -50,9 +49,10 @@ import com.pandulapeter.campfire.presentation.ui.dialogs.DialogType
 import com.pandulapeter.campfire.presentation.ui.dialogs.sheet.CampfireBottomSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.sheet.sheetContainerColor
 import com.pandulapeter.campfire.presentation.ui.instrument.instrumentTuning
+import com.pandulapeter.campfire.presentation.ui.practice.UNTRAINED_INSTRUMENTS
+import com.pandulapeter.campfire.presentation.ui.practice.emptyNeckOf
 import com.pandulapeter.campfire.presentation.ui.scales.ScaleDiagram
 import com.pandulapeter.campfire.presentation.ui.scales.ScaleDiagramGeometry
-import com.pandulapeter.campfire.presentation.ui.scales.scaleDiagramGeometryOf
 
 /**
  * The neck trainer: a neck with one dot on it and a question mark in the dot, and the twelve notes to answer with. What is missed comes
@@ -161,24 +161,13 @@ internal fun FretboardTrainerSheet(
 
 /** The neck of [instrument] with one dot on it, at [position], which the dot's label asks about. */
 private fun questionGeometry(strings: List<Int>, instrument: UserPreferences.Instrument, position: FretPosition): ScaleDiagramGeometry {
-    val neck = scaleDiagramGeometryOf(Scales.all.first { it.intervals.size == CHROMATIC_NOTES }, root = 0, strings = strings, instrument = instrument)
+    val neck = emptyNeckOf(strings, instrument)
     return if (neck is ScaleDiagramGeometry.Fretboard) {
         neck.copy(notes = listOf(ScaleDiagramGeometry.Fretboard.Note(row = position.row, fret = position.fret, degree = 0, isRoot = true)))
     } else {
         neck
     }
 }
-
-/** The instruments with no neck of frets to practice on: a keyboard has none, a banjo's drone string starts at the fifth fret and a violin has no frets. */
-private val UNTRAINED_INSTRUMENTS = setOf(
-    UserPreferences.Instrument.KEYBOARD,
-    UserPreferences.Instrument.OTHER,
-    UserPreferences.Instrument.BANJO,
-    UserPreferences.Instrument.VIOLIN,
-)
-
-/** How many notes the chromatic scale has, which is every one: the scale that puts a dot wherever the practice asks. */
-private const val CHROMATIC_NOTES = 12
 
 /** How far up the neck the practice goes: the twelfth fret, from where the notes repeat. */
 private const val TRAINED_FRETS = 12

@@ -113,6 +113,10 @@ data class UserPreferences(
      * [areChordsEnabled].
      */
     val areScaleSuggestionsEnabled: Boolean = true,
+    /** Whether the app has the practice academy tab: finger exercises, scales and arpeggios walked on the neck. */
+    val isPracticeAcademyEnabled: Boolean = true,
+    /** Whether the app has the progression tree tab, where a song's chords are built branch by branch. */
+    val isProgressionTreeEnabled: Boolean = true,
     /**
      * What the cards of the Songs screen say after the artist. Never the song details screen, which always shows the key
      * and the tempo a song is played in, since that is where they are changed.

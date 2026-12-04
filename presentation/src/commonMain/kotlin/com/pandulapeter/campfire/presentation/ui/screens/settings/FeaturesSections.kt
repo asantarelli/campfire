@@ -16,6 +16,10 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.campfire.data.model.preferences.UserPreferences
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.academy_title
+import com.pandulapeter.campfire.presentation.resources.progression_title
+import com.pandulapeter.campfire.presentation.resources.settings_academy_description
+import com.pandulapeter.campfire.presentation.resources.settings_progression_description
 import com.pandulapeter.campfire.presentation.resources.metronome
 import com.pandulapeter.campfire.presentation.resources.scales
 import com.pandulapeter.campfire.presentation.resources.setlists
@@ -135,6 +139,18 @@ private fun PlayingSection(
         isChecked = userPreferences?.areScaleSuggestionsEnabled != false,
         isEnabled = userPreferences?.areScalesEnabled != false && userPreferences?.areChordsEnabled != false,
         onCheckedChange = viewModel.preferencesController::setScaleSuggestionsEnabled,
+    )
+    SwitchListItem(
+        title = stringResource(Res.string.academy_title),
+        description = stringResource(Res.string.settings_academy_description),
+        isChecked = userPreferences?.isPracticeAcademyEnabled != false,
+        onCheckedChange = viewModel.preferencesController::setPracticeAcademyEnabled,
+    )
+    SwitchListItem(
+        title = stringResource(Res.string.progression_title),
+        description = stringResource(Res.string.settings_progression_description),
+        isChecked = userPreferences?.isProgressionTreeEnabled != false,
+        onCheckedChange = viewModel.preferencesController::setProgressionTreeEnabled,
     )
 }
 

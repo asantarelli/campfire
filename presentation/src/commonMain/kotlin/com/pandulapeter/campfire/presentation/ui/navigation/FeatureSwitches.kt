@@ -24,6 +24,8 @@ import com.pandulapeter.campfire.data.model.preferences.UserPreferences
  *   its own, since a scale is played on any instrument, chords or not.
  * @property areScaleSuggestionsEnabled Whether songs and chord sheets suggest scales, which follows the Scale suggestions
  *   switch, disabled by the Scales switch, as the chord diagrams follow theirs.
+ * @property isAcademyEnabled Whether the practice academy tab is there.
+ * @property isProgressionTreeEnabled Whether the progression tree tab is there.
  */
 internal data class FeatureSwitches(
     val areSongsEnabled: Boolean,
@@ -33,6 +35,8 @@ internal data class FeatureSwitches(
     val isChordLibraryEnabled: Boolean,
     val areScalesEnabled: Boolean,
     val areScaleSuggestionsEnabled: Boolean,
+    val isAcademyEnabled: Boolean,
+    val isProgressionTreeEnabled: Boolean,
 ) {
 
     companion object {
@@ -46,6 +50,8 @@ internal data class FeatureSwitches(
             isChordLibraryEnabled = preferences?.areChordsEnabled != false && preferences?.areChordDiagramsEnabled != false,
             areScalesEnabled = preferences?.areScalesEnabled != false,
             areScaleSuggestionsEnabled = preferences?.areScalesEnabled != false && preferences?.areScaleSuggestionsEnabled != false,
+            isAcademyEnabled = preferences?.isPracticeAcademyEnabled != false,
+            isProgressionTreeEnabled = preferences?.isProgressionTreeEnabled != false,
         )
     }
 }

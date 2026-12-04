@@ -133,6 +133,8 @@ class NavigatorTest {
             isTunerEnabled = false,
             areChordsEnabled = false,
             areScalesEnabled = false,
+            isPracticeAcademyEnabled = false,
+            isProgressionTreeEnabled = false,
         )
         navigator.followFeatureSwitches(FeatureSwitches.of(allOff))
         assertEquals(listOf<CampfireDestination>(CampfireDestination.Settings), navigator.backStack.toList())

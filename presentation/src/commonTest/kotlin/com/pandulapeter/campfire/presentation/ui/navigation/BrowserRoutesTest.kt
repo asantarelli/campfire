@@ -285,6 +285,8 @@ class BrowserRoutesTest {
         isChordLibraryEnabled = areToolsEnabled,
         areScalesEnabled = areToolsEnabled,
         areScaleSuggestionsEnabled = areToolsEnabled,
+        isAcademyEnabled = areToolsEnabled,
+        isProgressionTreeEnabled = areToolsEnabled,
     )
 
     private fun resolveForward(path: String, depth: Int, features: FeatureSwitches, current: NavigationState = home) = BrowserRoutes.resolveForward(

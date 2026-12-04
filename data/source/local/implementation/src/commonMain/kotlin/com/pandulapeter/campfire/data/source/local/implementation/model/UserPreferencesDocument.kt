@@ -46,6 +46,8 @@ internal data class UserPreferencesDocument(
     val areChordDiagramsEnabled: Boolean = true,
     val areScalesEnabled: Boolean = true,
     val areScaleSuggestionsEnabled: Boolean = true,
+    val isPracticeAcademyEnabled: Boolean = true,
+    val isProgressionTreeEnabled: Boolean = true,
     // What the cards of the Songs screen show, under the names of the two switches that once decided the song details
     // screen and the cards of both lists at once; the Setlists screen's cards follow them where a document has no
     // switches of their own yet, since that is what they showed when it was written.

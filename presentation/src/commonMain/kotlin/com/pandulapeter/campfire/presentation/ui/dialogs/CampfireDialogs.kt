@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui.dialogs
 
+import com.pandulapeter.campfire.presentation.ui.dialogs.progression.RandomSongSheet
 import com.pandulapeter.campfire.presentation.ui.songInfo.SongInfoSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.about.OpenSourceLicensesSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.about.WhatsNewDialog
@@ -233,6 +234,7 @@ private fun CampfireDialog(
         is DialogType.GuitarProScore -> ScoreSheet(viewModel = viewModel, dialog = dialog)
         DialogType.FretboardTrainer -> FretboardTrainerSheet(viewModel = viewModel, dialog = DialogType.FretboardTrainer)
         DialogType.ChordStudy -> ChordStudySheet(viewModel = viewModel, dialog = DialogType.ChordStudy)
+        DialogType.RandomSong -> RandomSongSheet(viewModel = viewModel, dialog = DialogType.RandomSong)
         DialogType.Instrument -> InstrumentSheet(viewModel = viewModel, dialog = DialogType.Instrument)
         DialogType.Tuning -> TuningSheet(viewModel = viewModel, dialog = DialogType.Tuning)
         DialogType.Notation -> NotationSheet(viewModel = viewModel)
