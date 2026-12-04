@@ -21,7 +21,7 @@ import com.pandulapeter.campfire.tuner.api.model.InstrumentTuning
 /**
  * What the Scales tab draws its scales on: the instrument in the player's hands and its tuning, through the chips every
  * screen opens their sheets with and written at once as everywhere. The key steps beside the search under them, and the
- * families follow the search ([ScaleFamilyRow]). It reaches past the page's side padding for the reason
+ * family is picked under the search. It reaches past the page's side padding for the reason
  * `ChordLibraryControls` gives, and is spaced as it is.
  */
 @Composable

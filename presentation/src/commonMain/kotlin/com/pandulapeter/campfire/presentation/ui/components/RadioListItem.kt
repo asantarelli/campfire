@@ -10,6 +10,7 @@
 package com.pandulapeter.campfire.presentation.ui.components
 
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Badge
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -27,6 +28,7 @@ internal fun RadioListItem(
     description: String? = null,
     isSelected: Boolean,
     isEnabled: Boolean = true,
+    isMarked: Boolean = false,
     onSelected: () -> Unit,
 ) = ListItem(
     modifier = modifier
@@ -36,4 +38,5 @@ internal fun RadioListItem(
     headlineContent = { Text(title) },
     supportingContent = description?.let { { Text(it) } },
     leadingContent = { RadioButton(selected = isSelected, enabled = isEnabled, onClick = null) },
+    trailingContent = if (isMarked) ({ Badge() }) else null,
 )

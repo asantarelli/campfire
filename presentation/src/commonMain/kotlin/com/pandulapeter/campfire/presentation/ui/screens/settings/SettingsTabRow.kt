@@ -9,6 +9,11 @@
  */
 package com.pandulapeter.campfire.presentation.ui.screens.settings
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,15 +27,22 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.campfire.presentation.localization.stringResource
+import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.settings
 import com.pandulapeter.campfire.presentation.ui.components.controls.IndicatorSpan
 import com.pandulapeter.campfire.presentation.ui.components.fadingHorizontalEdges
 import com.pandulapeter.campfire.presentation.ui.components.controls.pagerIndicatorSpan
+import com.pandulapeter.campfire.presentation.ui.components.menu.ChoiceMenu
 import com.pandulapeter.campfire.presentation.ui.navigation.SettingsTab
 import com.pandulapeter.campfire.presentation.ui.settingsPage.SETTINGS_TAB_ROW_MAX_WIDTH
 import kotlin.math.roundToInt
@@ -39,10 +51,9 @@ import kotlin.math.roundToInt
  * The tabs of the settings screen, which stay where they are while a page scrolls under them.
  *
  * The tabs are capped at [SETTINGS_TAB_ROW_MAX_WIDTH] and start where every list of the app starts - five tabs spread across a
- * wide window are five words a hand's width apart. Each is as wide as its name rather than a fifth of the row, and the row
- * scrolls where they add up to more than a phone's width: five equal tabs at 360dp leave every name cut short. It fades
- * at an end past which there are more tabs, since on a phone the last one starts just past the edge and nothing else
- * would say it is there.
+ * wide window are five words a hand's width apart. Each is as wide as its name rather than a fifth of the row, and where
+ * they add up to more than the window's width ([settingsTabsFit]) a menu naming the tab stands in their place, since a tab
+ * past the edge is one nobody knows is there. The pages are swiped either way.
  *
  * @param badgedTab A tab holding something that waits for an answer, marked with a dot so that it is found from the
  *   others. The dot rather than the tab opening itself, which would be the screen moving under a reader's finger.
@@ -62,7 +73,52 @@ internal fun SettingsTabRow(
     startPadding: Dp,
     endPadding: Dp,
     onTabSelected: (SettingsTab) -> Unit,
-) = Column(modifier = modifier.fillMaxWidth()) {
+) = BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.titleSmall
+    val density = LocalDensity.current
+    val labelWidths = SettingsTab.entries.map { tab ->
+        val name = label(tab)
+        remember(name, style, density) { with(density) { measurer.measure(text = name, style = style, maxLines = 1).size.width.toDp() } }
+    }
+    val fits = settingsTabsFit(labelWidths, minOf(maxWidth - startPadding - endPadding, SETTINGS_TAB_ROW_MAX_WIDTH))
+    AnimatedContent(
+        targetState = fits,
+        transitionSpec = { fadeIn() togetherWith fadeOut() },
+    ) { areTabsShown ->
+        if (areTabsShown) {
+            SettingsTabs(
+                selectedTab = selectedTab,
+                indicatorPosition = indicatorPosition,
+                badgedTab = badgedTab,
+                label = label,
+                startPadding = startPadding,
+                endPadding = endPadding,
+                onTabSelected = onTabSelected,
+            )
+        } else {
+            ChoiceMenu(
+                modifier = Modifier.padding(start = startPadding + MENU_PADDING, end = endPadding, top = MENU_VERTICAL_PADDING, bottom = MENU_VERTICAL_PADDING),
+                title = stringResource(Res.string.settings),
+                options = SettingsTab.entries.map { label(it) },
+                selectedIndex = selectedTab.ordinal,
+                markedIndex = badgedTab?.ordinal,
+                onSelected = { onTabSelected(SettingsTab.entries[it]) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsTabs(
+    selectedTab: SettingsTab,
+    indicatorPosition: () -> Float,
+    badgedTab: SettingsTab?,
+    label: @Composable (SettingsTab) -> String,
+    startPadding: Dp,
+    endPadding: Dp,
+    onTabSelected: (SettingsTab) -> Unit,
+) {
     val scrollState = rememberScrollState()
     PrimaryScrollableTabRow(
         modifier = Modifier
@@ -108,3 +164,6 @@ internal fun SettingsTabRow(
         }
     }
 }
+
+private val MENU_PADDING = 16.dp
+private val MENU_VERTICAL_PADDING = 4.dp

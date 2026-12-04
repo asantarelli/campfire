@@ -27,6 +27,7 @@ import com.pandulapeter.campfire.presentation.resources.scales
 import com.pandulapeter.campfire.presentation.resources.setlists
 import com.pandulapeter.campfire.presentation.resources.setlists_actions
 import com.pandulapeter.campfire.presentation.resources.setlists_edit_details
+import com.pandulapeter.campfire.presentation.resources.settings_general
 import com.pandulapeter.campfire.presentation.resources.song_details_duration
 import com.pandulapeter.campfire.presentation.resources.songs_actions
 import com.pandulapeter.campfire.presentation.resources.songs_create_song
@@ -79,10 +80,16 @@ internal fun AppTestScope.openSetlistDetails() {
     keyboardHeight = KEYBOARD_HEIGHT
 }
 
+/** Opens the settings tab named [name] of a phone, which picks its tabs from a menu named after the one shown. */
+internal fun AppTestScope.openSettingsTab(name: String) {
+    tap(hasText(string(Res.string.settings_general)) and hasClickAction())
+    tap(hasText(name) and hasClickAction())
+}
+
 /** Opens the Scales tab of a phone, behind the Tools item of its navigation bar. */
 internal fun AppTestScope.openScales() {
     tap(hasText(string(Res.string.tools)) and hasClickAction())
-    // The family row's "Scales" title is not clickable, so the click action picks the button.
+    // The screen can name "Scales" in a title that is not clickable, so the click action picks the button.
     tap(toolButton(string(Res.string.scales)))
 }
 

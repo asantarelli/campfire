@@ -20,8 +20,7 @@ One instrument for the whole app.
 - Picked by one `InstrumentPill` of two halves split by a divider (the tuning half only for an instrument with more than
   one), opening `InstrumentSheet` / `TuningSheet`. No chevrons, one line (the tuning's name is cut short first, down to
   40% of the pill, then the instrument's: `tuningHalfMaxWidth`; on a tool's line with trailing controls, the Tuner's
-  reference pitch, the pill takes the line to itself where its share could not show an em of the tuning:
-  `pillSharesLine`), and everywhere drawn exactly `songControlHeight` of its text style, so on a song it matches the
+  reference pitch, the pill takes the line to itself unless it fits whole beside them: `pillSharesLine`), and everywhere drawn exactly `songControlHeight` of its text style, so on a song it matches the
   transposition stepper, and touched 48 dp tall (Compose's minimum touch target). It stands on the song details first
   section (read only included, since it changes a device preference), the Tuner, the Chords, and the Scales tabs, and
   the onboarding; never Settings. Other is what the tuner reads every note for, so the Tuner leaves its Strings /

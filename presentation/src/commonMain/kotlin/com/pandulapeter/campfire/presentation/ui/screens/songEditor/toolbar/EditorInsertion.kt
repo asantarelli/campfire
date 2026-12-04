@@ -20,6 +20,7 @@ package com.pandulapeter.campfire.presentation.ui.screens.songEditor.toolbar
  * @param emptySuffix What is written after the caret in place of [suffix] where nothing is selected.
  * @param choices What a button that opens a menu offers, each written as an insertion of its own once it is picked;
  *   empty for a button that writes itself.
+ * @param startsGroup Whether a menu parts this choice from the ones before it.
  */
 internal data class EditorInsertion(
     val label: String,
@@ -30,9 +31,18 @@ internal data class EditorInsertion(
     val emptyPrefix: String = prefix,
     val emptySuffix: String = suffix,
     val choices: List<EditorInsertion> = emptyList(),
+    val startsGroup: Boolean = false,
 ) {
 
     companion object {
+
+        /** A button that writes nothing itself and asks which of the [groups] of choices to write instead. */
+        fun groupedMenu(label: String, groups: List<List<EditorInsertion>>) = menu(
+            label = label,
+            choices = groups.flatMapIndexed { index, group ->
+                group.mapIndexed { at, choice -> if (index > 0 && at == 0) choice.copy(startsGroup = true) else choice }
+            },
+        )
 
         /** A button that writes nothing itself and asks which of [choices] to write instead. */
         fun menu(label: String, choices: List<EditorInsertion>) = EditorInsertion(

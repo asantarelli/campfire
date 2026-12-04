@@ -30,3 +30,6 @@ Overflow menus, their expansion into buttons, and the sort menus.
   (`LocalMenuRoom`, its own local: `OverlayState` outlives an Android activity, the insets belong to its view) and read
   only while the dropdown is measured, so no closed menu resolves insets and a resize recomposes nothing.
 - `SortMenu` (`SongSortMenu`, `SetlistSortMenu`) is shared by each screen and its picker sheet.
+- **Exclusive choices that would not fit a line are a `ChoiceMenu`** (the Scales tab's families, a score's tracks, the
+  settings tabs on a narrow window),
+  never a line scrolling sideways: a mouse has no easy way along one. Chips that are not exclusive wrap.

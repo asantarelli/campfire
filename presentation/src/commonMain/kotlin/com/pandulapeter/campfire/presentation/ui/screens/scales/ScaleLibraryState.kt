@@ -60,7 +60,4 @@ internal class ScaleLibraryState(
     var labels by mutableStateOf(ScaleLabels.NOTES)
 
     val scrollPosition = ScrollPosition()
-
-    /** How far the family row is scrolled, so that a family picked past the screen's edge is on it again on return. */
-    val familyScrollPosition = ScrollPosition()
 }

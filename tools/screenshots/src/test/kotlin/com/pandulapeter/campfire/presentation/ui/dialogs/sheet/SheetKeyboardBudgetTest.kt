@@ -50,6 +50,7 @@ import com.pandulapeter.campfire.screenshots.openCoverSearch
 import com.pandulapeter.campfire.screenshots.openEditor
 import com.pandulapeter.campfire.screenshots.openNewSong
 import com.pandulapeter.campfire.screenshots.openSetlistDetails
+import com.pandulapeter.campfire.screenshots.openSettingsTab
 import com.pandulapeter.campfire.screenshots.openSongMetadata
 import com.pandulapeter.campfire.screenshots.runAppTest
 import com.pandulapeter.campfire.screenshots.tap
@@ -128,7 +129,7 @@ internal class SheetKeyboardBudgetTest {
         // Nothing is typed into it and its Delete is never pressed: the check only reads where they are.
         SheetCase(name = "Delete library", action = Res.string.delete) {
             tap(hasText(string(Res.string.settings)) and hasClickAction())
-            tap(hasText(string(Res.string.settings_library)) and hasClickAction())
+            openSettingsTab(string(Res.string.settings_library))
             // The row's own text is the library's size, and its click is announced as what it does.
             onNode(hasClickLabel(string(Res.string.settings_library_delete))).performScrollTo()
             tap(hasClickLabel(string(Res.string.settings_library_delete)))

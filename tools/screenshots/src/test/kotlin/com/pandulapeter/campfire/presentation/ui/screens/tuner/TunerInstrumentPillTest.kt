@@ -32,6 +32,7 @@ import com.pandulapeter.campfire.presentation.resources.tuner_play_reference
 import com.pandulapeter.campfire.presentation.resources.tuner_reference_pitch_increase
 import com.pandulapeter.campfire.screenshots.AppTestScope
 import com.pandulapeter.campfire.screenshots.TestAppearance
+import com.pandulapeter.campfire.screenshots.TestWindow
 import com.pandulapeter.campfire.screenshots.openTuner
 import com.pandulapeter.campfire.screenshots.runAppTest
 import com.pandulapeter.campfire.screenshots.tap
@@ -43,7 +44,7 @@ import kotlin.test.assertTrue
 internal class TunerInstrumentPillTest {
 
     @Test
-    fun `a long instrument name beside the reference pitch still leaves its tuning in sight`() = runAppTest {
+    fun `a long instrument name still leaves its tuning in sight`() = runAppTest {
         openTuner()
         tap(hasText(string(Res.string.instrument_guitar)) and hasClickAction())
         val twelveString = hasText(string(Res.string.instrument_guitar_strings, 12)) and hasClickAction()
@@ -72,7 +73,15 @@ internal class TunerInstrumentPillTest {
     }
 
     @Test
-    fun `at the default text size the reference pitch keeps the instrument's line`() = runAppTest {
+    fun `on a phone the reference pitch goes under an instrument it would cut short`() = runAppTest {
+        openTuner()
+        val instrument = bounds(hasText(string(Res.string.instrument_guitar)) and hasClickAction())
+        val increase = bounds(hasContentDescription(string(Res.string.tuner_reference_pitch_increase)))
+        assertTrue(increase.top >= instrument.bottom, "The stepper at $increase is beside the instrument at $instrument.")
+    }
+
+    @Test
+    fun `where both fit whole the reference pitch keeps the instrument's line`() = runAppTest(window = TestWindow.PHONE_ON_ITS_SIDE) {
         openTuner()
         val instrument = bounds(hasText(string(Res.string.instrument_guitar)) and hasClickAction())
         val increase = bounds(hasContentDescription(string(Res.string.tuner_reference_pitch_increase)))

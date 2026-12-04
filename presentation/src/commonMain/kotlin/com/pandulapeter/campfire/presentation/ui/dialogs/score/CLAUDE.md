@@ -42,6 +42,8 @@
   the score grows to `ScoreSizes.NOTE_NAMES_MIN` so that the letters read. A filled head carries it in the page's color.
 - The score is read when the sheet composes (`readScore`, which never throws: a failure is a reason, worded from strings).
   No `SavedDialog`: a process Android restores does not reopen it.
+- The track is picked from a `ChoiceMenu`; a sheet narrower than 600 dp keeps what is shown and the size in
+  `ScoreViewMenu`, and the playback bar's groups wrap. Nothing here scrolls sideways.
 - The page is one canvas to a line (`ScorePage`), so a long score draws only what is in sight; the layout is set again
   when the sheet's width or what is shown changes, and a change of what is shown crossfades (a resize does not: it
   happens on every frame).

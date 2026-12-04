@@ -11,20 +11,21 @@
 
 The editor's Shortcuts toolbar and its control row.
 
-### The Shortcuts rows
+### The Shortcuts
 
-- **Two Shortcuts rows** (`EditorToolbar.kt`): a button for every directive `ChordProParser` understands and the app
-  shows. First row: what the song *is* (header directives, then Tag, Language, Link, then Chord shape); second: the song
-  body (chords, then the Strum and Symbols menus, sections, Tab and Grid, comments, then Key change, Tempo, and Time
-  signature).
-- **Strum and Symbols** write characters a keyboard has no key for. A stroke is an annotation (`[*↓]`), not a line of a
+- **One wrapping group of buttons** (`EditorToolbar.kt`), a way to every directive `ChordProParser` understands and the
+  app shows: Details (header directives, then Tag, Language, Link), Chord shape, Chord, Annotation, Sections (with the
+  chorus recall and Grid), Tab, Symbols, and More (comments, then Key change, Tempo, and Time signature). Only what is
+  written in the middle of a line is a button of its own. Nothing scrolls sideways: a button past the edge is one nobody
+  knows is there.
+- **The Symbols menu** (strums first) writes characters a keyboard has no key for. A stroke is an annotation (`[*↓]`), not a line of a
   grid: the specification's strum lines (`s` in a `{start_of_grid}`) are not read by the viewer. Every character is in
   both bundled fonts but the natural sign in the editor's JetBrains Mono, which the system's font stands in for.
 
 ### Shortcut rules
 
 - Toolbar buttons and the Tab and Chord shape menus (`EditorToolbarMenuButton`) **take no focus**, or the keyboard
-  closes on every tap and the insertion lands where the caret used to be. The rows scroll horizontally rather than wrap.
+  closes on every tap and the insertion lands where the caret used to be. Their menus take none either.
 - Everything in braces goes on a line of its own (the only way ChordPro reads a directive).
 - Deliberately absent: `{new_song}` (one song per editor) and `{new_page}` / `{column_break}` (Campfire flows sections
   into columns itself). `{transpose}` is offered only as **Key change**, written at the caret, never in the header: one
@@ -39,7 +40,7 @@ The editor's Shortcuts toolbar and its control row.
   `{end_of_tab}`) and writes one empty bar named by `emptyTabStaffFor`: that instrument's strings in standard tuning
   (Any: the player's instrument's, a guitar's for a fretless one), whatever the player's own tuning. With a selection
   it only wraps it (likely a pasted tab).
-- Chord shape (`chordShapeInsertion`) ends the first Shortcuts row and asks which instrument (`chordShapeInstruments`:
+- Chord shape (`chordShapeInsertion`) stands after Details and asks which instrument (`chordShapeInstruments`:
   every one with shapes, no Any, the twelve-string a guitar). It writes a `{define}` for the chord at the caret into the
   header, **always the standard-tuning shape** (ChordPro gives a definition no tuning): the player's choice for that
   instrument, else the app's first, frets selected; or it moves the caret to an existing line's frets. With the caret in

@@ -10,6 +10,7 @@
 package com.pandulapeter.campfire.presentation.ui.screens.songEditor.toolbar
 
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import com.pandulapeter.campfire.presentation.ui.components.menu.OverflowMenu
  * the field for the keyboard to stay up and for the choice to be written where it is.
  *
  * @param choices The label of each entry, in the order they are listed.
+ * @param groupStarts The indices of the entries a divider parts from the ones before them.
  * @param onChoiceSelected Called with the index of the entry picked in [choices], once the menu is closed.
  */
 @Composable
@@ -32,6 +34,7 @@ internal fun EditorToolbarMenuButton(
     modifier: Modifier = Modifier,
     label: String,
     choices: List<String>,
+    groupStarts: Set<Int> = emptySet(),
     onChoiceSelected: (Int) -> Unit,
 ) = OverflowMenu(
     modifier = modifier,
@@ -45,6 +48,7 @@ internal fun EditorToolbarMenuButton(
     },
 ) { select ->
     choices.forEachIndexed { index, choice ->
+        if (index in groupStarts) HorizontalDivider()
         DropdownMenuItem(
             modifier = Modifier.focusProperties { canFocus = false },
             text = { Text(choice) },

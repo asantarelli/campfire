@@ -9,36 +9,37 @@
  */
 package com.pandulapeter.campfire.presentation.ui.dialogs.score
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.resources.Res
 import com.pandulapeter.campfire.presentation.resources.score_note_names
 import com.pandulapeter.campfire.presentation.resources.score_rhythm
-import com.pandulapeter.campfire.presentation.resources.score_size
 import com.pandulapeter.campfire.presentation.resources.score_staff
 import com.pandulapeter.campfire.presentation.resources.score_tablature
+import com.pandulapeter.campfire.presentation.resources.score_track
 import com.pandulapeter.campfire.presentation.resources.score_track_unnamed
 import com.pandulapeter.campfire.presentation.ui.components.controls.SelectableChip
-import kotlin.math.roundToInt
+import com.pandulapeter.campfire.presentation.ui.components.menu.ChoiceMenu
 
-/** The tracks of a score, what is shown of the chosen one, and how big it is set. */
+/**
+ * The track of a score, what is shown of it, and how big it is set. A narrow sheet keeps the last two in a menu
+ * ([ScoreViewMenu]): laid out on the sheet they would take half of a phone from the score.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ScoreControls(
     score: Score,
@@ -55,47 +56,39 @@ internal fun ScoreControls(
     onNoteNamesToggled: () -> Unit,
     onSpaceChanged: (Int) -> Unit,
 ) {
-    if (score.tracks.size > 1) {
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(CHIP_GAP),
-        ) {
-            score.tracks.forEachIndexed { index, item ->
-                val name = item.name.trim().ifEmpty { stringResource(Res.string.score_track_unnamed, index + 1) }
-                ScoreChip(label = name, isSelected = index == track, role = Role.RadioButton, onClick = { onTrackSelected(index) })
-            }
-        }
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(CHIP_GAP),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ScoreChip(label = stringResource(Res.string.score_staff), isSelected = showNotation, role = Role.Checkbox, onClick = onNotationToggled)
-        ScoreChip(label = stringResource(Res.string.score_tablature), isSelected = showTab, role = Role.Checkbox, onClick = onTabToggled)
-        ScoreChip(
-            label = stringResource(Res.string.score_rhythm),
-            isSelected = showRhythm && showTab,
-            isEnabled = showTab,
-            role = Role.Checkbox,
-            onClick = onRhythmToggled,
-        )
-        ScoreChip(
+    val toggles = listOf(
+        ScoreToggle(label = stringResource(Res.string.score_staff), isOn = showNotation, onToggled = onNotationToggled),
+        ScoreToggle(label = stringResource(Res.string.score_tablature), isOn = showTab, onToggled = onTabToggled),
+        ScoreToggle(label = stringResource(Res.string.score_rhythm), isOn = showRhythm && showTab, isEnabled = showTab, onToggled = onRhythmToggled),
+        ScoreToggle(
             label = stringResource(Res.string.score_note_names),
-            isSelected = showNoteNames && showNotation,
+            isOn = showNoteNames && showNotation,
             isEnabled = showNotation,
-            role = Role.Checkbox,
-            onClick = onNoteNamesToggled,
-        )
-        val sizeDescription = stringResource(Res.string.score_size)
-        Text(text = sizeDescription, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Slider(
-            modifier = Modifier.width(SIZE_SLIDER_WIDTH).semantics { contentDescription = sizeDescription },
-            value = space.toFloat(),
-            onValueChange = { value -> value.roundToInt().let { if (it != space) onSpaceChanged(it) } },
-            valueRange = ScoreSizes.MIN.toFloat()..ScoreSizes.MAX.toFloat(),
-            steps = ScoreSizes.MAX - ScoreSizes.MIN - 1,
-        )
+            onToggled = onNoteNamesToggled,
+        ),
+    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(CHIP_GAP),
+        verticalArrangement = Arrangement.spacedBy(CHIP_GAP),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (score.tracks.size > 1) {
+            ChoiceMenu(
+                title = stringResource(Res.string.score_track),
+                options = score.tracks.mapIndexed { index, item -> item.name.trim().ifEmpty { stringResource(Res.string.score_track_unnamed, index + 1) } },
+                selectedIndex = track,
+                onSelected = onTrackSelected,
+            )
+        }
+        if (LocalWindowInfo.current.containerDpSize.width < SCORE_WIDE_WIDTH) {
+            ScoreViewMenu(toggles = toggles, space = space, onSpaceChanged = onSpaceChanged)
+        } else {
+            toggles.forEach { toggle ->
+                ScoreChip(label = toggle.label, isSelected = toggle.isOn, isEnabled = toggle.isEnabled, role = Role.Checkbox, onClick = toggle.onToggled)
+            }
+            ScoreSizeSlider(space = space, onSpaceChanged = onSpaceChanged)
+        }
     }
 }
 
@@ -111,4 +104,4 @@ private fun ScoreChip(
 }
 
 private val CHIP_GAP = 8.dp
-private val SIZE_SLIDER_WIDTH = 160.dp
+private val SCORE_WIDE_WIDTH = 600.dp

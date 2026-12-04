@@ -63,7 +63,7 @@ internal fun ScaleLibraryCell(
             style = MaterialTheme.typography.titleMedium,
             color = LocalSecondAccentColor.current,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Crossfade(

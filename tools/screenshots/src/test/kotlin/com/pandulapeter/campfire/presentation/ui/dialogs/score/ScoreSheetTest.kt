@@ -29,6 +29,7 @@ import com.pandulapeter.campfire.presentation.resources.score_play_start
 import com.pandulapeter.campfire.presentation.resources.score_scroll_start
 import com.pandulapeter.campfire.presentation.resources.score_staff
 import com.pandulapeter.campfire.presentation.resources.score_tablature
+import com.pandulapeter.campfire.presentation.resources.score_view
 import com.pandulapeter.campfire.presentation.resources.import_review_confirm
 import com.pandulapeter.campfire.presentation.resources.songs_kind_chordpro
 import com.pandulapeter.campfire.presentation.resources.songs_kind_guitar_pro
@@ -46,6 +47,7 @@ internal class ScoreSheetTest {
         onNodeWithText(SCORE_TITLE).assertExists()
         onNodeWithContentDescription(string(Res.string.songs_kind_guitar_pro)).assertExists()
         onNodeWithText(SCORE_TITLE).performClick()
+        openView()
         onNodeWithText(string(Res.string.score_staff)).assertExists()
         onNodeWithText(string(Res.string.score_tablature)).assertExists()
     }
@@ -54,6 +56,7 @@ internal class ScoreSheetTest {
     fun `the tablature can be hidden but the staff cannot be hidden with it`() = runAppTest(pickedFiles = listOf(score)) {
         importScore()
         onNodeWithText(SCORE_TITLE).performClick()
+        openView()
         onNodeWithText(string(Res.string.score_tablature)).performClick()
         onNodeWithText(string(Res.string.score_staff)).performClick()
         // The page keeps one of the two: the staff, which the second tap would have taken away, is still shown.
@@ -70,6 +73,7 @@ internal class ScoreSheetTest {
         // The score has its own sound and a speed to play it at; a device with no output offers neither.
         onNodeWithContentDescription(string(Res.string.score_play_start)).assertExists()
         onNodeWithContentDescription(string(Res.string.score_play_faster)).assertExists()
+        openView()
         onNodeWithText(string(Res.string.score_note_names)).performClick()
         onNodeWithText(string(Res.string.score_note_names)).assertExists()
     }
@@ -78,6 +82,9 @@ internal class ScoreSheetTest {
     fun `the songs of the demo library are marked with a C`() = runAppTest {
         onAllNodesWithContentDescription(string(Res.string.songs_kind_chordpro)).onFirst().assertExists()
     }
+
+    /** What is shown of a score is behind a menu on a phone. */
+    private fun AppTestScope.openView() = onNodeWithText(string(Res.string.score_view)).performClick()
 
     private fun AppTestScope.importScore() {
         onNodeWithContentDescription(string(Res.string.songs_new_song)).performClick()

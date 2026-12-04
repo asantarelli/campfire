@@ -9,24 +9,24 @@
  */
 package com.pandulapeter.campfire.presentation.ui.screens.songEditor.toolbar
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.insert
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.campfire.data.model.preferences.UserPreferences
 import com.pandulapeter.campfire.presentation.localization.stringResource
@@ -49,8 +49,10 @@ import com.pandulapeter.campfire.presentation.resources.song_editor_insert_key_c
 import com.pandulapeter.campfire.presentation.resources.song_editor_insert_language
 import com.pandulapeter.campfire.presentation.resources.song_editor_insert_link
 import com.pandulapeter.campfire.presentation.resources.song_editor_insert_lyricist
-import com.pandulapeter.campfire.presentation.resources.song_editor_insert_strum
 import com.pandulapeter.campfire.presentation.resources.song_editor_insert_symbols
+import com.pandulapeter.campfire.presentation.resources.song_editor_menu_details
+import com.pandulapeter.campfire.presentation.resources.song_editor_menu_more
+import com.pandulapeter.campfire.presentation.resources.song_editor_menu_sections
 import com.pandulapeter.campfire.presentation.resources.song_editor_strum_accent
 import com.pandulapeter.campfire.presentation.resources.song_editor_strum_down
 import com.pandulapeter.campfire.presentation.resources.song_editor_strum_down_up
@@ -70,6 +72,7 @@ import com.pandulapeter.campfire.presentation.resources.song_editor_insert_tempo
 import com.pandulapeter.campfire.presentation.resources.song_editor_insert_time
 import com.pandulapeter.campfire.presentation.resources.song_editor_insert_title
 import com.pandulapeter.campfire.presentation.resources.song_editor_insert_year
+import com.pandulapeter.campfire.presentation.ui.components.animatePlacement
 import org.jetbrains.compose.resources.StringResource
 import com.pandulapeter.campfire.presentation.resources.song_editor_section_bridge
 import com.pandulapeter.campfire.presentation.resources.song_editor_section_chorus
@@ -84,30 +87,25 @@ import com.pandulapeter.campfire.presentation.resources.song_editor_tab_any_inst
 import com.pandulapeter.campfire.presentation.ui.chords.chordShapeInstruments
 import com.pandulapeter.campfire.presentation.ui.instrument.chordInstrument
 import com.pandulapeter.campfire.presentation.ui.instrument.instrumentLabel
-import com.pandulapeter.campfire.presentation.ui.components.bounceHorizontalScroll
 import com.pandulapeter.campfire.presentation.ui.tabs.tabInstruments
 
 /**
- * The insertion rows of the editor's app bar: a button for every directive the parser understands, so that a format
- * whose vocabulary is only ever spelled out in its own documentation can be written without knowing any of it by
- * heart.
+ * The Shortcuts of the editor's app bar: a button for every directive the parser understands, so that a format whose
+ * vocabulary is only ever spelled out in its own documentation can be written without knowing any of it by heart.
  *
- * There are two of them because the two halves are reached for at different moments: the first writes what the song
- * *is* (its title, its key, its tags), which is what a file opens with and what is usually filled in once, and the
- * second writes the song itself (its chords, its sections, its comments, and the changes of key, tempo and time
- * signature further down), which is the rest of the work. Keeping them apart means the row being scrolled through is
- * always the short one.
- *
- * Each row scrolls horizontally rather than wrapping, because the alternative on a phone is four rows of buttons
- * over an editor that is two lines tall. The buttons take no focus ([Modifier.focusProperties]): a toolbar that
- * takes the caret out of the field closes the keyboard under itself on every tap, and the insertion the tap asked
+ * What is reached for in the middle of a line (a chord, an annotation) is a button of its own, and everything else is
+ * behind a menu named after its kind: the song's details, its sections, tablature, the symbols a keyboard lacks, and the
+ * rest. The buttons wrap onto as many lines as the width asks, so that none is ever past the edge of the window, where
+ * nothing would say it is there. Neither they nor their menus take the focus ([Modifier.focusProperties]): a toolbar
+ * that takes the caret out of the field closes the keyboard under itself on every tap, and the insertion the tap asked
  * for would land wherever the caret used to be.
  *
- * @param chordShapes What the Chord shape button, the last of the first row, writes a definition with for the instrument
- *   picked from its menu ([chordShapeInstruments]), see `chordShapeInsertion`.
+ * @param chordShapes What the Chord shape button writes a definition with for the instrument picked from its menu
+ *   ([chordShapeInstruments]), see `chordShapeInsertion`.
  * @param tabStaff The empty staff the Tab button writes where nothing is selected for the instrument picked from its
  *   menu, or for none, its strings named.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EditorToolbar(
     modifier: Modifier = Modifier,
@@ -116,71 +114,53 @@ internal fun EditorToolbar(
     chordShapes: EditorChordShapes,
     tabStaff: (UserPreferences.Instrument?) -> List<String>,
 ) {
-    Column(
-        modifier = modifier.padding(bottom = TOOLBAR_PADDING),
-        verticalArrangement = Arrangement.spacedBy(TOOLBAR_GAP),
-    ) {
-        EditorToolbarRow(
-            groups = metadataInsertions(),
-            textFieldState = textFieldState,
-            contentPadding = contentPadding,
-        ) {
-            EditorToolbarDivider()
-            EditorToolbarMenuButton(
-                label = stringResource(Res.string.song_editor_insert_chord_shape),
-                choices = chordShapeInstruments.map { instrumentLabel(it) },
-                onChoiceSelected = { index -> chordShapeInstruments[index].chordInstrument?.let { textFieldState.insertChordShape(chordShapes, it) } },
-            )
-        }
-        EditorToolbarRow(
-            groups = contentInsertions(tabStaff),
-            textFieldState = textFieldState,
-            contentPadding = contentPadding,
-        )
-    }
-}
-
-/**
- * @param groups Rendered in order with a divider between them, which is the only thing that tells them apart.
- */
-@Composable
-private fun EditorToolbarRow(
-    modifier: Modifier = Modifier,
-    groups: List<List<EditorInsertion>>,
-    textFieldState: TextFieldState,
-    contentPadding: PaddingValues,
-    trailing: @Composable () -> Unit = {},
-) {
     val layoutDirection = LocalLayoutDirection.current
-    Row(
+    FlowRow(
         modifier = modifier
             .fillMaxWidth()
-            .bounceHorizontalScroll(rememberScrollState())
             .padding(
                 start = contentPadding.calculateStartPadding(layoutDirection) + TOOLBAR_PADDING,
                 end = contentPadding.calculateEndPadding(layoutDirection) + TOOLBAR_PADDING,
+                bottom = TOOLBAR_PADDING,
             ),
         horizontalArrangement = Arrangement.spacedBy(TOOLBAR_GAP),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(TOOLBAR_GAP),
     ) {
-        groups.forEachIndexed { index, group ->
-            if (index > 0) EditorToolbarDivider()
-            group.forEach { insertion ->
-                if (insertion.choices.isEmpty()) {
-                    EditorToolbarButton(
-                        label = insertion.label,
-                        onClick = { textFieldState.insert(insertion) },
-                    )
-                } else {
-                    EditorToolbarMenuButton(
-                        label = insertion.label,
-                        choices = insertion.choices.map { it.label },
-                        onChoiceSelected = { index -> textFieldState.insert(insertion.choices[index]) },
-                    )
-                }
-            }
+        val placement = Modifier.animatePlacement(spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold))
+        EditorInsertionButton(modifier = placement, insertion = detailsMenu(), textFieldState = textFieldState)
+        EditorToolbarMenuButton(
+            modifier = placement,
+            label = stringResource(Res.string.song_editor_insert_chord_shape),
+            choices = chordShapeInstruments.map { instrumentLabel(it) },
+            onChoiceSelected = { index -> chordShapeInstruments[index].chordInstrument?.let { textFieldState.insertChordShape(chordShapes, it) } },
+        )
+        contentInsertions(tabStaff).forEach { insertion ->
+            EditorInsertionButton(modifier = placement, insertion = insertion, textFieldState = textFieldState)
         }
-        trailing()
+    }
+}
+
+/** A button writing [insertion] at once, or opening the menu of what it can write. */
+@Composable
+private fun EditorInsertionButton(
+    modifier: Modifier = Modifier,
+    insertion: EditorInsertion,
+    textFieldState: TextFieldState,
+) {
+    if (insertion.choices.isEmpty()) {
+        EditorToolbarButton(
+            modifier = modifier,
+            label = insertion.label,
+            onClick = { textFieldState.insert(insertion) },
+        )
+    } else {
+        EditorToolbarMenuButton(
+            modifier = modifier,
+            label = insertion.label,
+            choices = insertion.choices.map { it.label },
+            groupStarts = insertion.choices.indices.filter { insertion.choices[it].startsGroup }.toSet(),
+            onChoiceSelected = { index -> textFieldState.insert(insertion.choices[index]) },
+        )
     }
 }
 
@@ -203,7 +183,7 @@ private fun EditorToolbarRow(
  *
  * The tempo and the time signature stand next to it although they are metadata, since after the header has named them
  * once, every further tap writes a change at the caret's line, which is what the row is reached for while the song is
- * being written; the first one still goes into the header, see [metadataInsertions].
+ * being written; the first one still goes into the header, see [detailsMenu].
  *
  * The Tab button first asks what the tab is for: any instrument, which writes a plain `{start_of_tab}`, or one of the
  * instruments with frets ([tabInstruments]), whose id becomes its selector (`{start_of_tab-ukulele}`), so that of the
@@ -214,66 +194,77 @@ private fun EditorToolbarRow(
  * environment around it.
  */
 @Composable
-private fun contentInsertions(tabStaff: (UserPreferences.Instrument?) -> List<String>): List<List<EditorInsertion>> = listOf(
-    listOf(
-        EditorInsertion(stringResource(Res.string.song_editor_insert_chord), prefix = "[", suffix = "]", isOwnLine = false),
-        EditorInsertion(stringResource(Res.string.song_editor_insert_annotation), prefix = "[*", suffix = "]", isOwnLine = false),
+private fun contentInsertions(tabStaff: (UserPreferences.Instrument?) -> List<String>): List<EditorInsertion> = listOf(
+    EditorInsertion(stringResource(Res.string.song_editor_insert_chord), prefix = "[", suffix = "]", isOwnLine = false),
+    EditorInsertion(stringResource(Res.string.song_editor_insert_annotation), prefix = "[*", suffix = "]", isOwnLine = false),
+    sectionsMenu(),
+    EditorInsertion.menu(
+        label = stringResource(Res.string.song_editor_section_tab),
+        choices = listOf(EditorInsertion.tab(stringResource(Res.string.song_editor_tab_any_instrument), selector = null, staff = tabStaff(null))) +
+            tabInstruments.map { instrument -> EditorInsertion.tab(instrumentLabel(instrument), selector = instrument.id, staff = tabStaff(instrument)) },
     ),
-    symbolInsertions(),
-    listOf(
-        EditorInsertion.section(stringResource(Res.string.song_editor_section_intro), name = "intro"),
-        EditorInsertion.section(stringResource(Res.string.song_editor_section_verse), name = "verse"),
-        EditorInsertion.section(stringResource(Res.string.song_editor_section_pre_chorus), name = "pre-chorus"),
-        EditorInsertion.section(stringResource(Res.string.song_editor_section_chorus), name = "chorus"),
-        EditorInsertion.section(stringResource(Res.string.song_editor_section_bridge), name = "bridge"),
-        EditorInsertion.section(stringResource(Res.string.song_editor_section_solo), name = "solo"),
-        EditorInsertion.section(stringResource(Res.string.song_editor_section_outro), name = "outro"),
-        EditorInsertion.directive(stringResource(Res.string.song_editor_insert_chorus_recall), name = "chorus", hasValue = false),
-    ),
-    listOf(
-        EditorInsertion.menu(
-            label = stringResource(Res.string.song_editor_section_tab),
-            choices = listOf(EditorInsertion.tab(stringResource(Res.string.song_editor_tab_any_instrument), selector = null, staff = tabStaff(null))) +
-                tabInstruments.map { instrument -> EditorInsertion.tab(instrumentLabel(instrument), selector = instrument.id, staff = tabStaff(instrument)) },
+    symbolsMenu(),
+    moreMenu(),
+)
+
+/** Every section the app has a name for, the recall of the chorus, and the grid. */
+@Composable
+private fun sectionsMenu() = EditorInsertion.groupedMenu(
+    label = stringResource(Res.string.song_editor_menu_sections),
+    groups = listOf(
+        listOf(
+            EditorInsertion.section(stringResource(Res.string.song_editor_section_intro), name = "intro"),
+            EditorInsertion.section(stringResource(Res.string.song_editor_section_verse), name = "verse"),
+            EditorInsertion.section(stringResource(Res.string.song_editor_section_pre_chorus), name = "pre-chorus"),
+            EditorInsertion.section(stringResource(Res.string.song_editor_section_chorus), name = "chorus"),
+            EditorInsertion.section(stringResource(Res.string.song_editor_section_bridge), name = "bridge"),
+            EditorInsertion.section(stringResource(Res.string.song_editor_section_solo), name = "solo"),
+            EditorInsertion.section(stringResource(Res.string.song_editor_section_outro), name = "outro"),
+            EditorInsertion.directive(stringResource(Res.string.song_editor_insert_chorus_recall), name = "chorus", hasValue = false),
         ),
-        EditorInsertion.section(stringResource(Res.string.song_editor_section_grid), name = "grid"),
+        listOf(EditorInsertion.section(stringResource(Res.string.song_editor_section_grid), name = "grid")),
     ),
-    listOf(
-        EditorInsertion.directive(stringResource(Res.string.song_editor_insert_comment), name = "comment"),
-        EditorInsertion.directive(stringResource(Res.string.song_editor_insert_comment_italic), name = "comment_italic"),
-        EditorInsertion.directive(stringResource(Res.string.song_editor_insert_comment_box), name = "comment_box"),
-    ),
-    listOf(
-        EditorInsertion.directive(stringResource(Res.string.song_editor_insert_key_change), name = "transpose"),
-        EditorInsertion.metadata(stringResource(Res.string.song_editor_insert_tempo), name = "tempo"),
-        EditorInsertion.metadata(stringResource(Res.string.song_editor_insert_time), name = "time"),
+)
+
+/** The comments, and the changes a song makes from where they stand: of key, of tempo, and of time signature. */
+@Composable
+private fun moreMenu() = EditorInsertion.groupedMenu(
+    label = stringResource(Res.string.song_editor_menu_more),
+    groups = listOf(
+        listOf(
+            EditorInsertion.directive(stringResource(Res.string.song_editor_insert_comment), name = "comment"),
+            EditorInsertion.directive(stringResource(Res.string.song_editor_insert_comment_italic), name = "comment_italic"),
+            EditorInsertion.directive(stringResource(Res.string.song_editor_insert_comment_box), name = "comment_box"),
+        ),
+        listOf(
+            EditorInsertion.directive(stringResource(Res.string.song_editor_insert_key_change), name = "transpose"),
+            EditorInsertion.metadata(stringResource(Res.string.song_editor_insert_tempo), name = "tempo"),
+            EditorInsertion.metadata(stringResource(Res.string.song_editor_insert_time), name = "time"),
+        ),
     ),
 )
 
 /**
  * The characters a keyboard has no key for: the strokes of a strumming pattern, written as annotations (`[*↓]`) over the
- * words they fall on, and the symbols of music and of a grid. Each is a menu of its own, whose entries are named by the
- * character they write and by what it means, so that none has to be remembered.
+ * words they fall on, and the symbols of music and of a grid. Their entries are named by the character they write and by
+ * what it means, so that none has to be remembered.
  *
  * A strum is an annotation rather than a line of a grid: the specification's strum lines (`s` in a `{start_of_grid}`)
  * are not read by the viewer yet, and an annotation is drawn over the syllable in every pane, in the font the app is set
  * in, which has every one of these characters.
  */
 @Composable
-private fun symbolInsertions(): List<EditorInsertion> = listOf(
-    EditorInsertion.menu(
-        label = stringResource(Res.string.song_editor_insert_strum),
-        choices = listOf(
+private fun symbolsMenu() = EditorInsertion.groupedMenu(
+    label = stringResource(Res.string.song_editor_insert_symbols),
+    groups = listOf(
+        listOf(
             symbol(Res.string.song_editor_strum_down, "[*↓]"),
             symbol(Res.string.song_editor_strum_up, "[*↑]"),
             symbol(Res.string.song_editor_strum_down_up, "[*↓↑]"),
             symbol(Res.string.song_editor_strum_muted, "[*×]"),
             symbol(Res.string.song_editor_strum_accent, "[*>]"),
         ),
-    ),
-    EditorInsertion.menu(
-        label = stringResource(Res.string.song_editor_insert_symbols),
-        choices = listOf(
+        listOf(
             symbol(Res.string.song_editor_symbol_sharp, "♯"),
             symbol(Res.string.song_editor_symbol_flat, "♭"),
             symbol(Res.string.song_editor_symbol_natural, "♮"),
@@ -300,16 +291,18 @@ private fun symbol(label: StringResource, text: String) = EditorInsertion(string
  * the links of a song, which can be added again and again, are a group of their own after them. The tempo and the time
  * signature are not here, though they are header directives too: only the first of each goes into the header, and
  * every later one at the caret's line, as a change from there on that the song details screen starts a page with, so
- * they are among the [contentInsertions], next to the key change. A `{key}` is not offered that way, since nothing in
+ * they are among the [moreMenu], next to the key change. A `{key}` is not offered that way, since nothing in
  * the app follows a key change written as one; that is what the key change is for.
  *
  * `{new_song}` is left out, since it splits an imported file into several songs and the editor is only ever looking
  * at one of them. `{transpose}` is not here either: at the top of a file it shifts every chord away from what the file
  * says, which the reader does on the details screen or writes into the chords with the editor's own transpose action.
- * It is among the [contentInsertions] instead, as the key change it is once it stands further down.
+ * It is among the [moreMenu] instead, as the key change it is once it stands further down.
  */
 @Composable
-private fun metadataInsertions(): List<List<EditorInsertion>> = listOf(
+private fun detailsMenu() = EditorInsertion.groupedMenu(
+    label = stringResource(Res.string.song_editor_menu_details),
+    groups = listOf(
     listOf(
         EditorInsertion.metadata(stringResource(Res.string.song_editor_insert_title), name = "title"),
         EditorInsertion.metadata(stringResource(Res.string.song_editor_insert_subtitle), name = "subtitle"),
@@ -328,11 +321,8 @@ private fun metadataInsertions(): List<List<EditorInsertion>> = listOf(
         EditorInsertion.meta(stringResource(Res.string.song_editor_insert_language), key = "language"),
         EditorInsertion.meta(stringResource(Res.string.song_editor_insert_link), key = "link"),
     ),
+    ),
 )
-
-@Composable
-private fun EditorToolbarDivider() = VerticalDivider(modifier = Modifier.height(DIVIDER_HEIGHT).padding(horizontal = TOOLBAR_GAP))
 
 private val TOOLBAR_PADDING = 16.dp
 private val TOOLBAR_GAP = 4.dp
-private val DIVIDER_HEIGHT = 24.dp

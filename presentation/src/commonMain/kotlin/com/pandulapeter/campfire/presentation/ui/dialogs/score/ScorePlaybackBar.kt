@@ -9,14 +9,15 @@
  */
 package com.pandulapeter.campfire.presentation.ui.dialogs.score
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -65,6 +66,7 @@ import org.jetbrains.compose.resources.painterResource
  * song's auto scroll keeps) and a click at the score's tempo in its time signature, whose tempo can be stepped to practice it slower.
  * The click is there only while the Metronome is switched on, and goes with the sheet.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ScorePlaybackBar(
     viewModel: CampfireViewModel,
@@ -97,51 +99,94 @@ internal fun ScorePlaybackBar(
     val isClickPlaying = playback is MetronomePlayback.Playing
     // A tempo stepped while the click plays is heard from the next beat.
     LaunchedEffect(bpm) { if (isClickPlaying) viewModel.metronomeController.updateMetronomeForScore(bpm, timeSignature) }
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(GROUP_GAP),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         if (player != null) {
-            ScorePlayControls(player = player)
+            ControlGroup { ScorePlayControls(player = player) }
         }
-        // There is nothing to scroll in a score that fits the sheet.
-        IconButton(enabled = !isPlaying && (isScrolling || listState.canScrollForward), onClick = { isScrolling = !isScrolling }) {
-            Icon(
-                painter = painterResource(if (isScrolling) Res.drawable.ic_pause else Res.drawable.ic_play),
-                contentDescription = stringResource(if (isScrolling) Res.string.score_scroll_stop else Res.string.score_scroll_start),
+        ControlGroup {
+            // There is nothing to scroll in a score that fits the sheet.
+            ScrollControls(
+                isScrolling = isScrolling,
+                isEnabled = !isPlaying && (isScrolling || listState.canScrollForward),
+                speed = speed,
+                onToggled = { isScrolling = !isScrolling },
+                onSpeedChanged = viewModel.preferencesController::setAutoScrollSpeed,
             )
         }
-        val speedDescription = stringResource(Res.string.score_scroll_speed, speed)
-        StepButton(painterResource(Res.drawable.ic_subtract), stringResource(Res.string.score_scroll_slower)) { viewModel.preferencesController.setAutoScrollSpeed(speed - 1) }
-        Text(
-            modifier = Modifier.semantics { contentDescription = speedDescription },
-            text = speed.toString(),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        StepButton(painterResource(Res.drawable.ic_add), stringResource(Res.string.score_scroll_faster)) { viewModel.preferencesController.setAutoScrollSpeed(speed + 1) }
         if (userPreferences?.isMetronomeEnabled != false) {
-            IconToggleButton(
-                modifier = Modifier.padding(start = 16.dp),
-                enabled = !isPlaying,
-                checked = isClickPlaying,
-                onCheckedChange = { viewModel.metronomeController.toggleMetronomeForScore(bpm, timeSignature) },
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_metronome_body),
-                    contentDescription = stringResource(if (isClickPlaying) Res.string.score_click_stop else Res.string.score_click_start),
+            ControlGroup {
+                ClickControls(
+                    isPlaying = isClickPlaying,
+                    isEnabled = !isPlaying,
+                    bpm = bpm,
+                    onToggled = { viewModel.metronomeController.toggleMetronomeForScore(bpm, timeSignature) },
+                    onTempoChanged = { bpm = MetronomePattern.coerceBpm(it) },
                 )
             }
-            StepButton(painterResource(Res.drawable.ic_subtract), stringResource(Res.string.score_tempo_slower)) { bpm = MetronomePattern.coerceBpm(bpm - TEMPO_STEP) }
-            Text(
-                text = stringResource(Res.string.score_tempo_value, bpm),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            StepButton(painterResource(Res.drawable.ic_add), stringResource(Res.string.score_tempo_faster)) { bpm = MetronomePattern.coerceBpm(bpm + TEMPO_STEP) }
         }
     }
+}
+
+/** Buttons that belong together, which go to the next line as one where the sheet is narrow. */
+@Composable
+private fun ControlGroup(content: @Composable RowScope.() -> Unit) = Row(
+    horizontalArrangement = Arrangement.Start,
+    verticalAlignment = Alignment.CenterVertically,
+    content = content,
+)
+
+/** The score scrolling by itself: play, and the two buttons that set its speed. */
+@Composable
+private fun ScrollControls(
+    isScrolling: Boolean,
+    isEnabled: Boolean,
+    speed: Int,
+    onToggled: () -> Unit,
+    onSpeedChanged: (Int) -> Unit,
+) {
+    IconButton(enabled = isEnabled, onClick = onToggled) {
+        Icon(
+            painter = painterResource(if (isScrolling) Res.drawable.ic_pause else Res.drawable.ic_play),
+            contentDescription = stringResource(if (isScrolling) Res.string.score_scroll_stop else Res.string.score_scroll_start),
+        )
+    }
+    val speedDescription = stringResource(Res.string.score_scroll_speed, speed)
+    StepButton(painterResource(Res.drawable.ic_subtract), stringResource(Res.string.score_scroll_slower)) { onSpeedChanged(speed - 1) }
+    Text(
+        modifier = Modifier.semantics { contentDescription = speedDescription },
+        text = speed.toString(),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    StepButton(painterResource(Res.drawable.ic_add), stringResource(Res.string.score_scroll_faster)) { onSpeedChanged(speed + 1) }
+}
+
+/** The click at the score's time signature, and the tempo it is practiced at. */
+@Composable
+private fun ClickControls(
+    isPlaying: Boolean,
+    isEnabled: Boolean,
+    bpm: Int,
+    onToggled: () -> Unit,
+    onTempoChanged: (Int) -> Unit,
+) {
+    IconToggleButton(enabled = isEnabled, checked = isPlaying, onCheckedChange = { onToggled() }) {
+        Icon(
+            painter = painterResource(Res.drawable.ic_metronome_body),
+            contentDescription = stringResource(if (isPlaying) Res.string.score_click_stop else Res.string.score_click_start),
+        )
+    }
+    StepButton(painterResource(Res.drawable.ic_subtract), stringResource(Res.string.score_tempo_slower)) { onTempoChanged(bpm - TEMPO_STEP) }
+    Text(
+        text = stringResource(Res.string.score_tempo_value, bpm),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    StepButton(painterResource(Res.drawable.ic_add), stringResource(Res.string.score_tempo_faster)) { onTempoChanged(bpm + TEMPO_STEP) }
 }
 
 @Composable
@@ -160,4 +205,5 @@ internal fun Score.openingTimeSignature(): TimeSignature {
 }
 
 private const val TEMPO_STEP = 5
+private val GROUP_GAP = 8.dp
 private val STEP_BUTTON_SIZE = 36.dp

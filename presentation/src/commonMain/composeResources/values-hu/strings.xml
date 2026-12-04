@@ -794,6 +794,7 @@
     <!-- Over the scales a search found, e.g. "Scales matching “dorian” in C". -->
     <string name="scales_search_heading">„%1$s” keresésre talált skálák (%2$s)</string>
     <string name="scales_search_no_scale">Egy skála sem felel meg ennek: „%1$s”.</string>
+    <string name="scales_family">Skálacsalád</string>
     <string name="scale_family_common">Gyakori</string>
     <string name="scale_family_major_modes">Dúr modusok</string>
     <string name="scale_family_harmonic_minor_modes">Összhangzatos moll modusok</string>
@@ -936,6 +937,8 @@
     <string name="score_rhythm">Ritmus</string>
     <string name="score_size">Méret</string>
     <!-- The name of a track the file does not name, e.g. "Track 2". -->
+    <string name="score_track">Sáv</string>
+    <string name="score_view">Nézet</string>
     <string name="score_track_unnamed">%1$d. sáv</string>
     <string name="score_error_not_guitar_pro">Ez nem Guitar Pro-fájl.</string>
     <string name="score_error_unsupported">A Guitar Pro ezen verzióját még nem lehet beolvasni. Csak a Guitar Pro 3, 4 és 5 fájljait lehet.</string>
@@ -967,6 +970,9 @@
     <string name="song_editor_undo">Visszavonás</string>
     <string name="song_editor_redo">Újra</string>
     <string name="song_editor_shortcuts">Gyorsgombok</string>
+    <string name="song_editor_menu_details">Adatok</string>
+    <string name="song_editor_menu_sections">Szakaszok</string>
+    <string name="song_editor_menu_more">Több</string>
     <string name="song_editor_show_shortcuts">Gyorsgombok megjelenítése</string>
     <string name="song_editor_hide_shortcuts">Gyorsgombok elrejtése</string>
     <string name="song_editor_insert_chord">Akkord</string>

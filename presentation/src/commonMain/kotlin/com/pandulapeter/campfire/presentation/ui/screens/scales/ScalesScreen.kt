@@ -18,7 +18,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -49,6 +48,7 @@ import com.pandulapeter.campfire.presentation.resources.Res
 import com.pandulapeter.campfire.presentation.resources.scale_family_common
 import com.pandulapeter.campfire.presentation.resources.scales_instrument_other
 import com.pandulapeter.campfire.presentation.resources.training_open_neck
+import com.pandulapeter.campfire.presentation.resources.scales_family
 import com.pandulapeter.campfire.presentation.resources.scales_search
 import com.pandulapeter.campfire.presentation.resources.scales_search_heading
 import com.pandulapeter.campfire.presentation.resources.scales_search_no_scale
@@ -72,14 +72,13 @@ import com.pandulapeter.campfire.presentation.ui.chords.libraryKeys
 import com.pandulapeter.campfire.presentation.ui.chrome.TOOL_GROUP_GAP
 import com.pandulapeter.campfire.presentation.ui.chrome.TOOL_PAGE_PADDING
 import com.pandulapeter.campfire.presentation.ui.components.ScrollToTopOnRequest
-import com.pandulapeter.campfire.presentation.ui.components.bleedHorizontally
 import com.pandulapeter.campfire.presentation.ui.components.bounceScrollableContent
 import com.pandulapeter.campfire.presentation.ui.components.PracticeButton
 import com.pandulapeter.campfire.presentation.ui.components.fadingTopEdge
 import com.pandulapeter.campfire.presentation.ui.components.list.listItemAnimation
+import com.pandulapeter.campfire.presentation.ui.components.menu.ChoiceMenu
 import com.pandulapeter.campfire.presentation.ui.components.only
 import com.pandulapeter.campfire.presentation.ui.components.rememberRetainedLazyGridState
-import com.pandulapeter.campfire.presentation.ui.components.rememberRetainedScrollState
 import com.pandulapeter.campfire.presentation.ui.dialogs.DialogType
 import com.pandulapeter.campfire.presentation.ui.instrument.instrumentTuning
 import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination
@@ -123,7 +122,6 @@ internal fun ScalesScreen(
     val rootName = results.rootName
     val root = ChordProChords.parse(rootName)?.root ?: 0
     val gridState = rememberRetainedLazyGridState(state.scrollPosition)
-    val familyScrollState = rememberRetainedScrollState(state.familyScrollPosition)
     val familyLabels = listOf(stringResource(Res.string.scale_family_common)) + ScaleFamily.entries.map { stringResource(it.label) }
     ScrollToTopOnRequest(
         requests = viewModel.navigator.scrollToTopRequests,
@@ -200,7 +198,6 @@ internal fun ScalesScreen(
                     notation = notation,
                     familyLabels = familyLabels,
                     selectedFamilyIndex = state.familyIndex,
-                    familyScrollState = familyScrollState,
                     onFamilySelected = state::selectFamily,
                 )
             }
@@ -278,7 +275,7 @@ private fun ScaleLibraryItem(
 }
 
 /**
- * What stands over the scales: the families to pick from, in one line under the search, or while a search is typed, what
+ * What stands over the scales: the family picked from a menu under the search, or while a search is typed, what
  * it found them by, or that it found nothing, since a search looks across every family. The three fade into one another
  * and the item's height follows, so the cells under it move rather than jump; the words of a search change in place as
  * they are typed. The search's padding parts it from the field, and its own from the cells (TOOL_GROUP_GAP).
@@ -291,7 +288,6 @@ private fun ScaleLibraryHeader(
     notation: ChordNotation,
     familyLabels: List<String>,
     selectedFamilyIndex: Int,
-    familyScrollState: ScrollState,
     onFamilySelected: (Int) -> Unit,
 ) = AnimatedContent(
     modifier = modifier.fillMaxWidth(),
@@ -304,13 +300,11 @@ private fun ScaleLibraryHeader(
     label = "scaleLibraryHeader",
 ) { content ->
     when (content) {
-        ScaleLibraryHeaderContent.FAMILIES -> ScaleFamilyRow(
-            modifier = Modifier
-                .bleedHorizontally(TOOL_PAGE_PADDING)
-                .padding(bottom = TOOL_GROUP_GAP - CELL_GAP),
-            labels = familyLabels,
+        ScaleLibraryHeaderContent.FAMILIES -> ChoiceMenu(
+            modifier = Modifier.padding(bottom = TOOL_GROUP_GAP - CELL_GAP),
+            title = stringResource(Res.string.scales_family),
+            options = familyLabels,
             selectedIndex = selectedFamilyIndex,
-            scrollState = familyScrollState,
             onSelected = onFamilySelected,
         )
         ScaleLibraryHeaderContent.FOUND -> Text(

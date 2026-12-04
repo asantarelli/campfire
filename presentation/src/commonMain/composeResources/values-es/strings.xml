@@ -795,6 +795,7 @@
     <!-- Over the scales a search found, e.g. "Scales matching “dorian” in C". -->
     <string name="scales_search_heading">Escalas que coinciden con “%1$s” en %2$s</string>
     <string name="scales_search_no_scale">Ninguna escala coincide con “%1$s”.</string>
+    <string name="scales_family">Familia de escalas</string>
     <string name="scale_family_common">Comunes</string>
     <string name="scale_family_major_modes">Modos mayores</string>
     <string name="scale_family_harmonic_minor_modes">Modos de la menor armónica</string>
@@ -937,6 +938,8 @@
     <string name="score_rhythm">Ritmo</string>
     <string name="score_size">Tamaño</string>
     <!-- The name of a track the file does not name, e.g. "Track 2". -->
+    <string name="score_track">Pista</string>
+    <string name="score_view">Vista</string>
     <string name="score_track_unnamed">Pista %1$d</string>
     <string name="score_error_not_guitar_pro">Este no es un archivo de Guitar Pro.</string>
     <string name="score_error_unsupported">Esta versión de Guitar Pro todavía no se puede leer. Solo se leen los archivos de Guitar Pro 3, 4 y 5.</string>
@@ -963,11 +966,14 @@
     <string name="score_error_corrupt">El archivo está dañado y no se puede leer.</string>
     <!-- Song editor screen -->
     <string name="song_editor_edit">Editar</string>
-    <string name="song_editor_preview">Vista previa</string>
+    <string name="song_editor_preview">Vista</string>
     <string name="song_editor_split">Dividir</string>
     <string name="song_editor_undo">Deshacer</string>
     <string name="song_editor_redo">Rehacer</string>
     <string name="song_editor_shortcuts">Atajos</string>
+    <string name="song_editor_menu_details">Datos</string>
+    <string name="song_editor_menu_sections">Secciones</string>
+    <string name="song_editor_menu_more">Más</string>
     <string name="song_editor_show_shortcuts">Mostrar atajos</string>
     <string name="song_editor_hide_shortcuts">Ocultar atajos</string>
     <string name="song_editor_insert_chord">Acorde</string>
