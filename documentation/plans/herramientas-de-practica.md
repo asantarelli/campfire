@@ -45,7 +45,8 @@ Cada punto se cierra con sus pruebas antes de pasar al siguiente. Los seis punto
 
 ## Paso 4: Guitar Suite
 
-Mismo ciclo, empezando recién cuando el paso 3 esté aprobado:
+Mismo ciclo, empezando recién cuando el paso 3 esté aprobado. El análisis y la propuesta (puntos 1 y 2) están en
+[editor-de-tablatura.md](editor-de-tablatura.md), a la espera de aprobación.
 
 1. Análisis a fondo de la herramienta original (`L:\Downloads\wiki_musical_suite.html`): qué se toma, qué se adapta y
    qué queda afuera. Quedaron anotadas las pistas paralelas y los 12 timbres; el modo ensayo y el chat con IA se

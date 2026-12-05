@@ -9,7 +9,7 @@
 -->
 # :guitarpro
 
-Guitar Pro 3, 4 and 5 files (`.gp3`, `.gp4`, `.gp5`) read into a score and set on a page as marks to paint. **No
+Guitar Pro 3, 4 and 5 files (`.gp3`, `.gp4`, `.gp5`) read into a score, set on a page as marks to paint, edited and written. **No
 dependencies at all**, explicit API mode, stateless `object`s called by `:presentation`. Pure and tested; the Rust twin in
 `rust/guitarpro` is the same code in another language, so a change to one is made in the other.
 
@@ -28,6 +28,16 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
   `GuitarProException` with a `Reason`, never a message: the screen words it.
 - Fixtures are written by PyGuitarPro (`pip install pyguitarpro`, used only to write them and as the oracle the Rust
   tests compare against; no code of it is here). Only the desktop source set reads files.
+
+## `writer/` and `editing/`
+
+- `GuitarProWriter` writes a score as Guitar Pro **5.10 only**, whatever it was read from. What the model holds is read back
+  as it was; everything the reader skips is written as a new file of the editor has it, so **writing over an imported file
+  loses its sound, mixer, page and lyrics**: an edit of one is made on a copy.
+- Text is written in Latin-1, or in UTF-8 where it holds what Latin-1 has not, which other programs show garbled.
+- `ScoreEditing` is the score being written, immutable, with its cursor and its undo history. **Every measure of what it
+  writes stays full** of figures and rests, and a new measure has two voices, as the file will read back.
+- Neither has its Rust twin yet: they are ported once the editor has its tracks (`documentation/plans/editor-de-tablatura.md`).
 
 ## `song/`
 
