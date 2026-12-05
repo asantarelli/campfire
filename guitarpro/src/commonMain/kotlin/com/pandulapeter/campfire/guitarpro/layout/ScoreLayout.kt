@@ -47,6 +47,8 @@ public data class ScoreSystem(
     /** The page height a cursor runs from and to: the staves of the system, without what is written over and under them. */
     val cursorTop: Float = top,
     val cursorBottom: Float = top + height,
+    /** The page height of each string of the tablature, from the first; empty where no tablature is shown. */
+    val stringYs: List<Float> = emptyList(),
 )
 
 /** The stretch of a system that holds the notes of one measure, in staff spaces from the left of the page. */

@@ -86,6 +86,8 @@ data class Song(
      * as a staff and a tablature instead of a page of chords (see `ScoreSongText`).
      */
     val isScore: Boolean = false,
+    /** Whether the tablature editor wrote that score, which is what it opens and writes over: an imported file is never one. */
+    val isEditableScore: Boolean = false,
 ) {
 
     companion object {

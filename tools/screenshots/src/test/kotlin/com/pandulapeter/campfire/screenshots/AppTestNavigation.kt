@@ -33,6 +33,7 @@ import com.pandulapeter.campfire.presentation.resources.songs_actions
 import com.pandulapeter.campfire.presentation.resources.songs_create_song
 import com.pandulapeter.campfire.presentation.resources.songs_edit_song
 import com.pandulapeter.campfire.presentation.resources.songs_new_song
+import com.pandulapeter.campfire.presentation.resources.tab_editor
 import com.pandulapeter.campfire.presentation.resources.tools
 import com.pandulapeter.campfire.presentation.resources.tuner
 
@@ -109,6 +110,12 @@ internal fun AppTestScope.openAcademy() {
 internal fun AppTestScope.openProgression() {
     tap(hasText(string(Res.string.tools)) and hasClickAction())
     tap(toolButton(string(Res.string.progression)))
+}
+
+/** Opens the tablature editor of a phone, behind the Tools item of its navigation bar. */
+internal fun AppTestScope.openTabEditor() {
+    tap(hasText(string(Res.string.tools)) and hasClickAction())
+    tap(toolButton(string(Res.string.tab_editor)))
 }
 
 /** Opens the Tuner tab of a phone, behind the Tools item of its navigation bar. */

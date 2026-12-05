@@ -36,14 +36,14 @@ sealed interface CampfireDestination : NavKey {
     sealed interface TopLevel : CampfireDestination {
 
         companion object {
-            val entries: List<TopLevel> get() = listOf(Songs, Setlists, Metronome, Tuner, Chords, Scales, Academy, Progression, Settings)
+            val entries: List<TopLevel> get() = listOf(Songs, Setlists, Metronome, Tuner, Chords, Scales, Academy, Progression, TabEditor, Settings)
 
             /**
              * The top level screens that are tools to reach for while playing rather than places the library is read in,
              * in the order the chrome lists them: where a navigation bar has no room for every top level screen, these are
              * the ones it offers behind one Tools item (see `navigationBarItems`).
              */
-            val tools: List<TopLevel> get() = listOf(Metronome, Tuner, Chords, Scales, Academy, Progression)
+            val tools: List<TopLevel> get() = listOf(Metronome, Tuner, Chords, Scales, Academy, Progression, TabEditor)
 
             /** The top level screens the navigation chrome offers, which leaves out those of the features switched off. */
             internal fun entries(features: FeatureSwitches) = entries.filter { CampfireDestination.isEnabled(it, features) }
@@ -69,7 +69,8 @@ sealed interface CampfireDestination : NavKey {
          * Whether [destination] belongs to a feature that is switched on: the songs screen, a song, and its editor to the
          * songs, the setlists screen and a song read from a setlist to the setlists too, the metronome screen to the
          * metronome, the tuner screen to the tuner, the chords screen to the chord diagrams, the scales screen to the
-         * scales, the academy and the progression tree each to a switch of its own. Everything else is always there.
+         * scales, the academy, the progression tree and the tablature editor
+         * each to a switch of its own. Everything else is always there.
          */
         internal fun isEnabled(destination: CampfireDestination, features: FeatureSwitches) = when (destination) {
             Songs, is SongEditor -> features.areSongsEnabled
@@ -80,6 +81,7 @@ sealed interface CampfireDestination : NavKey {
             Scales -> features.areScalesEnabled
             Academy -> features.isAcademyEnabled
             Progression -> features.isProgressionTreeEnabled
+            TabEditor -> features.isTabEditorEnabled
             is SongDetails -> if (destination.setlistFileName == null) features.areSongsEnabled else features.areSetlistsEnabled
             else -> true
         }
@@ -127,6 +129,12 @@ sealed interface CampfireDestination : NavKey {
     @Serializable
     data object Progression : TopLevel {
         override val contentKey = "progression"
+    }
+
+    /** A tablature written note by note on the neck and saved as a song, see `TabEditorScreen`. */
+    @Serializable
+    data object TabEditor : TopLevel {
+        override val contentKey = "tablature"
     }
 
     @Serializable

@@ -170,6 +170,7 @@ on the right make room for it. It reaches them through `ChordDiagramStyle.scale`
   - **Scale suggestions** (`areScaleSuggestionsEnabled`): disabled while scales or chords are off, as Chord diagrams is
     with chords, since a suggestion is read off the chords; takes the song's Scales section and the chord sheets' scales.
   - **Practice academy** and **Progression tree**: each takes its tab and nothing else.
+  - **Tablature editor**: takes its tab and the edit button of a score's sheet.
   - **Metronome**: takes its tab, the click button and panel, the M key, and tempo and time wherever a song is read.
   - **Tuner**: takes its tab and the sheet's entry, and with them every way to ask for the microphone, the academy's
     listening included.

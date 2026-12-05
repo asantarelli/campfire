@@ -286,6 +286,7 @@ class BrowserRoutesTest {
         areScalesEnabled = areToolsEnabled,
         areScaleSuggestionsEnabled = areToolsEnabled,
         isAcademyEnabled = areToolsEnabled,
+        isTabEditorEnabled = areToolsEnabled,
         isProgressionTreeEnabled = areToolsEnabled,
     )
 

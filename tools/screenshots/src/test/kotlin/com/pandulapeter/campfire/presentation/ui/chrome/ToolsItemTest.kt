@@ -22,6 +22,7 @@ import com.pandulapeter.campfire.presentation.resources.chords
 import com.pandulapeter.campfire.presentation.resources.metronome
 import com.pandulapeter.campfire.presentation.resources.scales
 import com.pandulapeter.campfire.presentation.resources.settings
+import com.pandulapeter.campfire.presentation.resources.tab_editor
 import com.pandulapeter.campfire.presentation.resources.tools
 import com.pandulapeter.campfire.presentation.resources.tuner
 import com.pandulapeter.campfire.screenshots.AppTestScope
@@ -66,14 +67,15 @@ internal class ToolsItemTest {
         string(Res.string.scales),
         string(Res.string.academy),
         string(Res.string.progression),
+        string(Res.string.tab_editor),
     )
 }
 
 /** Tall enough for every item at the usual text size, and too short for them at twice it. */
 private val LARGE_TEXT_RAIL_HEIGHT = 620.dp
 
-/** Tall enough for all nine items at the usual text size. */
-private val TALL_RAIL_HEIGHT = 600.dp
+/** Tall enough for all ten items at the usual text size. */
+private val TALL_RAIL_HEIGHT = 680.dp
 
 /** Wide enough for a rail rather than a navigation bar, which groups the tools at any height. */
 private val RAIL_WIDTH = 800.dp

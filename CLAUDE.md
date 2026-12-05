@@ -28,7 +28,7 @@ Only these, all in `:data:source:remote:implementation`, the only module that ma
   for them; the "Cover art" and "Online song details" switches in Settings → Features remove them.
 - Not Campfire's requests: the web build asks its own deployment which build is current; Android asks Play for updates
   over IPC (Play Store app); Android/iOS system backup copies `library/` and `preferences.json` — never the sync
-  credentials, the sync index, the editor draft, the iOS share inbox, or `covers/` (`app/android/src/main/res/xml`; on
+  credentials, the sync index, the editor drafts, the iOS share inbox, or `covers/` (`app/android/src/main/res/xml`; on
   iOS a device-bound Keychain item, `FileStorage.keepOutOfDeviceBackup`, and the share inbox's own exclusion). A launch
   with no preferences document forgets any credentials it finds, since the iOS Keychain outlives an uninstall.
 
@@ -73,6 +73,7 @@ preferences/sync-credentials.json      desktop and web; Keystore (sync-credentia
 preferences/sync-index.json            what sync last saw of both sides, file by file
 preferences/sync-credentials-forget-pending
 preferences/editor-draft.json          the editor's unsaved text, survives process death
+preferences/tab-draft.json             the tablature editor's unsaved score, likewise
 covers/<sha256 of the address>         cover copies; never exported or synced, deleted once unreferenced
 instance.lock / instance.endpoint      desktop only: single-instance guard
 campfire.log / campfire.log.1          desktop only: bounded process log
@@ -154,7 +155,7 @@ One line each; the detail is in the file named (`ui/` = `presentation/src/common
 - Haptics only where the eye cannot follow (the fast scroller), through the platform's feedback: `ui`.
 - Tabs are moved to the player's instrument and tuning; the player sees only tabs for their instrument: `ui/tabs`,
   `chordpro`.
-- With six screens on, the tools (Metronome, Tuner, Chords, Scales, Academy, Progression) go behind one Tools item on a
+- With six screens on, the tools (Metronome, Tuner, Chords, Scales, Academy, Progression, Tab) go behind one Tools item on a
   navigation bar or a rail too short for every item; a new tool is a screen of its own, over the whole window: `ui/chrome`.
 - One instrument preference, picked with its tuning from song details, Tuner, Chords, Scales, and onboarding:
   `ui/instrument`.
@@ -172,6 +173,8 @@ One line each; the detail is in the file named (`ui/` = `presentation/src/common
   player by microphone: `ui/screens/academy`.
 - The progression tree (a tool of its own) builds a song branch by branch or at random, each chord drawn; it never shows
   the default progression of the file it comes from: `ui/screens/progression`, `chordpro/progression`.
+- The tablature editor (a tool of its own) writes a one-track score on a neck, plays it, and saves it as a score song;
+  it opens only scores it wrote, never an imported one: `ui/screens/tabEditor`, `guitarpro`.
 - The tuner asks for the microphone only on a tap, listens only while on screen, keeps nothing: `ui/tuner`.
 - The demo library (two songs, one setlist) is planted once on a fresh install through the import: `ui/firstRun`.
 - Under three songs, the songs list ends in a hint on pasting from a website and importing another app's songs:

@@ -65,6 +65,7 @@ import com.pandulapeter.campfire.data.model.preferences.UserPreferences
 import com.pandulapeter.campfire.presentation.ui.messages.Messages
 import com.pandulapeter.campfire.presentation.ui.metronome.MetronomeIconBeat
 import com.pandulapeter.campfire.presentation.ui.screens.metronome.MetronomeScreen
+import com.pandulapeter.campfire.presentation.ui.screens.tabEditor.TabEditorScreen
 import com.pandulapeter.campfire.presentation.ui.screens.tuner.TunerScreen
 import com.pandulapeter.campfire.presentation.ui.screens.academy.AcademyScreen
 import com.pandulapeter.campfire.presentation.ui.screens.chords.ChordsScreen
@@ -366,6 +367,16 @@ internal fun CampfireScreens(
                     topLevelScreen(destination) {
                         toolScreen(destination) {
                             ProgressionScreen(
+                                viewModel = viewModel,
+                                contentPadding = shellContentPadding,
+                            )
+                        }
+                    }
+                }
+                entry<CampfireDestination.TabEditor>(metadata = navigationMetadata, clazzContentKey = { it.contentKey }) { destination ->
+                    topLevelScreen(destination) {
+                        toolScreen(destination) {
+                            TabEditorScreen(
                                 viewModel = viewModel,
                                 contentPadding = shellContentPadding,
                             )

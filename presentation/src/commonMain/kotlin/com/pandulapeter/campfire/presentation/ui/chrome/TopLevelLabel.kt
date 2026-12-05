@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui.chrome
 
+import com.pandulapeter.campfire.presentation.resources.tab_editor
 import com.pandulapeter.campfire.presentation.resources.Res
 import com.pandulapeter.campfire.presentation.resources.academy
 import com.pandulapeter.campfire.presentation.resources.chords
@@ -32,6 +33,7 @@ internal val CampfireDestination.TopLevel.label: StringResource
         CampfireDestination.Chords -> Res.string.chords
         CampfireDestination.Scales -> Res.string.scales
         CampfireDestination.Academy -> Res.string.academy
+        CampfireDestination.TabEditor -> Res.string.tab_editor
         CampfireDestination.Progression -> Res.string.progression
         CampfireDestination.Settings -> Res.string.settings
     }

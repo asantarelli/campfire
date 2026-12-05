@@ -9,7 +9,13 @@
  */
 package com.pandulapeter.campfire.presentation.ui.dialogs
 
+import com.pandulapeter.campfire.presentation.resources.tab_editor_discard
+import com.pandulapeter.campfire.presentation.resources.tab_editor_discard_text
+import com.pandulapeter.campfire.presentation.resources.tab_editor_discard_title
 import com.pandulapeter.campfire.presentation.ui.dialogs.progression.RandomSongSheet
+import com.pandulapeter.campfire.presentation.ui.dialogs.tabEditor.TabChordSheet
+import com.pandulapeter.campfire.presentation.ui.dialogs.tabEditor.TabDetailsSheet
+import com.pandulapeter.campfire.presentation.ui.dialogs.tabEditor.TabTrackSheet
 import com.pandulapeter.campfire.presentation.ui.songInfo.SongInfoSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.about.OpenSourceLicensesSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.about.WhatsNewDialog
@@ -235,6 +241,19 @@ private fun CampfireDialog(
         DialogType.FretboardTrainer -> FretboardTrainerSheet(viewModel = viewModel, dialog = DialogType.FretboardTrainer)
         DialogType.ChordStudy -> ChordStudySheet(viewModel = viewModel, dialog = DialogType.ChordStudy)
         DialogType.RandomSong -> RandomSongSheet(viewModel = viewModel, dialog = DialogType.RandomSong)
+        is DialogType.TabDetails -> TabDetailsSheet(viewModel = viewModel, dialog = dialog)
+        DialogType.TabChord -> TabChordSheet(viewModel = viewModel)
+        DialogType.TabTrack -> TabTrackSheet(viewModel = viewModel)
+        is DialogType.TabDiscard -> ConfirmationDialog(
+            title = stringResource(Res.string.tab_editor_discard_title),
+            text = stringResource(Res.string.tab_editor_discard_text),
+            confirmLabel = stringResource(Res.string.tab_editor_discard),
+            onDismiss = viewModel.dialogHost::dismissDialog,
+            onConfirm = {
+                viewModel.dialogHost.dismissDialog()
+                viewModel.tabEditor.replace(dialog.fileName)
+            },
+        )
         DialogType.Instrument -> InstrumentSheet(viewModel = viewModel, dialog = DialogType.Instrument)
         DialogType.Tuning -> TuningSheet(viewModel = viewModel, dialog = DialogType.Tuning)
         DialogType.Notation -> NotationSheet(viewModel = viewModel)

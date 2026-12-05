@@ -25,7 +25,7 @@ platform types. One multiplatform implementation, with platform differences in `
   defaults) and throws for an unreadable document, since defaults would be saved over it; a document that does not
   decode loses only its bad fields. Credentials that can never be read again count as none; ones refused for a moment
   (a Keystore or Keychain that refuses, a file somebody else holds) throw `LibraryStorageException`, so nothing saves
-  over them. An unreadable editor draft counts as none.
+  over them. An unreadable editor or tablature draft counts as none.
 
 ## Sources
 
@@ -50,4 +50,5 @@ platform types. One multiplatform implementation, with platform differences in `
   Never throws.
 - `SyncCredentialsLocalSource` / `SyncIndexLocalSource`: opaque strings, outside `library/`; the index source also holds
   the forget-credentials-owed note.
-- `EditorDraftLocalSource`: `preferences/editor-draft.json`, never exported, synced, or backed up.
+- `EditorDraftLocalSource` and `TabDraftLocalSource`: `preferences/editor-draft.json` and `tab-draft.json`, never
+  exported, synced, or backed up.

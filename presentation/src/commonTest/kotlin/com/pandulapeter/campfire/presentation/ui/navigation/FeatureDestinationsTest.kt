@@ -26,6 +26,7 @@ internal class FeatureDestinationsTest {
         isChordLibraryEnabled: Boolean = true,
         areScalesEnabled: Boolean = true,
         isAcademyEnabled: Boolean = true,
+        isTabEditorEnabled: Boolean = true,
         isProgressionTreeEnabled: Boolean = true,
     ) = FeatureSwitches(
         areSongsEnabled = areSongsEnabled,
@@ -36,6 +37,7 @@ internal class FeatureDestinationsTest {
         areScalesEnabled = areScalesEnabled,
         areScaleSuggestionsEnabled = areScalesEnabled,
         isAcademyEnabled = isAcademyEnabled,
+        isTabEditorEnabled = isTabEditorEnabled,
         isProgressionTreeEnabled = isProgressionTreeEnabled,
     )
 
@@ -53,6 +55,7 @@ internal class FeatureDestinationsTest {
                     areScalesEnabled = false,
                     isAcademyEnabled = false,
                     isProgressionTreeEnabled = false,
+                    isTabEditorEnabled = false,
                 ),
             ),
         )
@@ -64,6 +67,7 @@ internal class FeatureDestinationsTest {
                 CampfireDestination.Chords,
                 CampfireDestination.Academy,
                 CampfireDestination.Progression,
+                CampfireDestination.TabEditor,
                 CampfireDestination.Settings,
             ),
             CampfireDestination.TopLevel.entries(features(isTunerEnabled = false, areScalesEnabled = false)),
@@ -168,6 +172,7 @@ internal class FeatureDestinationsTest {
                     areScalesEnabled = false,
                     isAcademyEnabled = false,
                     isProgressionTreeEnabled = false,
+                    isTabEditorEnabled = false,
                 ),
             ),
         )
@@ -222,6 +227,7 @@ internal class FeatureDestinationsTest {
             areScalesEnabled = false,
             isAcademyEnabled = false,
             isProgressionTreeEnabled = false,
+            isTabEditorEnabled = false,
         )
         val song = CampfireDestination.SongDetails(songFileNames = listOf("a.cho"), setlistFileName = null, initialIndex = 0)
         listOf(
@@ -233,6 +239,7 @@ internal class FeatureDestinationsTest {
             listOf(CampfireDestination.Songs, CampfireDestination.Scales),
             listOf(CampfireDestination.Songs, CampfireDestination.Academy),
             listOf(CampfireDestination.Songs, CampfireDestination.Progression),
+            listOf(CampfireDestination.Songs, CampfireDestination.TabEditor),
             listOf(CampfireDestination.Songs, song),
             listOf(CampfireDestination.Songs, song, CampfireDestination.SongEditor(fileName = "a.cho")),
         ).forEach { backStack ->

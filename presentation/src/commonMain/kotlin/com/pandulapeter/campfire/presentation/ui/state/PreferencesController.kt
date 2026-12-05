@@ -154,6 +154,8 @@ internal class PreferencesController(
 
     fun setPracticeAcademyEnabled(value: Boolean) = changeUserPreferences { copy(isPracticeAcademyEnabled = value) }
 
+    fun setTabEditorEnabled(value: Boolean) = changeUserPreferences { copy(isTabEditorEnabled = value) }
+
     fun setProgressionTreeEnabled(value: Boolean) = changeUserPreferences { copy(isProgressionTreeEnabled = value) }
 
     fun setScaleSuggestionsEnabled(value: Boolean) = changeUserPreferences { copy(areScaleSuggestionsEnabled = value) }

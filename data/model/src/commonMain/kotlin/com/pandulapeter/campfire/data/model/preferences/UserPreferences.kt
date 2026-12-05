@@ -115,6 +115,7 @@ data class UserPreferences(
     val areScaleSuggestionsEnabled: Boolean = true,
     /** Whether the app has the practice academy tab: finger exercises, scales and arpeggios walked on the neck. */
     val isPracticeAcademyEnabled: Boolean = true,
+    val isTabEditorEnabled: Boolean = true,
     /** Whether the app has the progression tree tab, where a song's chords are built branch by branch. */
     val isProgressionTreeEnabled: Boolean = true,
     /**

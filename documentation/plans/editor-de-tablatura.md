@@ -153,8 +153,7 @@ Tomadas el 5 de diciembre de 2026:
 ## Avance de la etapa 1
 
 - **Hecho (5 de diciembre):** escritor de `.gp5` (`guitarpro/writer`), contrastado con PyGuitarPro, y lógica de edición
-  con deshacer (`guitarpro/editing`), con sus pruebas. Todavía no cambia nada en la app.
-- **Falta:** el destino «Editor de tablatura», la pantalla (hoja, mástil, controles y teclado), guardar en la
-  biblioteca, el borrador que sobrevive al cierre, los textos en los tres idiomas, las pruebas de interfaz, subir la
-  versión a 5.7.0 y los instaladores.
-
+  con deshacer (`guitarpro/editing`), con sus pruebas.
+- **Hecho (versión 5.7.0):** la herramienta «Tablatura»: pantalla (hoja, mástil, controles y teclado), guardar en la
+  biblioteca, el borrador que sobrevive al cierre, los textos en los tres idiomas y las pruebas de interfaz.
+- **Probada y aprobada** la 5.7.0. Sigue la etapa 2.

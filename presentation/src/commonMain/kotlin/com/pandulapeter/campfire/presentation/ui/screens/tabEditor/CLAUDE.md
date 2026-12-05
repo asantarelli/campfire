@@ -1,0 +1,42 @@
+<!--
+ * This file is part of Campfire.
+ * Copyright (c) Pandula Péter 2017-2026.
+ * https://github.com/pandulapeter/campfire
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# :presentation — ui/screens/tabEditor
+
+The tablature editor, a tool screen of its own with a switch in Settings → Features: one track, written on a neck, heard,
+and saved as a song. The editing itself is `:guitarpro`'s `editing` package; its plan and later stages are in
+`documentation/plans/editor-de-tablatura.md`.
+
+## What it opens and writes
+
+- **Only scores it wrote** (`tabDocumentOf`, `Song.isEditableScore`): the writer keeps less than an imported file holds, so
+  writing over one would lose its sound, mixer, page and lyrics.
+- Save needs a title and asks for it first. The first save creates a song; later ones rewrite its title, artist and
+  score lines and keep the rest (tags, links, cover).
+- What is not saved is kept as a draft (`preferences/tab-draft.json`) a moment after each change and as the app stops,
+  and put back on the next start. A draft never writes a song.
+- New and Open ask before dropping unsaved changes; a score nobody touched is replaced without asking, which is also how a
+  new score follows the instrument and tuning picked.
+
+## The screen
+
+- `TabEditorController` holds the document and lives in the view model, so leaving the tool loses nothing.
+- A new score is written in quarters. A press on the neck writes the note on that string and fret, or takes away the one
+  already there; a press on the tablature moves the cursor.
+- A page without the height to leave the tablature a line between the header, tools, neck and play bar scrolls whole
+  (the smallest phone, a phone on its side). A narrow one keeps two rows of tools and one of playing, the rest in menus.
+  A wide window keeps the track's settings beside the page; otherwise they are a sheet.
+- The keyboard writes while no sheet is up (`TabEditorKeys`): arrows, digits (two quick ones make one fret), `+`/`-` for
+  the figure, `.` dot, `R` rest, Delete, Space, Ctrl+Z/Y, and the save shortcut.
+- Playing is `ui/score`'s player; a bar practiced over and over is `measureLoop`.
+
+## Not to be copied
+
+Nothing of the file the idea comes from is taken: no demo tab, no preset chord list, no name (see
+`ui/screens/progression` for the same condition).

@@ -120,6 +120,7 @@ internal class SystemPainter(private val context: LayoutContext) {
             spans = spans,
             cursorTop = staves.firstStaff(options) - 0.5f,
             cursorBottom = joinBottom + 0.5f,
+            stringYs = if (options.showTab) (1..strings).map(staves::stringY) else emptyList(),
         )
     }
 

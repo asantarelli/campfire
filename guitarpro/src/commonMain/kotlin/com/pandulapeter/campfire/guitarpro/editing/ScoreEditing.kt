@@ -17,6 +17,7 @@ import com.pandulapeter.campfire.guitarpro.model.Note
 import com.pandulapeter.campfire.guitarpro.model.NoteEffects
 import com.pandulapeter.campfire.guitarpro.model.NoteKind
 import com.pandulapeter.campfire.guitarpro.model.Score
+import com.pandulapeter.campfire.guitarpro.model.Track
 
 /**
  * A score being written in its first track: the score as it stands, where the next change goes, and what it was before each one.
@@ -58,8 +59,20 @@ public data class ScoreEditing(
         else -> this
     }
 
-    /** The next beat; past the last of the score, a new measure is added, unless the last one is still silent. */
-    public fun right(): ScoreEditing = when {
+    /**
+     * The next beat; past the last of the score, a new measure is added, unless the last one is still silent. A longer silence
+     * with nothing written after it in its measure takes the figure of the written beat left behind, so that a run of notes of one
+     * figure is written without picking it again.
+     */
+    public fun right(): ScoreEditing {
+        val moved = stepRight()
+        if (moved.cursor == cursor || beat.status != BeatStatus.NORMAL) return moved
+        val silence = moved.beatsOf(moved.cursor.measure).drop(moved.cursor.beat)
+        val isOpen = silence.all { it.status == BeatStatus.REST && it.chord == null }
+        return if (isOpen && moved.beat.duration.ticks > beat.duration.ticks) moved.lasting(beat.duration) else moved
+    }
+
+    private fun stepRight(): ScoreEditing = when {
         cursor.beat < beatsOf(cursor.measure).lastIndex -> at(cursor.copy(beat = cursor.beat + 1))
         cursor.measure < score.headers.lastIndex -> at(cursor.copy(measure = cursor.measure + 1, beat = 0))
         beatsOf(cursor.measure).any { it.status == BeatStatus.NORMAL } -> addMeasure()
@@ -137,6 +150,37 @@ public data class ScoreEditing(
 
     public fun tempo(beatsPerMinute: Int): ScoreEditing = changeTo(score.copy(tempo = beatsPerMinute.coerceIn(TEMPOS)))
 
+    /** The fret the track's capo is on, 0 for none. */
+    public fun capo(fret: Int): ScoreEditing = changeTo(score.withTrack { it.copy(capo = fret.coerceIn(CAPOS)) })
+
+    /**
+     * The track strung as [strings] (MIDI notes from the first string): every note stays on its string at its fret, and those of a
+     * string the new tuning has not are lost.
+     */
+    public fun retune(strings: List<Int>): ScoreEditing {
+        if (strings.size !in STRING_COUNTS) return this
+        val changed = score.withTrack { track ->
+            track.copy(
+                strings = strings,
+                measures = track.measures.map { measure ->
+                    Measure(
+                        measure.voices.map { voice ->
+                            voice.map { beat ->
+                                val notes = beat.notes.filter { it.string <= strings.size }
+                                if (notes.size == beat.notes.size) {
+                                    beat
+                                } else {
+                                    beat.copy(status = if (notes.isEmpty()) BeatStatus.REST else beat.status, notes = notes)
+                                }
+                            }
+                        },
+                    )
+                },
+            )
+        }
+        return changeTo(changed)
+    }
+
     public fun undo(): ScoreEditing {
         val step = past.lastOrNull() ?: return this
         return copy(score = step.score, cursor = step.cursor, past = past.dropLast(1), future = future + Step(score, cursor))
@@ -173,28 +217,25 @@ public data class ScoreEditing(
     private fun within(score: Score, target: EditCursor): EditCursor {
         val measure = target.measure.coerceIn(0, score.headers.lastIndex)
         val beats = score.tracks.first().measures[measure].voices.first()
-        return EditCursor(measure, target.beat.coerceIn(0, beats.lastIndex), target.string.coerceIn(1, stringCount))
+        return EditCursor(measure, target.beat.coerceIn(0, beats.lastIndex), target.string.coerceIn(1, score.tracks.first().strings.size))
     }
 
-    private fun Score.withBeats(measure: Int, beats: List<Beat>) = copy(
-        tracks = tracks.mapIndexed { trackIndex, track ->
-            if (trackIndex > 0) {
-                track
-            } else {
-                track.copy(
-                    measures = track.measures.mapIndexed { index, held ->
-                        if (index == measure) Measure(listOf(beats) + held.voices.drop(1)) else held
-                    },
-                )
-            }
-        },
-    )
+    private fun Score.withBeats(measure: Int, beats: List<Beat>) = withTrack { track ->
+        track.copy(
+            measures = track.measures.mapIndexed { index, held -> if (index == measure) Measure(listOf(beats) + held.voices.drop(1)) else held },
+        )
+    }
+
+    /** The score with the track being written, the first, changed. */
+    private fun Score.withTrack(change: (Track) -> Track) = copy(tracks = tracks.mapIndexed { index, track -> if (index == 0) change(track) else track })
 
     public companion object {
         public const val MAX_FRET: Int = 24
         public const val MAX_NUMERATOR: Int = 16
         public val DENOMINATORS: List<Int> = listOf(2, 4, 8, 16)
         public val TEMPOS: IntRange = 30..300
+        public val CAPOS: IntRange = 0..12
+        public val STRING_COUNTS: IntRange = 1..7
         private const val HISTORY_SIZE = 100
     }
 }

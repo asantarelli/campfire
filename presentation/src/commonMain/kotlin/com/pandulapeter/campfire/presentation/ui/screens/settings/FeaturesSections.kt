@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.campfire.presentation.resources.settings_tab_editor_description
+import com.pandulapeter.campfire.presentation.resources.tab_editor_title
 import com.pandulapeter.campfire.data.model.preferences.UserPreferences
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.resources.Res
@@ -145,6 +147,12 @@ private fun PlayingSection(
         description = stringResource(Res.string.settings_academy_description),
         isChecked = userPreferences?.isPracticeAcademyEnabled != false,
         onCheckedChange = viewModel.preferencesController::setPracticeAcademyEnabled,
+    )
+    SwitchListItem(
+        title = stringResource(Res.string.tab_editor_title),
+        description = stringResource(Res.string.settings_tab_editor_description),
+        isChecked = userPreferences?.isTabEditorEnabled != false,
+        onCheckedChange = viewModel.preferencesController::setTabEditorEnabled,
     )
     SwitchListItem(
         title = stringResource(Res.string.progression_title),

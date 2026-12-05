@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.campfire.presentation.ui
 
+import com.pandulapeter.campfire.domain.api.songs.GetTabDraftUseCase
+import com.pandulapeter.campfire.domain.api.songs.SaveTabDraftUseCase
 import com.pandulapeter.campfire.presentation.ui.chrome.toolsItemDestination
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,6 +69,7 @@ import com.pandulapeter.campfire.domain.api.songs.GetEditorDraftUseCase
 import com.pandulapeter.campfire.domain.api.library.GetScreenDataUseCase
 import com.pandulapeter.campfire.domain.api.songs.GetSongContentInvalidationsUseCase
 import com.pandulapeter.campfire.domain.api.songs.GetSongContentUseCase
+import com.pandulapeter.campfire.presentation.ui.screens.tabEditor.TabEditorController
 import com.pandulapeter.campfire.presentation.ui.state.songs.ScoreOpener
 import com.pandulapeter.campfire.domain.api.sync.GetSyncProvidersUseCase
 import com.pandulapeter.campfire.domain.api.sync.GetSyncStateUseCase
@@ -174,6 +177,8 @@ class CampfireViewModel(
     private val getSongContent: GetSongContentUseCase,
     private val getEditorDraft: GetEditorDraftUseCase,
     private val saveEditorDraft: SaveEditorDraftUseCase,
+    getTabDraft: GetTabDraftUseCase,
+    saveTabDraft: SaveTabDraftUseCase,
     getSongContentInvalidations: GetSongContentInvalidationsUseCase,
     createSong: CreateSongUseCase,
     draftSongFromText: DraftSongFromTextUseCase,
@@ -482,6 +487,24 @@ class CampfireViewModel(
     internal val academy = AcademyState()
 
     internal val progression = ProgressionState()
+
+    internal val tabEditor = TabEditorController(
+        scope = viewModelScope,
+        getSongContent = getSongContent,
+        createSongFromText = createSongFromText,
+        saveSongContent = saveSongContent,
+        getTabDraft = getTabDraft,
+        saveTabDraft = saveTabDraft,
+        messageSink = messageSink,
+        showDialog = dialogHost::showDialog,
+        draftDelayMillis = PREFERENCE_WRITE_DEBOUNCE_MILLIS,
+    )
+
+    /** The tablature editor over the song [fileName], whose score it wrote. */
+    internal fun openInTabEditor(fileName: String) {
+        selectTopLevelDestination(CampfireDestination.TabEditor)
+        tabEditor.request(fileName)
+    }
 
     internal val songPickerState: SongPickerState = SongPickerState(
         scope = viewModelScope,

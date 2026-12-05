@@ -79,6 +79,14 @@ internal class ScorePlayer(
         isPlaying = false
     }
 
+    /** Moves to [ms] of the score's own time, going on playing from there where it was playing. */
+    fun seek(ms: Double) {
+        val wasPlaying = isPlaying
+        pause()
+        positionMs = ms.coerceIn(0.0, playback.durationMs)
+        if (wasPlaying) play()
+    }
+
     fun toggleClick() {
         isClickEnabled = !isClickEnabled
         synth?.isClickEnabled = isClickEnabled

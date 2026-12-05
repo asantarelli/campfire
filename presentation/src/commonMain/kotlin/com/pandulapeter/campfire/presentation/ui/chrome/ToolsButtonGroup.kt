@@ -88,6 +88,7 @@ internal fun ToolsButtonGroup(
         val weight by animateFloatAsState(
             targetValue = when {
                 !isSelected -> 1f
+                tools.size > CROWDED_TOOLS -> PACKED_SELECTED_BUTTON_WEIGHT
                 tools.size > ROOMY_TOOLS -> CROWDED_SELECTED_BUTTON_WEIGHT
                 else -> SELECTED_BUTTON_WEIGHT
             },
@@ -109,7 +110,11 @@ internal fun ToolsButtonGroup(
                 tools.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
             },
-            contentPadding = if (tools.size > ROOMY_TOOLS) CROWDED_BUTTON_CONTENT_PADDING else BUTTON_CONTENT_PADDING,
+            contentPadding = when {
+                tools.size > CROWDED_TOOLS -> PACKED_BUTTON_CONTENT_PADDING
+                tools.size > ROOMY_TOOLS -> CROWDED_BUTTON_CONTENT_PADDING
+                else -> BUTTON_CONTENT_PADDING
+            },
         ) {
             DestinationIcon(destination = tool, metronomeBeat = metronomeBeat, isKeyboard = isKeyboard)
             AnimatedVisibility(
@@ -146,9 +151,14 @@ private const val SELECTED_BUTTON_WEIGHT = 2.5f
 private const val ROOMY_TOOLS = 4
 private const val CROWDED_SELECTED_BUTTON_WEIGHT = 3.5f
 
+/** Past these the others are left little more than their icon, and the selected one a larger share still. */
+private const val CROWDED_TOOLS = 6
+private const val PACKED_SELECTED_BUTTON_WEIGHT = 4.5f
+
 /**
  * Material's 16dp at each side of a small button's content, with four buttons in 328dp, left the selected one's name
  * too little room. The vertical padding is dropped as the button's height is fixed.
  */
 private val BUTTON_CONTENT_PADDING = PaddingValues(horizontal = 12.dp)
 private val CROWDED_BUTTON_CONTENT_PADDING = PaddingValues(horizontal = 4.dp)
+private val PACKED_BUTTON_CONTENT_PADDING = PaddingValues(horizontal = 2.dp)

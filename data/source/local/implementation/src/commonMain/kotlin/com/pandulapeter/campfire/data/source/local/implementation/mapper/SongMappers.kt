@@ -53,5 +53,6 @@ internal fun StoredFileInfo.toSong(summary: ChordProSummary): Song {
         time = summary.metadata.time?.takeIf { it.isNotBlank() },
         capo = summary.metadata.capo,
         isScore = ScoreSongText.isScore(summary.metadata.custom),
+        isEditableScore = ScoreSongText.isEditorMade(summary.metadata.custom),
     )
 }

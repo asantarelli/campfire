@@ -42,8 +42,20 @@ sealed interface DialogType {
     /** The options of a song the progression tree draws up on its own. */
     data object RandomSong : DialogType
 
-    /** The staff and the tablature of the Guitar Pro score a [song] holds, whose file is [bytes]: read, never written back. */
+    /** The staff and the tablature of the Guitar Pro score a [song] holds, whose file is [bytes]: shown, never changed here. */
     data class GuitarProScore(val song: Song, val bytes: ByteArray) : DialogType
+    /** The title and the artist of the score in the tablature editor, which [isSaving] saves once confirmed. */
+    data class TabDetails(val isSaving: Boolean) : DialogType
+
+    /** The chord written over the beat of the tablature editor's cursor. */
+    data object TabChord : DialogType
+
+    /** The settings of the tablature editor's track, for a window with no room for them beside the score. */
+    data object TabTrack : DialogType
+
+    /** Whether to leave a score with changes that are not saved for the song [fileName], or for a new one where it is null. */
+    data class TabDiscard(val fileName: String?) : DialogType
+
     data object NewSetlist : DialogType
     data object NewSong : DialogType
 

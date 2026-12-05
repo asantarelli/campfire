@@ -67,6 +67,13 @@ public class ScorePlayback(
         return PlaybackCursor(measure.index, fractionAt(ms), tickAt(position, measure, ms))
     }
 
+    /** When the beat [tick] ticks into the measure [index] of the score is first heard; the start of the score where it never is. */
+    public fun millisOf(index: Int, tick: Int): Double {
+        val position = measures.indexOfFirst { it.index == index }
+        if (position < 0) return 0.0
+        return beatsOfPass[position].orEmpty().firstOrNull { it.tick == tick }?.startMs ?: measures[position].startMs
+    }
+
     /** The ticks into a pass over a measure that [ms] is, between the beats it is between. */
     private fun tickAt(position: Int, measure: PlayedMeasure, ms: Double): Double {
         val length = measure.numerator * (QUARTER_TICKS * 4 / measure.denominator.coerceAtLeast(1))

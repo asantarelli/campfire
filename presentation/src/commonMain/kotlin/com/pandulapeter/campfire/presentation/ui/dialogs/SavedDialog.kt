@@ -37,6 +37,12 @@ internal sealed interface SavedDialog {
     data object NewSetlist : SavedDialog
 
     @Serializable
+    data class TabDetails(val isSaving: Boolean) : SavedDialog
+
+    @Serializable
+    data object TabChord : SavedDialog
+
+    @Serializable
     data class EditSetlist(val setlistFileName: String) : SavedDialog
 
     @Serializable
@@ -80,6 +86,8 @@ internal fun DialogType.toSavedDialog(): SavedDialog? = when (this) {
     DialogType.NewSong -> SavedDialog.NewSong
     is DialogType.DuplicateSong -> SavedDialog.DuplicateSong(song.fileName)
     DialogType.NewSetlist -> SavedDialog.NewSetlist
+    is DialogType.TabDetails -> SavedDialog.TabDetails(isSaving)
+    DialogType.TabChord -> SavedDialog.TabChord
     is DialogType.EditSetlist -> SavedDialog.EditSetlist(setlist.fileName)
     is DialogType.DuplicateSetlist -> SavedDialog.DuplicateSetlist(setlist.fileName)
     is DialogType.SongPicker -> SavedDialog.SongPicker(setlist.fileName)

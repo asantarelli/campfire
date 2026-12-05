@@ -135,6 +135,7 @@ class NavigatorTest {
             areScalesEnabled = false,
             isPracticeAcademyEnabled = false,
             isProgressionTreeEnabled = false,
+            isTabEditorEnabled = false,
         )
         navigator.followFeatureSwitches(FeatureSwitches.of(allOff))
         assertEquals(listOf<CampfireDestination>(CampfireDestination.Settings), navigator.backStack.toList())

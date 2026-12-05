@@ -32,7 +32,7 @@ Naming: `Get*` (observe or read), `Load*` (trigger a read), `Save*` / `Create*` 
   start, before anything is saved.
 - Network: only sync, `GetCoverArtUseCase` / `SearchCoverArtUseCase`, the song details lookup, and
   `DownloadImportFileUseCase` (unused yet; for shared links) reach it, all through `:data:source:remote`.
-- The editor draft use cases keep a copy against process death, never a write of the song.
+- The editor draft and tablature draft use cases keep a copy against process death, never a write of the song.
 - `ForgetSyncConnectionUseCase` tells the service nothing: a first launch runs it before restoring, since the iOS
   Keychain survives an uninstall. `ConnectSyncProviderUseCase` takes an `AuthorizationCompletionPage` because the
   desktop browser's landing page is rendered outside the app and the data layer has no translations.

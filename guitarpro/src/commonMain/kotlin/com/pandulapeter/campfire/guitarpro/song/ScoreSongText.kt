@@ -36,6 +36,10 @@ public object ScoreSongText {
     /** The `{meta}` key of every line of the file's data. */
     public const val DATA_NAME: String = "score-data"
 
+    /** The `{meta}` key of the line that says the tablature editor wrote the score, which is what it may write over. */
+    public const val EDITOR_NAME: String = "score-editor"
+
+    private const val EDITOR_VERSION = "1"
     private const val FORMAT = "guitarpro"
     private const val LINE_LENGTH = 76
 
@@ -52,17 +56,37 @@ public object ScoreSongText {
         return encode(title = score.title.ifBlank { fallbackTitle }, artist = score.artist, bytes = bytes)
     }
 
-    /** The song text of [bytes] under [title] and [artist], either of which may be blank, whatever the bytes are. */
-    public fun encode(title: String, artist: String, bytes: ByteArray): String {
+    /**
+     * The song text of [bytes] under [title] and [artist], either of which may be blank, whatever the bytes are.
+     *
+     * @param isEditorMade whether the tablature editor wrote the score, see [isEditorMade].
+     */
+    public fun encode(title: String, artist: String, bytes: ByteArray, isEditorMade: Boolean = false): String {
         val cleanTitle = title.directiveText()
         val cleanArtist = artist.directiveText()
         return buildString {
             if (cleanTitle.isNotEmpty()) append("{title: ").append(cleanTitle).append("}\n")
             if (cleanArtist.isNotEmpty()) append("{artist: ").append(cleanArtist).append("}\n")
             append("{meta: ").append(MARKER_NAME).append(' ').append(FORMAT).append("}\n")
+            if (isEditorMade) append("{meta: ").append(EDITOR_NAME).append(' ').append(EDITOR_VERSION).append("}\n")
             Base64.Default.encode(bytes).chunked(LINE_LENGTH).forEach { append("{meta: ").append(DATA_NAME).append(' ').append(it).append("}\n") }
         }
     }
+
+    /**
+     * [text] with its score, its title and its artist replaced by those of an editor-made score; every other line, such as the tags
+     * the player gave the song, is kept after them.
+     */
+    public fun replacingScore(text: String, title: String, artist: String, bytes: ByteArray): String {
+        val kept = text.lineSequence().filterNot { REPLACED_LINE.containsMatchIn(it) }.joinToString("\n").trim('\n', '\r')
+        val written = encode(title = title, artist = artist, bytes = bytes, isEditorMade = true)
+        return if (kept.isBlank()) written else written + kept + "\n"
+    }
+
+    private val REPLACED_LINE = Regex("""^\s*\{\s*(title|t|artist|meta[:\s]\s*(title|artist|score|score-data|score-editor)\b)\s*[:\s}]""")
+
+    /** Whether the custom metadata of a song says the tablature editor wrote its score. */
+    public fun isEditorMade(custom: Map<String, List<String>>): Boolean = isScore(custom) && !custom[EDITOR_NAME].isNullOrEmpty()
 
     /** The file a song text holds, from the custom metadata of its header (`ChordProMetadata.custom`); null for a song that holds none. */
     public fun bytesOf(custom: Map<String, List<String>>): ByteArray? {

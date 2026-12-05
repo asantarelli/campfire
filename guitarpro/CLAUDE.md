@@ -37,6 +37,8 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 - Text is written in Latin-1, or in UTF-8 where it holds what Latin-1 has not, which other programs show garbled.
 - `ScoreEditing` is the score being written, immutable, with its cursor and its undo history. **Every measure of what it
   writes stays full** of figures and rests, and a new measure has two voices, as the file will read back.
+- `right()` gives the figure of the written beat it leaves to a longer silence with nothing written after it.
+- `measureLoop` is one measure repeated as a score of its own, which practicing a bar plays.
 - Neither has its Rust twin yet: they are ported once the editor has its tracks (`documentation/plans/editor-de-tablatura.md`).
 
 ## `song/`
@@ -45,7 +47,10 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
   `{meta: score guitarpro}`, and the `{title}` and `{artist}` of the score. Every other ChordPro program keeps custom
   metadata and ignores it, and the library's parser, prettifier and header edits keep it (a test in `:presentation` holds
   that), so nothing of the library knows about scores but the import and the screen that opens one.
-- The title and the artist are the song's, which the player changes in About the song; the file inside is never changed.
+- The title and the artist are the song's, which the player changes in About the song; the file inside an imported song is
+  never changed.
+- `{meta: score-editor 1}` marks a score the editor wrote, the only kind it opens and writes over (`replacingScore`, which
+  keeps every other line of the song).
 
 ## `playback/`
 
