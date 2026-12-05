@@ -28,6 +28,8 @@ internal data class ChordDiagramStyle(
     val scale: Float = 1f,
     /** Set while a diagram is the question of the study mode: it then says no more than the help allows. */
     val study: ChordStudyView? = null,
+    /** The strings being played now, which a fretted diagram lights up along their length. */
+    val playedStrings: Set<Int> = emptySet(),
 )
 
 /**

@@ -44,5 +44,6 @@ internal class PracticeScreensTest {
         tap(hasText(string(Res.string.progression_generate)) and hasClickAction())
         tap(hasText(string(Res.string.progression_create)) and hasClickAction())
         waitUntil { onAllNodes(hasText("{start_of_chorus", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil { onAllNodes(hasText("{start_of_tab-guitar}", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 }

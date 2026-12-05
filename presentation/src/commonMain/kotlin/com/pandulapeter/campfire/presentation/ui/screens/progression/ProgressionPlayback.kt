@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.pandulapeter.campfire.chordpro.progression.ProgressionChord
 import com.pandulapeter.campfire.presentation.ui.practice.SequencePlayer
@@ -24,6 +25,7 @@ import com.pandulapeter.campfire.presentation.ui.practice.sequenceTimeline
 internal class ProgressionPlayback(
     private val state: ProgressionState,
     val player: SequencePlayer,
+    private val chords: () -> ProgressionChords,
 ) {
 
     private var bars by mutableStateOf<List<ProgressionBar>>(emptyList())
@@ -37,6 +39,9 @@ internal class ProgressionPlayback(
     /** The bar heard now, or null while nothing plays. */
     val bar: ProgressionBar? get() = if (player.isPlaying) bars.getOrNull(player.step) else null
 
+    /** The eighth of [bar] heard now, or null while nothing plays. */
+    val eighth: Int? get() = if (player.isPlaying) player.eighth else null
+
     /** The bar after the one heard now, the first again after the last, or null while nothing plays. */
     val nextBar: ProgressionBar? get() = if (player.isPlaying && bars.isNotEmpty()) bars[(player.step + 1) % bars.size] else null
 
@@ -46,7 +51,7 @@ internal class ProgressionPlayback(
 
     /** Sounds [chord] once, unless something longer is playing. */
     fun audition(chord: ProgressionChord) {
-        if (!player.isPlaying) player.audition(chord.voicing())
+        if (!player.isPlaying) player.audition(chords().pitchesOf(chord))
     }
 
     /** Goes on from the bar reached, at the tempo set now. */
@@ -58,7 +63,7 @@ internal class ProgressionPlayback(
 
     private fun play(sections: List<Int>, isSong: Boolean) {
         this.isSong = isSong
-        bars = progressionBars(state.progression, sections, withRepeats = isSong)
+        bars = progressionBars(state.progression, sections, withRepeats = isSong, sound = chords()::soundOf)
         player.play(timeline())
     }
 
@@ -70,12 +75,16 @@ internal class ProgressionPlayback(
     }
 }
 
-/** The playback of the tree, or null where the device has no sound output. A change to the song stops it. */
+/**
+ * The playback of the tree, or null where the device has no sound output. A change to the song, or to the shapes it is
+ * played on, stops it.
+ */
 @Composable
-internal fun rememberProgressionPlayback(state: ProgressionState): ProgressionPlayback? {
+internal fun rememberProgressionPlayback(state: ProgressionState, chords: ProgressionChords): ProgressionPlayback? {
     val player = rememberSequencePlayer()
-    val playback = remember(state, player) { player?.let { ProgressionPlayback(state, it) } }
-    LaunchedEffect(playback, state.progression) { playback?.stop() }
+    val latestChords = rememberUpdatedState(chords)
+    val playback = remember(state, player) { player?.let { ProgressionPlayback(state, it) { latestChords.value } } }
+    LaunchedEffect(playback, state.progression, chords.tuning, chords.storedShapes) { playback?.stop() }
     // The tree shows the section that is heard while the whole song plays.
     val heard = playback?.takeIf { it.isSong }?.bar?.section
     LaunchedEffect(heard) { if (heard != null) state.selectSection(heard) }

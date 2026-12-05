@@ -38,6 +38,10 @@ internal class SequencePlayer(private val output: ScoreSoundOutput) {
     var step by mutableIntStateOf(0)
         private set
 
+    /** The eighth note of [step] heard now. */
+    var eighth by mutableIntStateOf(0)
+        private set
+
     var isClickEnabled by mutableStateOf(true)
         private set
 
@@ -54,6 +58,7 @@ internal class SequencePlayer(private val output: ScoreSoundOutput) {
         this.timeline = timeline
         this.synth = synth
         step = from
+        eighth = 0
         isPlaying = true
         // Off the main thread, and only when the last pass played out or the device went: a stop stops the output first.
         output.start(synth) { isPlaying = false }
@@ -74,7 +79,11 @@ internal class SequencePlayer(private val output: ScoreSoundOutput) {
     fun synchronize() {
         val frame = output.heardFrame()
         val playing = timeline ?: return
-        if (isPlaying && frame >= 0L) step = playing.stepAt(frame * MILLIS_PER_SECOND / output.sampleRate)
+        if (isPlaying && frame >= 0L) {
+            val millis = frame * MILLIS_PER_SECOND / output.sampleRate
+            step = playing.stepAt(millis)
+            eighth = playing.eighthAt(millis)
+        }
     }
 
     fun stop() {

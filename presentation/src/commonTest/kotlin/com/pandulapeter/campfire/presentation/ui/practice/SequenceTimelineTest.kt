@@ -38,4 +38,14 @@ class SequenceTimelineTest {
         assertEquals(24, playback.clicks.size)
         assertEquals(6, playback.clicks.count { it.isAccent })
     }
+
+    @Test
+    fun `the eighth of a step is counted from where the step begins`() {
+        val timeline = sequenceTimeline(steps, tempo = 60, passes = 2)
+
+        assertEquals(0, timeline.eighthAt(0.0))
+        assertEquals(3, timeline.eighthAt(1_600.0))
+        assertEquals(1, timeline.eighthAt(4_500.0))
+        assertEquals(7, timeline.eighthAt(11_900.0 - 4_000.0))
+    }
 }

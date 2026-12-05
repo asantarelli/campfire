@@ -11,9 +11,13 @@ package com.pandulapeter.campfire.presentation.ui.screens.progression
 
 import com.pandulapeter.campfire.chordpro.progression.Progression
 import com.pandulapeter.campfire.chordpro.progression.ProgressionChord
+import com.pandulapeter.campfire.chordpro.progression.ProgressionRhythm
 import com.pandulapeter.campfire.chordpro.progression.ProgressionStyle
+import com.pandulapeter.campfire.chordpro.progression.ProgressionTab
 import com.pandulapeter.campfire.chordpro.progression.ProgressionTemplates
 import com.pandulapeter.campfire.chordpro.progression.SectionKind
+import com.pandulapeter.campfire.chordpro.chords.ChordNotation
+import com.pandulapeter.campfire.chordpro.model.ChordTuning
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -105,6 +109,36 @@ class ProgressionStateTest {
         val bars = progressionBars(state.progression, listOf(0), withRepeats = false)
 
         assertEquals(listOf(0, 0, 0), bars.map { it.step })
+    }
+
+    @Test
+    fun `a bar of a chord sounds the notes of the shape drawn for it`() {
+        val chords = ProgressionChords(preferFlats = false, notation = ChordNotation.STANDARD, tuning = ChordTuning.GUITAR, storedShapes = emptyMap())
+        val c = ProgressionChord(root = 0)
+
+        assertEquals(listOf(48, 52, 55, 60, 64), chords.pitchesOf(c))
+        assertEquals(
+            ProgressionTab.sounds(chords.strikesOf(ProgressionRhythm.ARPEGGIO, c)),
+            chords.soundOf(ProgressionRhythm.ARPEGGIO, c),
+        )
+    }
+
+    @Test
+    fun `a keyboard has no tablature and sounds its keys`() {
+        val chords = ProgressionChords(preferFlats = false, notation = ChordNotation.STANDARD, tuning = ChordTuning.KEYBOARD, storedShapes = emptyMap())
+        val c = ProgressionChord(root = 0)
+
+        assertTrue(chords.strikesOf(ProgressionRhythm.STRUM, c).isEmpty())
+        assertEquals(listOf(48, 52, 55), chords.pitchesOf(c))
+    }
+
+    @Test
+    fun `the strings struck last stay lit until the next ones`() {
+        val chords = ProgressionChords(preferFlats = false, notation = ChordNotation.STANDARD, tuning = ChordTuning.GUITAR, storedShapes = emptyMap())
+        val strikes = chords.strikesOf(ProgressionRhythm.BALLAD, ProgressionChord(root = 0))
+
+        assertEquals(4, soundingStrings(strikes, 0).size)
+        assertEquals(soundingStrings(strikes, 2), soundingStrings(strikes, 3))
     }
 
     @Test

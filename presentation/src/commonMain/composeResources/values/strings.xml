@@ -369,6 +369,10 @@
     <string name="progression_listen">Listen</string>
     <string name="progression_notes">Notes: %1$s</string>
     <string name="progression_shapes">All shapes</string>
+    <string name="progression_tab">Tab</string>
+    <string name="progression_tab_of">Tab of %1$s</string>
+    <string name="progression_tab_strums">A number is the fret (0 is the open string). ↓ strum down, ↑ strum up.</string>
+    <string name="progression_tab_fingers">A number is the fret (0 is the open string). Right hand: p thumb, i index, m middle, a ring.</string>
     <string name="progression_root">Root</string>
     <string name="progression_extension">Kind of chord</string>
     <string name="progression_bass">Bass</string>

@@ -68,7 +68,7 @@ internal fun ProgressionScreen(
     }
     val keys = remember(spelling.accidentals) { libraryKeys(spelling.accidentals) }
     val names = sectionNames(state.progression)
-    val playback = rememberProgressionPlayback(state)
+    val playback = rememberProgressionPlayback(state, chords)
     val scrollState = rememberRetainedScrollState(viewModel.navigator.progressionScrollPosition)
     ScrollToTopOnRequest(
         requests = viewModel.navigator.scrollToTopRequests,
@@ -92,7 +92,7 @@ internal fun ProgressionScreen(
             ProgressionActions(
                 viewModel = viewModel,
                 state = state,
-                preferFlats = preferFlats,
+                chords = chords,
                 names = names,
             )
             if (playback != null && !state.progression.isEmpty) {

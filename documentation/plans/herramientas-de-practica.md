@@ -17,13 +17,16 @@ Escrito el 4 de diciembre de 2026, con la versión 5.4.2 entregada para probar.
 |---|---|---|
 | 5.4.0 | Academia de práctica y Árbol de progresión como pantallas propias | `f23ae285b`, local, sin subir |
 | 5.4.1 | Desplegables en Escalas, Ajustes (teléfono) y partitura | commit local, junto con la 5.4.2 |
-| 5.4.2 | Botones del editor agrupados, Afinador en el teléfono, "Vista" en vez de "Vista previa" | commit local, sin subir |
+| 5.4.2 | Botones del editor agrupados, Afinador en el teléfono, "Vista" en vez de "Vista previa" | `a7a2d4a5a`, local, sin subir |
+| 5.5.0 | Tablatura en el Árbol: bajo cada sección, dedos de la mano derecha o flechas, cursor, y dentro de la canción creada | probada el 5 de diciembre, commit local, sin subir |
 
-La variante Rust (32 bits) lleva el número 5.4.2, pero no tiene la Academia, el Árbol ni los cambios de botones.
+La variante Rust (32 bits) lleva el número 5.5.0, pero no tiene la Academia, el Árbol ni los cambios de botones.
 
 ## Pasos 1 y 2: probar y cerrar la etapa en Kotlin
 
 Hechos el 4 de diciembre: la 5.4.2 se probó y quedó en un commit local. Subir a GitHub solo si se pide.
+
+El 5 de diciembre se agregó la tablatura del Árbol (5.5.0), a pedido, antes del porte para que pase a Rust una sola vez.
 
 **Se sigue por el paso 3.**
 
@@ -34,9 +37,9 @@ Cada punto se cierra con sus pruebas antes de pasar al siguiente.
 1. **Lógica de la Academia** (`chordpro/training`: ejercicios de dedos, escalas, arpegios y seguimiento de notas) a los
    crates `rust/chordpro` / `rust/instruments`, traduciendo también las pruebas.
 2. **Pantalla Academia** en `rust/sdcancionero`, apoyada en el audio, el afinador y el entrenador de mástil que ya tiene.
-3. **Lógica del Árbol** (`chordpro/progression`), con la misma condición que en Kotlin: la progresión que empieza en
+3. **Lógica del Árbol** (`chordpro/progression`, la tablatura incluida), con la misma condición que en Kotlin: la progresión que empieza en
    re menor del original no aparece como inicial. Se conserva el crédito a SkofGzz.
-4. **Pantalla Árbol**, con el generador "Al azar" y los gráficos de acordes.
+4. **Pantalla Árbol**, con el generador "Al azar", los gráficos de acordes y la tablatura con su cursor.
 5. **Revisión de botones cortados** en la versión Rust, con el mismo criterio: lo excluyente en desplegables, el resto
    en varias líneas.
 6. Instaladores de 32 bits y prueba en la notebook.

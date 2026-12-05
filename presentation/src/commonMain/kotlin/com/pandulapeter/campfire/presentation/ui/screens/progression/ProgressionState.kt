@@ -43,6 +43,9 @@ internal class ProgressionState {
 
     var tempo by mutableIntStateOf(90)
 
+    /** Whether the section looked at shows its tablature, and the song made of the progression carries it. */
+    var isTabShown by mutableStateOf(true)
+
     /** The options of the random song last asked for. */
     var randomOptions by mutableStateOf(RandomOptions())
 

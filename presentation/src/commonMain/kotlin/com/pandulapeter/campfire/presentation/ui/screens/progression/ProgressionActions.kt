@@ -52,7 +52,7 @@ import org.jetbrains.compose.resources.painterResource
 internal fun ProgressionActions(
     viewModel: CampfireViewModel,
     state: ProgressionState,
-    preferFlats: Boolean,
+    chords: ProgressionChords,
     names: List<String>,
 ) = FlowRow(
     modifier = Modifier.fillMaxWidth(),
@@ -75,7 +75,18 @@ internal fun ProgressionActions(
         enter = fadeIn() + expandHorizontally(),
         exit = fadeOut() + shrinkHorizontally(),
     ) {
-        Button(onClick = { viewModel.openNewSongOn(ProgressionChordPro.text(state.progression, preferFlats, state.tempo) { names[it] }) }) {
+        Button(
+            onClick = {
+                val text = ProgressionChordPro.text(
+                    progression = state.progression,
+                    preferFlats = chords.preferFlats,
+                    tempo = state.tempo,
+                    tuning = chords.frettedTuning?.takeIf { state.isTabShown },
+                    shapeOf = chords::fretsOf,
+                ) { names[it] }
+                viewModel.openNewSongOn(text)
+            },
+        ) {
             Text(stringResource(Res.string.progression_create))
         }
     }

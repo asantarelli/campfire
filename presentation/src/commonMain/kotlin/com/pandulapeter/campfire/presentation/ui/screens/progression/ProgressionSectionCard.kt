@@ -84,6 +84,11 @@ internal fun ProgressionSectionCard(
                             caption = pluralStringResource(Res.plurals.progression_bars, step.bars, step.bars),
                             silence = silence,
                             isMarked = at == (heard ?: selected),
+                            playedStrings = if (at == heard) {
+                                step.chord?.let { soundingStrings(chords.strikesOf(section.rhythm, it), playback?.eighth ?: 0) }.orEmpty()
+                            } else {
+                                emptySet()
+                            },
                             onClick = {
                                 state.selectSection(index)
                                 state.selectedStep = at
@@ -92,6 +97,21 @@ internal fun ProgressionSectionCard(
                         )
                     }
                 }
+            }
+            AnimatedVisibility(
+                visible = isSelected && section.steps.isNotEmpty() && chords.frettedTuning != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                val heardBar = playback?.bar?.takeIf { it.section == index }
+                ProgressionSectionTab(
+                    section = section,
+                    chords = chords,
+                    isShown = state.isTabShown,
+                    onShownChanged = { state.isTabShown = it },
+                    heardStep = heardBar?.step,
+                    heardEighth = if (heardBar == null) null else playback.eighth,
+                )
             }
             AnimatedVisibility(visible = isSelected, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {

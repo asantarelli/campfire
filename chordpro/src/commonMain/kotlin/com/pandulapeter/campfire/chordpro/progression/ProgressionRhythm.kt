@@ -12,7 +12,10 @@ package com.pandulapeter.campfire.chordpro.progression
 /** Notes struck together [beat] beats into a bar, ringing for [length] beats. */
 public data class RhythmStrike(val beat: Double, val length: Double, val pitches: List<Int>)
 
-/** How the chords of a section are played, each bar of four beats. */
+/**
+ * How the chords of a section are played, each bar of four beats. [bar] plays it on a bare list of notes, for what has no
+ * strings; on a fretted instrument [ProgressionTab] plays it on the chord's shape.
+ */
 public enum class ProgressionRhythm {
     STRUM,
     UP_AND_DOWN,
@@ -56,14 +59,14 @@ public enum class ProgressionRhythm {
         }
     }
 
-    /** The notes of a strum, each a moment after the one before, as a hand crosses the strings. */
-    private fun rolled(beat: Double, length: Double, pitches: List<Int>) =
-        pitches.mapIndexed { index, pitch -> RhythmStrike(beat + index * ROLL, length - index * ROLL, listOf(pitch)) }
-
     public companion object {
         public const val BEATS: Int = 4
         private const val ROLL = 0.025
         private const val FIFTH = 7
         private const val OCTAVE = 12
+
+        /** The notes of a strum, each a moment after the one before, as a hand crosses the strings. */
+        internal fun rolled(beat: Double, length: Double, pitches: List<Int>): List<RhythmStrike> =
+            pitches.mapIndexed { index, pitch -> RhythmStrike(beat + index * ROLL, length - index * ROLL, listOf(pitch)) }
     }
 }

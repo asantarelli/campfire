@@ -22,4 +22,9 @@ The progression tree, a tool screen of its own with a switch in Settings → Fea
   It is not offered in read only mode or with the songs off.
 - A change to the song stops what plays; a tempo change goes on from the bar reached. While the whole song plays the
   map follows the section heard.
+- **What is shown is what sounds**: playback and auditions use the notes of the shape drawn for each chord (the keys of
+  a keyboard diagram), through `ProgressionChords`.
+- The section looked at shows its tablature under its chords, on instruments with strings, behind a chip that is on at
+  first; while it plays, the eighth heard is marked in the tablature and its strings are lit on the chord's diagram.
+  The bars wrap. **Create** writes the tablature into the song while the chip is on.
 - The credit line at the foot of the page stays.

@@ -96,7 +96,7 @@ internal fun DrawScope.drawChordDiagram(
             style.study != null -> if (style.study.help == StudyHelp.BLANK) UserPreferences.ChordDotLabels.NONE else UserPreferences.ChordDotLabels.FINGERS
             else -> style.labels.takeIf { it != UserPreferences.ChordDotLabels.NONE } ?: if (showsFingers) UserPreferences.ChordDotLabels.FINGERS else UserPreferences.ChordDotLabels.NONE
         }
-        drawFretted(geometry, area, lineColor, mutedColor, rootColor, backgroundColor, textMeasurer, fontFamily, labels, style.isColoredByFunction && style.study == null, minimumStroke, style.study)
+        drawFretted(geometry, area, lineColor, mutedColor, rootColor, backgroundColor, textMeasurer, fontFamily, labels, style.isColoredByFunction && style.study == null, minimumStroke, style.study, style.playedStrings)
     }
     is ChordDiagramGeometry.Keyboard -> drawKeyboard(geometry, area, lineColor, rootColor, backgroundColor, minimumStroke)
 }
@@ -114,6 +114,7 @@ private fun DrawScope.drawFretted(
     isColoredByFunction: Boolean,
     minimumStroke: Float,
     study: ChordStudyView? = null,
+    playedStrings: Set<Int> = emptySet(),
 ) {
     // The left band is kept whether or not a base fret is named in it, so that every diagram of a row lines up.
     val left = size.width * SIDE_BAND
@@ -131,6 +132,10 @@ private fun DrawScope.drawFretted(
         drawLine(lineColor, Offset(left, top + fret * fretGap), Offset(right, top + fret * fretGap), strokeWidth = if (isNut) thin * NUT_WIDTH else thin, cap = StrokeCap.Square)
     }
     (0 until geometry.strings).forEach { string -> drawLine(lineColor, Offset(x(string), top), Offset(x(string), bottom), strokeWidth = thin) }
+    // Under the dots, so that what a finger holds stays readable on a lit string.
+    playedStrings.filter { it in 0 until geometry.strings }.forEach { string ->
+        drawLine(rootColor.copy(alpha = PLAYED_STRING_ALPHA), Offset(x(string), top), Offset(x(string), bottom), strokeWidth = thin * PLAYED_STRING_WIDTH, cap = StrokeCap.Round)
+    }
     if (geometry.baseFret > 1) {
         val label = textMeasurer.measure(geometry.baseFret.toString(), TextStyle(fontSize = (fretGap * BASE_FRET_TEXT / density / fontScale).sp, color = mutedColor, fontFamily = fontFamily), density = this)
         // Right of it the first string's dot reaches out by its radius, a barre's end included.
@@ -310,6 +315,8 @@ private const val END_BAND = 0.08f
 private const val MARKER_BAND = 0.18f
 private const val LINE_WIDTH = 0.08f
 private const val NUT_WIDTH = 3f
+private const val PLAYED_STRING_WIDTH = 6f
+private const val PLAYED_STRING_ALPHA = 0.6f
 private const val ROOT_RING_WIDTH = 1.5f
 private const val DOT_RADIUS = 0.46f
 private const val DOT_ROW_RADIUS = 0.36f

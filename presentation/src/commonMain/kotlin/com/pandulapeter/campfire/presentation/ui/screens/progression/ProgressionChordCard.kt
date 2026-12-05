@@ -14,16 +14,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.campfire.chordpro.progression.ProgressionChord
+import com.pandulapeter.campfire.presentation.ui.chords.LocalChordDiagramStyle
 import com.pandulapeter.campfire.presentation.ui.practice.PracticeChordCell
 
 /**
  * A chord of the tree with a [caption] under it: how long it is held, or why it is offered.
  *
  * @param chord Null for a silence.
+ * @param playedStrings The strings of its diagram that are being played now.
  */
 @Composable
 internal fun ProgressionChordCard(
@@ -33,6 +36,7 @@ internal fun ProgressionChordCard(
     caption: String,
     silence: String,
     isMarked: Boolean = false,
+    playedStrings: Set<Int> = emptySet(),
     scale: Float = CARD_SCALE,
     onClick: () -> Unit,
 ) = Column(
@@ -40,15 +44,17 @@ internal fun ProgressionChordCard(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
-    PracticeChordCell(
-        name = chord?.let(chords::standardName) ?: silence,
-        notation = chords.notation,
-        tuning = chords.tuning,
-        storedShapes = chords.storedShapes,
-        isMarked = isMarked,
-        scale = scale,
-        onClick = onClick,
-    )
+    CompositionLocalProvider(LocalChordDiagramStyle provides LocalChordDiagramStyle.current.copy(playedStrings = playedStrings)) {
+        PracticeChordCell(
+            name = chord?.let(chords::standardName) ?: silence,
+            notation = chords.notation,
+            tuning = chords.tuning,
+            storedShapes = chords.storedShapes,
+            isMarked = isMarked,
+            scale = scale,
+            onClick = onClick,
+        )
+    }
     if (caption.isNotEmpty()) {
         Text(
             text = caption,

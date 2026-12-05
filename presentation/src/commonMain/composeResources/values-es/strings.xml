@@ -369,6 +369,10 @@
     <string name="progression_listen">Escuchar</string>
     <string name="progression_notes">Notas: %1$s</string>
     <string name="progression_shapes">Todas las posiciones</string>
+    <string name="progression_tab">Tablatura</string>
+    <string name="progression_tab_of">Tablatura de %1$s</string>
+    <string name="progression_tab_strums">El número es el traste (0 es la cuerda al aire). ↓ rasgueo hacia abajo, ↑ hacia arriba.</string>
+    <string name="progression_tab_fingers">El número es el traste (0 es la cuerda al aire). Mano derecha: p pulgar, i índice, m medio, a anular.</string>
     <string name="progression_root">Nota fundamental</string>
     <string name="progression_extension">Tipo de acorde</string>
     <string name="progression_bass">Bajo</string>

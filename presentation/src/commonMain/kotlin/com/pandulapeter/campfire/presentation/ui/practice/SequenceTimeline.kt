@@ -24,11 +24,13 @@ internal data class SequenceStep(val beats: Int, val strikes: List<RhythmStrike>
  *
  * @param stepStarts Where each step of one pass begins, in milliseconds.
  * @param passMillis How long one pass lasts.
+ * @param beatMillis How long one beat lasts.
  */
 internal class SequenceTimeline(
     val playback: ScorePlayback,
     private val stepStarts: List<Double>,
     private val passMillis: Double,
+    private val beatMillis: Double,
 ) {
 
     val stepCount: Int get() = stepStarts.size
@@ -38,6 +40,13 @@ internal class SequenceTimeline(
         if (passMillis <= 0.0) return 0
         val within = millis.coerceAtLeast(0.0) % passMillis
         return stepStarts.indexOfLast { it <= within + TOLERANCE }.coerceAtLeast(0)
+    }
+
+    /** Which eighth note of its step sounds at [millis], from 0. */
+    fun eighthAt(millis: Double): Int {
+        if (passMillis <= 0.0) return 0
+        val into = millis.coerceAtLeast(0.0) % passMillis - startOf(stepAt(millis))
+        return ((into + TOLERANCE) / (beatMillis / 2)).toInt().coerceAtLeast(0)
     }
 
     /** When the step at [index] of the first pass begins. */
@@ -79,6 +88,7 @@ internal fun sequenceTimeline(steps: List<SequenceStep>, tempo: Int, passes: Int
         ),
         stepStarts = stepStarts,
         passMillis = passMillis,
+        beatMillis = beatMillis,
     )
 }
 
