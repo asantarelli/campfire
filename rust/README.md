@@ -19,6 +19,10 @@ así que se puede pasar de una a otra con un zip.
 - **Repertorios:** listas ordenadas de canciones, cada una con su transposición.
 - **Herramientas:** metrónomo (también junto a la canción), afinador por micrófono con tono de referencia, acordes y escalas
   con su diapasón y los acordes que apila cada una.
+- **Academia de práctica:** ejercicios de digitación, escalas y arpegios nota por nota sobre el mástil, a tempo con sonido
+  o siguiendo por el micrófono lo que se toca.
+- **Árbol de progresión:** arma una canción acorde por acorde, o al azar, con cada acorde dibujado, su ritmo, la tablatura y
+  el sonido, y la pasa al editor. Basado en el de Wiki Musical, de SkofGzz, usado con su permiso.
 - **Escuchar:** busca la canción en YouTube, YouTube Music o Spotify, en el navegador.
 - **Zip:** importar y exportar la biblioteca completa.
 

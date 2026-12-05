@@ -125,7 +125,7 @@ impl ScoreView {
             let line = [details.join(" · "), tempo].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join("   ");
             ui.label(RichText::new(line).color(colors.muted));
         }
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             self.player.show(ui, colors);
             ui.separator();
             if ui.add_enabled(!self.player.is_playing(), egui::Button::new(if self.is_scrolling { "⏸ Detener" } else { "▶ Desplazar" })).on_hover_text("Desplaza la partitura sola, a la velocidad de al lado").clicked() {

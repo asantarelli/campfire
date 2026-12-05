@@ -6,7 +6,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at
 // https://mozilla.org/MPL/2.0/.
 
-//! The tools: a metronome, a tuner and the chord diagrams.
+//! The tools: a metronome, a tuner, the chord diagrams, the scales, the trainer, the practice academy and the
+//! progression tree.
 //!
 //! The sound card is opened only while the tool that needs it is on the screen: the metronome never outlives its screen, and the
 //! tuner listens only while it is shown.
@@ -27,6 +28,7 @@ use crate::audio::{AudioInput, AudioOutput};
 use crate::diagram;
 use crate::settings::{Instrument, Settings};
 use crate::theme::{self, SongColors};
+use crate::tree::Tree;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToolTab {
@@ -35,9 +37,14 @@ pub enum ToolTab {
     Chords,
     Scales,
     Trainer,
+    Academy,
+    Tree,
 }
 
 const TIME_SIGNATURES: [(u32, u32); 8] = [(2, 4), (3, 4), (4, 4), (5, 4), (6, 8), (7, 8), (9, 8), (12, 8)];
+/// How big a diagram of a strip of chords is drawn, and the room the degree written over one of a scale takes.
+const PINNED_SCALE: f32 = 0.85;
+const DEGREE_HEIGHT: f32 = 22.0;
 /// The suffixes the chord picker offers, as they are written after a root.
 const SUFFIXES: [&str; 16] = ["", "m", "7", "maj7", "m7", "sus2", "sus4", "dim", "aug", "6", "m6", "9", "add9", "m7b5", "7sus4", "5"];
 pub(crate) const ROOTS: [&str; 12] = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
@@ -73,6 +80,8 @@ pub struct Tools {
     /// Whether the dots of the neck say the degree of their note rather than its name.
     scale_degrees: bool,
     trainer: crate::trainer::Trainer,
+    academy: crate::academy::Academy,
+    tree: Tree,
 }
 
 /// The metronome beside a song: its tempo and a button, so that it can be played along with the song on the screen.
@@ -167,8 +176,10 @@ pub struct SongTiming {
 }
 
 impl Tools {
-    pub fn new(tab: ToolTab) -> Tools {
+    /// The tools opened on `tab`, with the progression tree as it was left.
+    pub fn new(tab: ToolTab, tree: Tree) -> Tools {
         Tools {
+            tree,
             tab,
             output: None,
             output_error: None,
@@ -193,7 +204,19 @@ impl Tools {
             scale_index: 0,
             scale_degrees: false,
             trainer: crate::trainer::Trainer::default(),
+            academy: crate::academy::Academy::default(),
         }
+    }
+
+    /// The song the progression tree was asked to make, once.
+    pub fn take_created_song(&mut self) -> Option<String> {
+        self.tree.take_created()
+    }
+
+    /// The progression tree, to be kept past the tools being closed.
+    pub fn into_tree(mut self) -> Tree {
+        self.tree.leave();
+        self.tree
     }
 
     /// Takes the tempo and the bar a song asks for.
@@ -234,6 +257,8 @@ impl Tools {
             output.stop_tone();
         }
         self.playing_string = None;
+        self.academy.leave();
+        self.tree.leave();
         if tab != ToolTab::Tuner {
             self.input = None;
             self.heard = None;
@@ -243,8 +268,8 @@ impl Tools {
 
     /// Draws the tool, and answers what the practice tab was answered, for the settings to count.
     pub fn show(&mut self, ui: &mut Ui, settings: &Settings, colors: &SongColors) -> Option<crate::trainer::Answer> {
-        ui.horizontal(|ui| {
-            for (tab, label) in [(ToolTab::Metronome, "Metrónomo"), (ToolTab::Tuner, "Afinador"), (ToolTab::Chords, "Acordes"), (ToolTab::Scales, "Escalas"), (ToolTab::Trainer, "Entrenador")] {
+        ui.horizontal_wrapped(|ui| {
+            for (tab, label) in [(ToolTab::Metronome, "Metrónomo"), (ToolTab::Tuner, "Afinador"), (ToolTab::Chords, "Acordes"), (ToolTab::Scales, "Escalas"), (ToolTab::Trainer, "Entrenador"), (ToolTab::Academy, "Academia"), (ToolTab::Tree, "Árbol de progresión")] {
                 if ui.selectable_label(self.tab == tab, RichText::new(label).size(16.0)).clicked() {
                     self.set_tab(tab);
                 }
@@ -257,6 +282,8 @@ impl Tools {
             ToolTab::Chords => self.chords(ui, settings, colors),
             ToolTab::Scales => self.scales(ui, settings, colors),
             ToolTab::Trainer => return self.trainer.show(ui, settings, colors),
+            ToolTab::Academy => self.academy.show(ui, settings, colors, self.reference_pitch),
+            ToolTab::Tree => self.tree.show(ui, settings, colors),
         }
         None
     }
@@ -269,7 +296,7 @@ impl Tools {
             ui.label(RichText::new(format!("{}", self.tempo)).size(72.0).strong());
             ui.label(RichText::new("pulsos por minuto").color(colors.muted));
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.add_space((ui.available_width() - 360.0).max(0.0) / 2.0);
                 for (label, change) in [("−5", -5i32), ("−1", -1), ("+1", 1), ("+5", 5)] {
                     if ui.button(RichText::new(label).size(16.0)).clicked() {
@@ -289,8 +316,8 @@ impl Tools {
                 changed = true;
             }
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.add_space((ui.available_width() - 420.0).max(0.0) / 2.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.add_space((ui.available_width() - 470.0).max(0.0) / 2.0);
                 ui.label("Compás");
                 egui::ComboBox::from_id_salt("time_signature").selected_text(format!("{}/{}", self.beats, self.unit)).show_ui(ui, |ui| {
                     for (beats, unit) in TIME_SIGNATURES {
@@ -404,7 +431,7 @@ impl Tools {
                 }
             }
             ui.add_space(14.0);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.add_space((ui.available_width() - 420.0).max(0.0) / 2.0);
                 ui.label("Instrumento");
                 let names: Vec<&'static str> = self.tunings.iter().map(|tuning| tuning.name).collect();
@@ -435,7 +462,7 @@ impl Tools {
             ui.add_space(4.0);
             let closest = self.heard.as_ref().and_then(|(pitch, _)| tuner::closest_string(&self.tunings[self.tuning_index], pitch.frequency, self.reference_pitch)).map(|(string, _)| string);
             let strings = self.tunings[self.tuning_index].strings.clone();
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.add_space((ui.available_width() - strings.len() as f32 * 70.0).max(0.0) / 2.0);
                 for (index, midi) in strings.iter().enumerate() {
                     let note = Note { midi: *midi, cents: 0.0 };
@@ -497,21 +524,19 @@ impl Tools {
     fn scales(&mut self, ui: &mut Ui, settings: &Settings, colors: &SongColors) {
         ui.horizontal_wrapped(|ui| {
             ui.label("Nota");
-            for (index, root) in ROOTS.iter().enumerate() {
-                if ui.selectable_label(self.scale_root == index, shown_note(root, settings.notation, settings.accidental_signs)).clicked() {
-                    self.scale_root = index;
+            egui::ComboBox::from_id_salt("scale_root").width(70.0).height(420.0).selected_text(shown_note(ROOTS[self.scale_root], settings.notation, settings.accidental_signs)).show_ui(ui, |ui| {
+                for (index, root) in ROOTS.iter().enumerate() {
+                    ui.selectable_value(&mut self.scale_root, index, shown_note(root, settings.notation, settings.accidental_signs));
                 }
-            }
+            });
+            ui.label("Escala");
+            egui::ComboBox::from_id_salt("scale").width(180.0).height(420.0).selected_text(scales::SCALES[self.scale_index].name).show_ui(ui, |ui| {
+                for (index, scale) in scales::SCALES.iter().enumerate() {
+                    ui.selectable_value(&mut self.scale_index, index, scale.name);
+                }
+            });
         });
         ui.horizontal_wrapped(|ui| {
-            ui.label("Escala");
-            for (index, scale) in scales::SCALES.iter().enumerate() {
-                if ui.selectable_label(self.scale_index == index, scale.name).clicked() {
-                    self.scale_index = index;
-                }
-            }
-        });
-        ui.horizontal(|ui| {
             ui.label("En los círculos");
             ui.selectable_value(&mut self.scale_degrees, false, "Notas");
             ui.selectable_value(&mut self.scale_degrees, true, "Grados");
@@ -544,9 +569,12 @@ impl Tools {
                 ui.label(RichText::new(title).strong().size(16.0));
                 ui.horizontal_wrapped(|ui| {
                     for chord in &chords {
-                        ui.vertical(|ui| {
-                            ui.label(RichText::new(&chord.degree).color(colors.muted));
-                            let _ = pinned_chord(ui, &chord.name, settings, colors, &[]);
+                        let card = diagram::card_size(PINNED_SCALE * settings.diagram_size);
+                        ui.allocate_ui(card + Vec2::new(0.0, DEGREE_HEIGHT), |ui| {
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new(&chord.degree).color(colors.muted));
+                                let _ = pinned_chord(ui, &chord.name, settings, colors, &[]);
+                            });
                         });
                     }
                 });
@@ -556,25 +584,28 @@ impl Tools {
 
     fn chords(&mut self, ui: &mut Ui, settings: &Settings, colors: &SongColors) {
         ui.horizontal_wrapped(|ui| {
+            let type_name = |suffix: &'static str| if suffix.is_empty() { "mayor" } else { suffix };
+            // A name written by hand stands in for the two menus until one of them is used again.
+            let is_picked = self.query.is_empty();
             ui.label("Nota");
-            for (index, root) in ROOTS.iter().enumerate() {
-                if ui.selectable_label(self.root == index && self.query.is_empty(), shown_note(root, settings.notation, settings.accidental_signs)).clicked() {
-                    self.root = index;
-                    self.query.clear();
+            let selected = if is_picked { shown_note(ROOTS[self.root], settings.notation, settings.accidental_signs) } else { "—".to_string() };
+            egui::ComboBox::from_id_salt("chord_root").width(70.0).height(420.0).selected_text(selected).show_ui(ui, |ui| {
+                for (index, root) in ROOTS.iter().enumerate() {
+                    if ui.selectable_label(self.root == index && is_picked, shown_note(root, settings.notation, settings.accidental_signs)).clicked() {
+                        self.root = index;
+                        self.query.clear();
+                    }
                 }
-            }
-        });
-        ui.horizontal_wrapped(|ui| {
+            });
             ui.label("Tipo");
-            for (index, suffix) in SUFFIXES.iter().enumerate() {
-                let label = if suffix.is_empty() { "mayor" } else { suffix };
-                if ui.selectable_label(self.suffix == index && self.query.is_empty(), label).clicked() {
-                    self.suffix = index;
-                    self.query.clear();
+            egui::ComboBox::from_id_salt("chord_type").width(110.0).height(420.0).selected_text(if is_picked { type_name(SUFFIXES[self.suffix]) } else { "—" }).show_ui(ui, |ui| {
+                for (index, suffix) in SUFFIXES.iter().enumerate() {
+                    if ui.selectable_label(self.suffix == index && is_picked, type_name(suffix)).clicked() {
+                        self.suffix = index;
+                        self.query.clear();
+                    }
                 }
-            }
-        });
-        ui.horizontal(|ui| {
+            });
             ui.label("O escribilo");
             ui.add(egui::TextEdit::singleline(&mut self.query).hint_text("Am7, F#m, D/F#, Cmaj9…").desired_width(220.0));
         });
@@ -598,36 +629,65 @@ pub(crate) fn shown_note(note: &str, notation: ChordNotation, accidental_signs: 
 /// How many frets of the neck the scales are drawn over.
 const FRETBOARD_FRETS: u8 = 12;
 
+/// An empty neck seen from the front, the high string on top, for dots to be drawn on.
+pub(crate) struct Neck {
+    rect: egui::Rect,
+}
+
+const FRET_WIDTH: f32 = 54.0;
+const STRING_GAP: f32 = 32.0;
+const NECK_MARGIN: f32 = 30.0;
+
+impl Neck {
+    /// Draws the nut, the frets with their numbers and `strings` strings.
+    pub(crate) fn show(ui: &mut Ui, strings: usize, colors: &SongColors) -> Neck {
+        let width = NECK_MARGIN + (FRETBOARD_FRETS as f32 + 1.0) * FRET_WIDTH;
+        let height = (strings as f32 + 0.5) * STRING_GAP + 24.0;
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+        let neck = Neck { rect };
+        let painter = ui.painter();
+        let (top, bottom) = (neck.string_y(0), neck.string_y(strings.saturating_sub(1)));
+        for fret in 0..=FRETBOARD_FRETS as usize {
+            let x = rect.left() + NECK_MARGIN + fret as f32 * FRET_WIDTH;
+            let stroke = if fret == 0 { Stroke::new(4.0, colors.text) } else { Stroke::new(1.0, colors.muted) };
+            painter.line_segment([Pos2::new(x, top), Pos2::new(x, bottom)], stroke);
+            if fret > 0 {
+                painter.text(Pos2::new(x - FRET_WIDTH / 2.0, rect.bottom() - 2.0), Align2::CENTER_BOTTOM, format!("{fret}"), FontId::proportional(12.0), colors.muted);
+            }
+        }
+        for row in 0..strings {
+            let y = neck.string_y(row);
+            painter.line_segment([Pos2::new(rect.left() + NECK_MARGIN, y), Pos2::new(rect.left() + NECK_MARGIN + FRETBOARD_FRETS as f32 * FRET_WIDTH, y)], Stroke::new(1.0, colors.muted));
+        }
+        neck
+    }
+
+    fn string_y(&self, row: usize) -> f32 {
+        self.rect.top() + (row as f32 + 0.5) * STRING_GAP
+    }
+
+    /// Where the dot of a fret goes on the string of `row`, counted from the top; fret 0 is left of the nut.
+    pub(crate) fn dot(&self, row: usize, fret: u8) -> Pos2 {
+        let x = if fret == 0 { self.rect.left() + NECK_MARGIN - 14.0 } else { self.rect.left() + NECK_MARGIN + (fret as f32 - 0.5) * FRET_WIDTH };
+        Pos2::new(x, self.string_y(row))
+    }
+}
+
 /// A neck seen from the front, the high string on top: a dot where a note of the scale is, the root in orange.
 pub(crate) fn fretboard(ui: &mut Ui, neck: &[Vec<Option<scales::FretNote>>], labels: &[String], colors: &SongColors) {
-    let strings = neck.len();
-    let (fret_width, string_gap, margin) = (54.0, 32.0, 30.0);
-    let width = margin + (FRETBOARD_FRETS as f32 + 1.0) * fret_width;
-    let height = (strings as f32 + 0.5) * string_gap + 24.0;
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+    let drawn = Neck::show(ui, neck.len(), colors);
     let painter = ui.painter();
-    let top = rect.top() + string_gap * 0.5;
-    for fret in 0..=FRETBOARD_FRETS as usize {
-        let x = rect.left() + margin + fret as f32 * fret_width;
-        let stroke = if fret == 0 { Stroke::new(4.0, colors.text) } else { Stroke::new(1.0, colors.muted) };
-        painter.line_segment([Pos2::new(x, top), Pos2::new(x, top + (strings - 1) as f32 * string_gap)], stroke);
-        if fret > 0 {
-            painter.text(Pos2::new(x - fret_width / 2.0, rect.bottom() - 2.0), Align2::CENTER_BOTTOM, format!("{fret}"), FontId::proportional(12.0), colors.muted);
-        }
-    }
     for (row, string) in neck.iter().rev().enumerate() {
-        let y = top + row as f32 * string_gap;
-        painter.line_segment([Pos2::new(rect.left() + margin, y), Pos2::new(rect.left() + margin + FRETBOARD_FRETS as f32 * fret_width, y)], Stroke::new(1.0, colors.muted));
         for (fret, note) in string.iter().enumerate() {
             let Some(note) = note else {
                 continue;
             };
-            let x = if fret == 0 { rect.left() + margin - 14.0 } else { rect.left() + margin + (fret as f32 - 0.5) * fret_width };
+            let center = drawn.dot(row, fret as u8);
             let color = if note.is_root { theme::ORANGE } else { theme::PURPLE };
-            painter.circle_filled(Pos2::new(x, y), 12.0, color);
+            painter.circle_filled(center, 12.0, color);
             if let Some(label) = labels.get(note.degree) {
                 let size = if label.chars().count() > 2 { 9.5 } else { 12.0 };
-                painter.text(Pos2::new(x, y), Align2::CENTER_CENTER, label, FontId::new(size, theme::bold()), Color32::WHITE);
+                painter.text(center, Align2::CENTER_CENTER, label, FontId::new(size, theme::bold()), Color32::WHITE);
             }
         }
     }
@@ -683,7 +743,9 @@ pub fn chord_sheet(ui: &mut Ui, name: &str, settings: &Settings, colors: &SongCo
     let mut tapped = None;
     ui.horizontal_wrapped(|ui| {
         for voicing in &found {
-            if let Some(frequency) = diagram::card(ui, settings.is_dark, |ui| diagram::show(ui, &shown_chord(name, settings), voicing, colors, scale * settings.diagram_size, &look)) {
+            let card = diagram::card_size(scale * settings.diagram_size);
+            let pressed = ui.allocate_ui(card, |ui| diagram::card(ui, settings.is_dark, |ui| diagram::show(ui, &shown_chord(name, settings), voicing, colors, scale * settings.diagram_size, &look))).inner;
+            if let Some(frequency) = pressed {
                 tapped = Some(frequency);
             }
         }
@@ -722,7 +784,7 @@ pub fn pinned_chord(ui: &mut Ui, name: &str, settings: &Settings, colors: &SongC
     };
     let root = chord::parse(name, ChordNotation::Standard).map(|chord| chord.root);
     let look = look_of(settings, &tuning, root);
-    diagram::card(ui, settings.is_dark, |ui| diagram::show(ui, &shown, &voicing, colors, 0.85 * settings.diagram_size, &look))
+    diagram::card(ui, settings.is_dark, |ui| diagram::show(ui, &shown, &voicing, colors, PINNED_SCALE * settings.diagram_size, &look))
 }
 
 /// The name of a chord as the player reads it: in their notation, with the signs they chose.

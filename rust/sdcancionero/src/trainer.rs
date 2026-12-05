@@ -141,13 +141,13 @@ impl Trainer {
 
     fn study(&mut self, ui: &mut Ui, settings: &Settings, colors: &SongColors) -> Option<Answer> {
         let tuning = settings.instrument.tuning();
-        ui.horizontal_wrapped(|ui| {
+        ui.horizontal(|ui| {
             ui.label("Tonalidad");
-            for (index, root) in ROOTS.iter().enumerate() {
-                if ui.selectable_label(self.key == index, shown_note(root, settings.notation, settings.accidental_signs)).clicked() {
-                    self.key = index;
+            egui::ComboBox::from_id_salt("study_key").width(70.0).height(420.0).selected_text(shown_note(ROOTS[self.key], settings.notation, settings.accidental_signs)).show_ui(ui, |ui| {
+                for (index, root) in ROOTS.iter().enumerate() {
+                    ui.selectable_value(&mut self.key, index, shown_note(root, settings.notation, settings.accidental_signs));
                 }
-            }
+            });
         });
         let made_for = (self.key, tuning.strings.clone());
         if self.study.as_ref().is_none_or(|session| session.made_for != made_for) {

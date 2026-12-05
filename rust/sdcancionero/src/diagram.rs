@@ -196,7 +196,15 @@ pub fn card_color(is_dark: bool) -> Color32 {
     }
 }
 
+/// The space between the edge of a card and its diagram.
+const CARD_MARGIN: i8 = 6;
+
+/// The room a card takes around a diagram drawn at `scale`. A row that wraps has to be told it before the card is drawn.
+pub fn card_size(scale: f32) -> Vec2 {
+    diagram_size(scale) + Vec2::splat(2.0 * CARD_MARGIN as f32)
+}
+
 /// A card around a diagram, so that several of them read as a row of separate things.
 pub fn card<R>(ui: &mut Ui, is_dark: bool, add_contents: impl FnOnce(&mut Ui) -> R) -> R {
-    egui::Frame::new().fill(card_color(is_dark)).corner_radius(8.0).inner_margin(egui::Margin::same(6)).show(ui, add_contents).inner
+    egui::Frame::new().fill(card_color(is_dark)).corner_radius(8.0).inner_margin(egui::Margin::same(CARD_MARGIN)).show(ui, add_contents).inner
 }

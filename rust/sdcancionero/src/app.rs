@@ -25,6 +25,7 @@ use crate::audio::AudioOutput;
 use crate::settings::{self, DotLabels, Instrument, Settings, SongOrder, NOTATIONS};
 use crate::song_list::{self, ListRow};
 use crate::tools::{self, SongMetronome, SongTiming, ToolTab, Tools};
+use crate::tree::Tree;
 
 mod setlists;
 use setlists::{SetlistState, SongsTab};
@@ -39,6 +40,10 @@ const DEMO_SONGS: [(&str, &str); 2] = [
     ),
     ("traditional_american-house_of_the_rising_sun.cho", include_str!("../assets/demo/traditional_american-house_of_the_rising_sun.cho")),
 ];
+
+/// What a transposed chord is spelled with, and what the dots of a diagram say, as the settings offer them.
+const FLATS: [(Option<bool>, &str); 3] = [(None, "Según el tono"), (Some(false), "Sostenidos"), (Some(true), "Bemoles")];
+const DOT_LABELS: [(DotLabels, &str); 4] = [(DotLabels::None, "Nada"), (DotLabels::Fingers, "Dedos"), (DotLabels::Notes, "Notas"), (DotLabels::Degrees, "Grados")];
 
 /// How long a message in the status line stays up.
 const STATUS_DURATION: Duration = Duration::from_secs(6);
@@ -112,6 +117,8 @@ pub struct App {
     open: Option<OpenSong>,
     editor: Option<Editor>,
     tools: Option<Tools>,
+    /// The progression tree while the tools are closed.
+    tree: Tree,
     song_metronome: Option<SongMetronome>,
     songs_tab: SongsTab,
     setlists: Vec<(String, library::Setlist)>,
@@ -153,6 +160,7 @@ impl App {
             open: None,
             editor: None,
             tools: None,
+            tree: Tree::default(),
             song_metronome: None,
             songs_tab: SongsTab::Songs,
             setlists: Vec::new(),
@@ -377,7 +385,7 @@ impl App {
 
     /// Opens the tools on `tab`, the metronome following the song on the screen if there is one.
     fn open_tools(&mut self, tab: ToolTab) {
-        let mut tools = self.tools.take().unwrap_or_else(|| Tools::new(tab));
+        let mut tools = self.tools.take().unwrap_or_else(|| Tools::new(tab, std::mem::take(&mut self.tree)));
         if let Some(open) = &self.open {
             let metadata = &open.shown.metadata;
             tools.follow(&SongTiming {
@@ -400,8 +408,10 @@ impl App {
         });
         let colors = SongColors::of(self.settings.is_dark);
         let mut answer = None;
+        let mut created = None;
         if let Some(tools) = &mut self.tools {
             answer = tools.show(ui, &self.settings, &colors);
+            created = tools.take_created_song();
         }
         // An answer of the practice is added to the totals, which are kept over every session.
         if let Some(answer) = answer {
@@ -412,8 +422,23 @@ impl App {
         }
         if leave {
             // The click never outlives its screen, and the microphone is closed with it.
-            self.tools = None;
+            self.close_tools();
             self.screen = if self.open.is_some() { Screen::Song } else { Screen::Songs };
+        }
+        // A song made of a progression opens in the editor, unsaved, as a pasted one does.
+        if let Some(text) = created {
+            self.close_tools();
+            let mut editor = Editor::new(None, text);
+            editor.saved_text = String::new();
+            self.editor = Some(editor);
+            self.screen = Screen::Editor;
+            self.say("Canción creada. Poné el título y guardá.");
+        }
+    }
+
+    fn close_tools(&mut self) {
+        if let Some(tools) = self.tools.take() {
+            self.tree = tools.into_tree();
         }
     }
 
@@ -529,28 +554,33 @@ impl App {
 
     fn songs_screen(&mut self, ui: &mut egui::Ui) {
         self.paste_into_list(ui);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.heading("SDCancionero");
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button(icons::label(icons::SETTINGS, "Ajustes")).clicked() {
-                    self.screen = Screen::Settings;
-                }
-                if ui.button(icons::label(icons::TOOLS, "Herramientas")).on_hover_text("Metrónomo, afinador y acordes").clicked() {
-                    self.open_tools(ToolTab::Metronome);
-                }
-                if ui.button(icons::label(icons::EXPORT, "Exportar zip")).clicked() {
-                    self.export_zip();
-                }
-                if ui.button(icons::label(icons::TRASH, "Vaciar")).on_hover_text("Borra todas las canciones y los repertorios").clicked() {
-                    self.is_emptying_library = true;
-                }
+            ui.add_space(12.0);
+            if ui.button(icons::label(icons::NEW, "Nueva")).clicked() {
+                self.new_song();
+            }
+            ui.menu_button(icons::label(icons::OPEN, "Biblioteca"), |ui| {
                 if ui.button(icons::label(icons::IMPORT, "Importar")).clicked() {
+                    ui.close();
                     self.import_zip();
                 }
-                if ui.button(icons::label(icons::NEW, "Nueva")).clicked() {
-                    self.new_song();
+                if ui.button(icons::label(icons::EXPORT, "Exportar zip")).clicked() {
+                    ui.close();
+                    self.export_zip();
+                }
+                ui.separator();
+                if ui.button(icons::label(icons::TRASH, "Vaciar")).on_hover_text("Borra todas las canciones y los repertorios").clicked() {
+                    ui.close();
+                    self.is_emptying_library = true;
                 }
             });
+            if ui.button(icons::label(icons::TOOLS, "Herramientas")).on_hover_text("Metrónomo, afinador y acordes").clicked() {
+                self.open_tools(ToolTab::Metronome);
+            }
+            if ui.button(icons::label(icons::SETTINGS, "Ajustes")).clicked() {
+                self.screen = Screen::Settings;
+            }
         });
         ui.horizontal(|ui| {
             ui.selectable_value(&mut self.songs_tab, SongsTab::Songs, RichText::new(icons::label(icons::SONGS, "Canciones")).size(16.0));
@@ -561,7 +591,7 @@ impl App {
             self.setlists_tab(ui);
             return;
         }
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label("Orden:");
             let mut changed = false;
             for (order, name) in [(SongOrder::Title, "Por título"), (SongOrder::Artist, "Por artista"), (SongOrder::ArtistGroups, "Agrupar por artista")] {
@@ -585,7 +615,7 @@ impl App {
             .collect();
         if self.songs.is_empty() {
             ui.add_space(24.0);
-            ui.label("La biblioteca está vacía. Importá un zip o canciones en ChordPro con el botón «Importar».");
+            ui.label("La biblioteca está vacía. Importá un zip o canciones en ChordPro desde el menú «Biblioteca» → «Importar».");
             return;
         }
         let mut chosen: Option<String> = None;
@@ -1026,11 +1056,13 @@ impl App {
             changed |= ui.checkbox(&mut self.settings.accidental_signs, "Mostrar ♯ y ♭ en lugar de # y b").changed();
             ui.end_row();
             ui.label("Al transponer");
-            ui.horizontal(|ui| {
-                changed |= ui.radio_value(&mut self.settings.prefer_flats, None, "Según el tono").changed();
-                changed |= ui.radio_value(&mut self.settings.prefer_flats, Some(false), "Sostenidos").changed();
-                changed |= ui.radio_value(&mut self.settings.prefer_flats, Some(true), "Bemoles").changed();
-            });
+            egui::ComboBox::from_id_salt("prefer_flats")
+                .selected_text(FLATS.iter().find(|(flats, _)| *flats == self.settings.prefer_flats).map(|(_, name)| *name).unwrap_or(""))
+                .show_ui(ui, |ui| {
+                    for (flats, name) in FLATS {
+                        changed |= ui.selectable_value(&mut self.settings.prefer_flats, flats, name).changed();
+                    }
+                });
             ui.end_row();
             ui.label("Instrumento");
             ui.horizontal(|ui| {
@@ -1045,11 +1077,13 @@ impl App {
             changed |= ui.add(egui::Slider::new(&mut self.settings.diagram_size, settings::MIN_DIAGRAM_SIZE..=settings::MAX_DIAGRAM_SIZE).step_by(0.1).custom_formatter(|value, _| format!("{:.0}%", value * 100.0))).changed();
             ui.end_row();
             ui.label("Puntos de los diagramas");
-            ui.horizontal(|ui| {
-                for (labels, name) in [(DotLabels::None, "Nada"), (DotLabels::Fingers, "Dedos"), (DotLabels::Notes, "Notas"), (DotLabels::Degrees, "Grados")] {
-                    changed |= ui.radio_value(&mut self.settings.dot_labels, labels, name).changed();
-                }
-            });
+            egui::ComboBox::from_id_salt("dot_labels")
+                .selected_text(DOT_LABELS.iter().find(|(labels, _)| *labels == self.settings.dot_labels).map(|(_, name)| *name).unwrap_or(""))
+                .show_ui(ui, |ui| {
+                    for (labels, name) in DOT_LABELS {
+                        changed |= ui.selectable_value(&mut self.settings.dot_labels, labels, name).changed();
+                    }
+                });
             ui.end_row();
             ui.label("Color de los puntos");
             changed |= ui
@@ -1086,13 +1120,13 @@ impl App {
         });
         ui.add_space(16.0);
         ui.separator();
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(format!("Biblioteca: {}", self.library.root().display())).small());
             if ui.small_button("Abrir carpeta").clicked() {
                 let _ = std::process::Command::new("explorer").arg(self.library.root()).spawn();
             }
         });
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui.button(icons::label(icons::IMPORT, "Importar…")).clicked() {
                 self.import_zip();
             }

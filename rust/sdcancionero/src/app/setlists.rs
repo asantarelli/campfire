@@ -177,7 +177,7 @@ impl App {
             ui.heading("Repertorio");
         });
         ui.separator();
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label("Nombre");
             changed |= ui.add(egui::TextEdit::singleline(&mut state.setlist.title).desired_width(320.0)).changed();
             ui.label("Fecha");
@@ -192,7 +192,7 @@ impl App {
             changed |= ui.add(egui::TextEdit::singleline(&mut state.setlist.description).desired_width(f32::INFINITY)).changed();
         });
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.toggle_value(&mut state.is_adding, "Agregar canciones");
             if state.is_confirming_delete {
                 ui.label("¿Eliminar este repertorio? Las canciones no se borran.");
@@ -240,17 +240,6 @@ impl App {
             for (index, song) in state.setlist.songs.iter_mut().enumerate() {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("{}.", index + 1)).color(colors.muted));
-                    let title = titles.get(index).cloned().flatten();
-                    match title {
-                        Some(title) => {
-                            if ui.link(RichText::new(title).size(16.0)).on_hover_text("Abrir").clicked() {
-                                open_index = Some(index);
-                            }
-                        }
-                        None => {
-                            ui.label(RichText::new(format!("{} (no está en la biblioteca)", song.file)).color(colors.muted));
-                        }
-                    }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.small_button("×").on_hover_text("Quitar del repertorio").clicked() {
                             remove = Some(index);
@@ -271,6 +260,16 @@ impl App {
                             song.transposition = within_range(song.transposition - 1) as i64;
                             changed = true;
                         }
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| match titles.get(index).cloned().flatten() {
+                            Some(title) => {
+                                if ui.add(egui::Button::new(RichText::new(title).size(16.0)).frame(false).truncate()).on_hover_text("Abrir").clicked() {
+                                    open_index = Some(index);
+                                }
+                            }
+                            None => {
+                                ui.add(egui::Label::new(RichText::new(format!("{} (no está en la biblioteca)", song.file)).color(colors.muted)).truncate());
+                            }
+                        });
                     });
                 });
             }

@@ -19,8 +19,7 @@ Escrito el 4 de diciembre de 2026, con la versión 5.4.2 entregada para probar.
 | 5.4.1 | Desplegables en Escalas, Ajustes (teléfono) y partitura | commit local, junto con la 5.4.2 |
 | 5.4.2 | Botones del editor agrupados, Afinador en el teléfono, "Vista" en vez de "Vista previa" | `a7a2d4a5a`, local, sin subir |
 | 5.5.0 | Tablatura en el Árbol: bajo cada sección, dedos de la mano derecha o flechas, cursor, y dentro de la canción creada | probada el 5 de diciembre, commit local, sin subir |
-
-La variante Rust (32 bits) lleva el número 5.5.0, pero no tiene la Academia, el Árbol ni los cambios de botones.
+| 5.6.0 | Variante Rust: Academia, Árbol con su tablatura y botones que ya no se cortan en ventanas angostas | probada el 5 de diciembre, commit local, sin subir |
 
 ## Pasos 1 y 2: probar y cerrar la etapa en Kotlin
 
@@ -32,7 +31,7 @@ El 5 de diciembre se agregó la tablatura del Árbol (5.5.0), a pedido, antes de
 
 ## Paso 3: portar a Rust, en este orden
 
-Cada punto se cierra con sus pruebas antes de pasar al siguiente.
+Cada punto se cierra con sus pruebas antes de pasar al siguiente. Los seis puntos quedaron hechos y probados el 5 de diciembre.
 
 1. **Lógica de la Academia** (`chordpro/training`: ejercicios de dedos, escalas, arpegios y seguimiento de notas) a los
    crates `rust/chordpro` / `rust/instruments`, traduciendo también las pruebas.
