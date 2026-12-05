@@ -17,7 +17,7 @@ Proponemos un **Editor de tablatura** propio, como herramienta a ventana complet
 se escribe se ve, suena, se imprime y se sincroniza como cualquier partitura importada, y se abre en otros programas.
 
 Del original tomamos las ideas, no el código: está pensado para el navegador, y nuestra app ya lee, dibuja y toca
-partituras. Se hace en cuatro etapas, cada una usable por sí sola.
+partituras. Se hace por etapas, cada una usable por sí sola.
 
 ## Qué tiene el original
 
@@ -29,15 +29,15 @@ Análisis hecho leyendo el código de `wiki_musical_suite.html`, sin ejecutarlo.
 | Cargar notas desde el mástil o un teclado de piano | Se elige el pulso y se toca el traste | Tomar el mástil, y sumar teclado de PC. El piano queda afuera |
 | Figuras, de redonda a semicorchea | No controla que el compás cierre | Tomar, controlando la duración del compás, y sumar silencios y puntillo |
 | Agregar y quitar compases y pulsos | Quita solo el último compás | Tomar, en cualquier lugar, y sumar copiar y pegar compases |
-| Técnicas: muerta, fantasma, palm mute, slide, vibrato | El slide y el vibrato no suenan | Tomar, en la etapa 3 |
+| Técnicas: muerta, fantasma, palm mute, slide, vibrato | El slide y el vibrato no suenan | Tomar, en la etapa 4 |
 | Nombre de acorde sobre un pulso | Recorre una lista fija | Hacerlo propio: se escribe o se elige, con su diagrama |
-| Letra por compás | Para su modo karaoke | Tomar la letra en la etapa 3. El karaoke queda afuera |
+| Letra por compás | Para su modo karaoke | Tomar la letra en la etapa 4. El karaoke queda afuera |
 | Varias pistas con silenciar y solo | Pistas de igual cantidad de compases | Tomar, en la etapa 2 |
 | Traer el Árbol de progresión a las pistas | Una pista por cada una del Árbol, con bajo de fundamental y quinta | Tomar la idea sobre nuestro Árbol: guitarra, y bajo opcional |
 | Reproducción en bucle con metrónomo | Temporizador del navegador | Ya lo tenemos, contado por muestras de audio |
-| Timbres | 8 en el selector: nylon, acero, limpia, 12 cuerdas, trémolo, saturada, piano y bajo | Etapa 4. Hoy solo imitamos la cuerda pulsada |
-| Caja de ritmos | 10 ritmos sintetizados | Etapa 4 |
-| MIDI | Importa todo a una pista, a corcheas y hasta 256 pasos; exporta la pista activa | Etapa 4, respetando pistas y figuras |
+| Timbres | 8 en el selector: nylon, acero, limpia, 12 cuerdas, trémolo, saturada, piano y bajo | Etapa 5. Hoy solo imitamos la cuerda pulsada |
+| Caja de ritmos | 10 ritmos sintetizados | Etapa 5 |
+| MIDI | Importa todo a una pista, a corcheas y hasta 256 pasos; exporta la pista activa | Etapa 5, respetando pistas y figuras |
 | Guardar | En el navegador o en un `.json` propio | Reemplazar por `.gp5` en la biblioteca |
 | Imprimir | La página del navegador | Ya tenemos impresión y exportación de partituras |
 | Maestro IA (chat) | Se conecta a un modelo de lenguaje | Afuera, como ya se había decidido |
@@ -126,12 +126,29 @@ mástil.
 |---|---|---|---|
 | 1. Escribir y guardar | 5.7.0 | Escritor `.gp5`; una pista de guitarra; notas, figuras, silencios, puntillo, compases, tempo, acordes; deshacer; escuchar; guardar | Muy alto |
 | 2. Pistas | 5.8.0 | Varias pistas, bajo, silenciar y solo, mezcla, «Traer del Árbol» | Alto |
-| 3. Expresión | 5.10.0 | Técnicas, ligaduras, letra, editar una copia de una partitura importada | Alto |
-| 4. Extras | 6.0.0 | MIDI, timbres y caja de ritmos | Alto |
+| 3. Pendientes | 5.10.0 | Lo anotado de antes, detallado en «La etapa 3» | Medio a muy alto |
+| 4. Expresión | 5.11.0 | Técnicas, ligaduras, letra, editar una copia de una partitura importada | Alto |
+| 5. Extras | 6.0.0 | MIDI, timbres y caja de ritmos | Alto |
 
 Cada etapa se entrega primero en Android y x64, y se prueba antes de seguir. **Rust (32 bits) recomendamos portarlo
 después de la etapa 2**, con el editor ya asentado, para no rehacer dos veces los cambios que salgan de las pruebas; y
 después, con cada etapa.
+
+## La etapa 3
+
+Lo que fue quedando anotado de entregas anteriores, y que entra antes de seguir con el editor. Cada punto se verifica
+al empezarlo, y se entrega en el orden de la lista, en versiones 5.10.x.
+
+1. **Partituras Guitar Pro, arreglos:** exportar a PDF una canción con partitura sale vacío; en un repertorio, una
+   partitura abre como hoja de acordes.
+2. **Ideas cortas:** tocar una nota y ver todas sus posiciones en el mástil; escuchar un acorde al tocar su diagrama en
+   la versión Kotlin (Rust ya lo tiene).
+3. **Reproductor externo:** probar los botones con Spotify premium, VLC y Poweramp, y buscar alternativas para
+   **Escuchar**. Depende de las pruebas en el teléfono.
+4. **Más formatos Guitar Pro:** leer los de las versiones 6 y 7 (`.gpx`, `.gp`) y los que vienen dentro de un zip.
+5. **Lo que le falta a Rust:** numeración Nashville y romana, transposición de tablaturas, importar PDF y Word, y
+   sincronización con la nube, que es lo más grande y se decide aparte.
+6. **Pruebas que fallan en Windows** desde antes: tres unitarias y siete de interfaz.
 
 ## Riesgos
 
@@ -145,10 +162,11 @@ después, con cada etapa.
 
 Tomadas el 5 de diciembre de 2026:
 
-- Se aprueban las cuatro etapas y su orden.
+- Se aprueban las etapas del editor y su orden.
 - Se guarda en `.gp5`.
 - Rust se porta después de la etapa 2.
-- La caja de ritmos y el MIDI entran, en la etapa 4.
+- La caja de ritmos y el MIDI entran, en la etapa 5.
+- Después de probar la 5.9.0, los pendientes pasan a ser la etapa 3, y Expresión y Extras se corren a la 4 y la 5.
 
 ## Avance de la etapa 1
 
@@ -164,4 +182,5 @@ Tomadas el 5 de diciembre de 2026:
   tablatura» en el Árbol de progresión, con o sin pista de bajo. Falta probarla en los equipos.
 - **Probada y aprobada** la 5.8.0.
 - **Hecho (versión 5.9.0):** la versión Rust (32 bits) del escritor, de la edición y de la pantalla. Los dos escritores
-  dan los mismos bytes. La etapa 3 pasa a ser la 5.10.0.
+  dan los mismos bytes.
+- **Probada y aprobada** la 5.9.0.
