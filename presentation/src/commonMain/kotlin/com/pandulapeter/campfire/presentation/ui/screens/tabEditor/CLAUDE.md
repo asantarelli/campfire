@@ -9,8 +9,8 @@
 -->
 # :presentation — ui/screens/tabEditor
 
-The tablature editor, a tool screen of its own with a switch in Settings → Features: one track, written on a neck, heard,
-and saved as a song. The editing itself is `:guitarpro`'s `editing` package; its plan and later stages are in
+The tablature editor, a tool screen of its own with a switch in Settings → Features: up to eight tracks, written on a neck
+one at a time, heard together, and saved as a song. The editing itself is `:guitarpro`'s `editing` package; its plan and later stages are in
 `documentation/plans/editor-de-tablatura.md`.
 
 ## What it opens and writes
@@ -23,6 +23,21 @@ and saved as a song. The editing itself is `:guitarpro`'s `editing` package; its
   and put back on the next start. A draft never writes a song.
 - New and Open ask before dropping unsaved changes; a score nobody touched is replaced without asking, which is also how a
   new score follows the instrument and tuning picked.
+
+## Tracks
+
+- The cursor, the sheet, the neck and the track's settings follow one written track; every track has the same measures,
+  so adding, doubling or removing a measure does it in all of them.
+- **Mute and solo are for listening only**: they are never saved nor kept in the draft, and a score brought or opened
+  starts with every track heard (`heardTracks`: a solo wins over a mute).
+- The tracks are listed beside the page or in the track sheet; only a score of two or more, on a page without that side
+  panel, also takes a row above the tools to pick one.
+- A new track is a guitar or a four-string bass, named apart from the others (`freeTrackName`). The last one stays.
+
+## From the progression tree
+
+`progressionScore` writes the tree's song as a score (its tablature as a guitar track, a bass of roots and fifths if
+asked, the sections marked) and the editor takes it as a new, unsaved score, asking first if that would drop changes.
 
 ## The screen
 

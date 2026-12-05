@@ -173,7 +173,7 @@ One line each; the detail is in the file named (`ui/` = `presentation/src/common
   player by microphone: `ui/screens/academy`.
 - The progression tree (a tool of its own) builds a song branch by branch or at random, each chord drawn; it never shows
   the default progression of the file it comes from: `ui/screens/progression`, `chordpro/progression`.
-- The tablature editor (a tool of its own) writes a one-track score on a neck, plays it, and saves it as a score song;
+- The tablature editor (a tool of its own) writes a score of tracks on a neck, plays it, and saves it as a score song;
   it opens only scores it wrote, never an imported one: `ui/screens/tabEditor`, `guitarpro`.
 - The tuner asks for the microphone only on a tap, listens only while on screen, keeps nothing: `ui/tuner`.
 - The demo library (two songs, one setlist) is planted once on a fresh install through the import: `ui/firstRun`.

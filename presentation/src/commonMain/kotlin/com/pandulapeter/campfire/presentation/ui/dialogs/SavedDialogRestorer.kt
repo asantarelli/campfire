@@ -96,6 +96,7 @@ internal class SavedDialogRestorer(
             SavedDialog.NewSetlist -> dialogHost.showDialog(DialogType.NewSetlist)
             is SavedDialog.TabDetails -> dialogHost.showDialog(DialogType.TabDetails(saved.isSaving))
             SavedDialog.TabChord -> dialogHost.showDialog(DialogType.TabChord)
+            SavedDialog.TabTrackName -> dialogHost.showDialog(DialogType.TabTrackName)
             is SavedDialog.EditSetlist -> dialogHost.showDialog(DialogType.EditSetlist(setlistOf(saved.setlistFileName) ?: return false))
             is SavedDialog.DuplicateSetlist -> dialogHost.showDialog(DialogType.DuplicateSetlist(setlistOf(saved.setlistFileName) ?: return false))
             is SavedDialog.SongPicker -> dialogHost.showDialog(DialogType.SongPicker(setlistOf(saved.setlistFileName) ?: return false))

@@ -99,10 +99,20 @@ public object GuitarProWriter {
         ).forEach(sink::intByteSizeString)
     }
 
-    /** The 64 channels of the mixer: a steel guitar on each, and drums on the tenth of every sixteen. */
+    /** The 64 channels of the mixer: a steel guitar on each but those of a bass track, and drums on the tenth of every sixteen. */
     private fun mixer(sink: ByteSink, score: Score) {
+        val bassChannels = score.tracks.withIndex()
+            .filter { (_, track) -> !track.isPercussion && track.strings.max() <= HIGHEST_BASS_STRING }
+            .flatMap { (index, _) -> TrackWriter.channelOf(index).let { listOf(it - 1, it) } }
+            .toSet()
         repeat(CHANNEL_COUNT) { channel ->
-            sink.i32(if (channel % CHANNELS_PER_PORT == PERCUSSION_INDEX) -1 else STEEL_GUITAR)
+            sink.i32(
+                when {
+                    channel % CHANNELS_PER_PORT == PERCUSSION_INDEX -> -1
+                    channel in bassChannels -> FINGERED_BASS
+                    else -> STEEL_GUITAR
+                },
+            )
             sink.u8(CHANNEL_VOLUME)
             sink.u8(CHANNEL_CENTER)
             sink.zeros(6) // No chorus, reverb, phaser nor tremolo, and two bytes no version uses.
@@ -182,6 +192,10 @@ public object GuitarProWriter {
     private const val CHANNELS_PER_PORT = 16
     private const val PERCUSSION_INDEX = 9
     private const val STEEL_GUITAR = 25
+    private const val FINGERED_BASS = 33
+
+    /** The open note of the highest string of a five or four string bass, up to which a track is heard as one. */
+    private const val HIGHEST_BASS_STRING = 48
     private const val CHANNEL_VOLUME = 13
     private const val CHANNEL_CENTER = 8
     private const val MARKER_COLOR = 0x0000FF

@@ -22,9 +22,17 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.instrument_bass
+import com.pandulapeter.campfire.presentation.resources.instrument_guitar
+import com.pandulapeter.campfire.presentation.resources.progression_generate
+import com.pandulapeter.campfire.presentation.resources.progression_random
+import com.pandulapeter.campfire.presentation.resources.progression_style_pop
+import com.pandulapeter.campfire.presentation.resources.progression_to_tab
+import com.pandulapeter.campfire.presentation.resources.progression_to_tab_bass
 import com.pandulapeter.campfire.presentation.resources.save
 import com.pandulapeter.campfire.presentation.resources.tab_editor_saved
 import com.pandulapeter.campfire.screenshots.TestWindow
+import com.pandulapeter.campfire.screenshots.openProgression
 import com.pandulapeter.campfire.screenshots.openTabEditor
 import com.pandulapeter.campfire.screenshots.runAppTest
 import com.pandulapeter.campfire.screenshots.tap
@@ -46,6 +54,24 @@ internal class TabEditorScreenTest {
         tap(hasText(string(Res.string.save)) and hasClickAction())
         waitForLibrary { savedScores().any { TITLE in it.readText() } }
         waitUntil { onAllNodes(hasText(string(Res.string.tab_editor_saved))).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `a song of the progression tree is brought into the editor with a bass track and saved`() = runAppTest {
+        openProgression()
+        tap(hasText(string(Res.string.progression_random)) and hasClickAction())
+        tap(hasText(string(Res.string.progression_style_pop)) and hasClickAction())
+        tap(hasText(string(Res.string.progression_generate)) and hasClickAction())
+        tap(hasText(string(Res.string.progression_to_tab)) and hasClickAction())
+        tap(hasText(string(Res.string.progression_to_tab_bass)) and hasClickAction())
+        onNode(hasTestTag("tabSheet")).assertIsDisplayed()
+        tap(hasText(string(Res.string.instrument_guitar)) and hasClickAction())
+        tap(hasText(string(Res.string.instrument_bass)) and hasClickAction())
+        tap(hasContentDescription(string(Res.string.save)) and hasClickAction())
+        onAllNodes(hasSetTextAction())[0].performTextInput(TITLE)
+        waitForIdle()
+        tap(hasText(string(Res.string.save)) and hasClickAction())
+        waitForLibrary { savedScores().any { TITLE in it.readText() } }
     }
 
     @Test

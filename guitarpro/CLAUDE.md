@@ -37,6 +37,9 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 - Text is written in Latin-1, or in UTF-8 where it holds what Latin-1 has not, which other programs show garbled.
 - `ScoreEditing` is the score being written, immutable, with its cursor and its undo history. **Every measure of what it
   writes stays full** of figures and rests, and a new measure has two voices, as the file will read back.
+- It writes one track of up to `MAX_TRACKS`, with the cursor on it (`onTrack`); measures are the score's, so adding,
+  doubling and removing them goes through every track. A score built by hand is timed with `withTiming`.
+- A track tuned as a bass (highest string at or under C3) is written with a bass sound on its channels.
 - `right()` gives the figure of the written beat it leaves to a longer silence with nothing written after it.
 - `measureLoop` is one measure repeated as a score of its own, which practicing a bar plays.
 - Neither has its Rust twin yet: they are ported once the editor has its tracks (`documentation/plans/editor-de-tablatura.md`).
@@ -54,10 +57,11 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 
 ## `playback/`
 
-- `PlaybackTimeline.build(score, track)` is one track in time, repeats and endings written out (`PlayOrder`): notes at the
-  pitch of the string, the capo and the fret; a tie lengthens the note before it; a dead note, a rest and percussion are
-  silent; bends, slides and the other effects are not played. Tempo belongs to the score, so a change on any track applies,
-  inside the measure it is in and to every measure after it.
+- `PlaybackTimeline.build(score, track)` is one track in time (or the `heard` ones mixed, the cursor following `track`),
+  repeats and endings written out (`PlayOrder`): notes at the pitch of the string, the capo and the fret; a tie lengthens
+  the note before it; a dead note, a rest and percussion are silent; bends, slides and the other effects are not played.
+  Tempo belongs to the score, so a change on any track applies, inside the measure it is in and to every measure after
+  it.
 - `ScoreSynth` plays it as mono samples a block at a time with plucked strings (`PluckedString`, Karplus-Strong): seeded
   noise, so every platform gets the same samples however the blocks are cut. Speed changes time, never pitch. Platform
   outputs (`ScoreSoundOutput` in `:presentation`) only move the samples to the device.
@@ -71,6 +75,7 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 - `ScoreLayouter` answers a list of `Draw`s in **staff spaces** (the distance between two lines), one `ScoreSystem` per line
   of the page; nothing names a color, a font or a size, so a window and a page of paper paint the same layout. A `Tone`
   says how much a mark matters.
+- A section marker and a tempo share a line, so at the start of a marked measure the tempo is set after the marker.
 - Signs are strokes and ellipses (`Glyphs`), not a font: nothing to bundle and no license. The staff is always a treble
   clef with an 8 under it, since a guitar sounds an octave below what it is written.
 - **A chord is its diagram, which a file may hold without a name** (an editor writes the diagram and leaves the name

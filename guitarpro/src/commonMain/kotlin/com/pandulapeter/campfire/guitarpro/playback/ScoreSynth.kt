@@ -111,7 +111,7 @@ public class ScoreSynth(
     private companion object {
         const val MIN_SPEED = 0.1
         const val MAX_SPEED = 4.0
-        const val MAX_VOICES = 24
+        const val MAX_VOICES = 48
         const val MIN_SUSTAIN_FRAMES = 64
         const val SEED_PRIME = 7919
         const val VOICE_GAIN = 0.35f

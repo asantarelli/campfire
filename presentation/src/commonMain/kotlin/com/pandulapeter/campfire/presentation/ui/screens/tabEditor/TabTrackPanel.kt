@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui.screens.tabEditor
 
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +60,13 @@ internal fun TabTrackPanel(
     val notation = (userPreferences?.chordSpelling ?: UserPreferences.ChordSpelling.Default).notation.toChordNotation()
     val controller = viewModel.tabEditor
     val editing = controller.document?.editing ?: return@Column
-    val track = editing.score.tracks.first()
+    val track = editing.score.tracks[editing.track]
+    TabTrackList(
+        editing = editing,
+        controller = controller,
+        onRename = { viewModel.dialogHost.showDialog(DialogType.TabTrackName) },
+    )
+    HorizontalDivider()
     ToolInstrumentSetting(
         instrument = userPreferences?.instrument ?: UserPreferences.Instrument.GUITAR,
         tuning = userPreferences?.instrumentTuning,

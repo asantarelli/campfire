@@ -15,19 +15,20 @@ import com.pandulapeter.campfire.guitarpro.model.QUARTER_TICKS
 import com.pandulapeter.campfire.guitarpro.model.Score
 
 /**
- * Turns one track of a score into notes in time. Bends, slides, vibrato and the rest of the effects are not played, a dead note
+ * Turns tracks of a score into notes in time. Bends, slides, vibrato and the rest of the effects are not played, a dead note
  * is silent, a tied note lengthens the one it is tied to, and a note rings for its written length at the tempo it starts in.
  */
 public object PlaybackTimeline {
 
-    public fun build(score: Score, trackIndex: Int): ScorePlayback {
-        val track = score.tracks.getOrNull(trackIndex)
+    /** @param heard the tracks that sound together; the beats a cursor stops on are those of the track at [trackIndex]. */
+    public fun build(score: Score, trackIndex: Int, heard: Collection<Int> = listOf(trackIndex)): ScorePlayback {
         val changes = tempoChanges(score)
         val measures = ArrayList<PlayedMeasure>()
         val beats = ArrayList<PlayedBeat>()
         val clicks = ArrayList<PlayedClick>()
         val notes = ArrayList<Ringing>()
-        val held = HashMap<Int, Ringing>()
+        // What is ringing on each string of each track, which a tie lengthens.
+        val held = HashMap<Pair<Int, Int>, Ringing>()
         var bpm = score.tempo.takeIf { it > 0 } ?: DEFAULT_BPM
         var clock = 0.0
         for ((position, index) in PlayOrder.of(score.headers).withIndex()) {
@@ -39,24 +40,28 @@ public object PlaybackTimeline {
             for (count in 0 until header.numerator) {
                 clicks += PlayedClick(clock + timing.msAt(count * beatTicks), isAccent = count == 0)
             }
-            val measure = track?.takeIf { !it.isPercussion }?.measures?.getOrNull(index)
-            if (track != null && measure != null) {
-                for ((voiceIndex, voice) in measure.voices.withIndex()) {
+            score.tracks.getOrNull(trackIndex)?.takeIf { !it.isPercussion }?.measures?.getOrNull(index)?.voices?.firstOrNull()?.forEach { beat ->
+                val tick = (beat.start - header.start).coerceIn(0, header.length)
+                beats += PlayedBeat(position, tick, clock + timing.msAt(tick))
+            }
+            for (number in heard) {
+                val track = score.tracks.getOrNull(number)?.takeIf { !it.isPercussion } ?: continue
+                for (voice in track.measures.getOrNull(index)?.voices.orEmpty()) {
                     for (beat in voice) {
+                        if (beat.status != BeatStatus.NORMAL) continue
                         val tick = (beat.start - header.start).coerceIn(0, header.length)
                         val start = clock + timing.msAt(tick)
-                        if (voiceIndex == 0) beats += PlayedBeat(position, tick, start)
-                        if (beat.status != BeatStatus.NORMAL) continue
                         val duration = beat.duration.ticks * timing.msPerTick(tick)
                         for (note in beat.notes) {
-                            val ringing = held[note.string]
+                            val key = number to note.string
+                            val ringing = held[key]
                             when {
-                                note.kind == NoteKind.DEAD -> held.remove(note.string)
+                                note.kind == NoteKind.DEAD -> held.remove(key)
                                 note.kind == NoteKind.TIE && ringing != null -> ringing.durationMs += duration
                                 else -> {
                                     val open = track.strings.getOrNull(note.string - 1) ?: continue
                                     val pitch = open + track.capo + note.fret
-                                    notes += Ringing(start, duration, pitch, note.string, position).also { held[note.string] = it }
+                                    notes += Ringing(start, duration, pitch, note.string, position).also { held[key] = it }
                                 }
                             }
                         }

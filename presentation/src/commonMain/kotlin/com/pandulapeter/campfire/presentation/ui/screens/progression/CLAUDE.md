@@ -27,4 +27,6 @@ The progression tree, a tool screen of its own with a switch in Settings → Fea
 - The section looked at shows its tablature under its chords, on instruments with strings, behind a chip that is on at
   first; while it plays, the eighth heard is marked in the tablature and its strings are lit on the chord's diagram.
   The bars wrap. **Create** writes the tablature into the song while the chip is on.
+- **To tablature** hands the song to the tablature editor, with or without a bass track (`ui/screens/tabEditor`). It is
+  offered where Create is, while the editor is switched on.
 - The credit line at the foot of the page stays.

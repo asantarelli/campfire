@@ -70,6 +70,14 @@ internal fun ProgressionActions(
     TextButton(enabled = !state.progression.isEmpty, onClick = { state.replace(Progression.EMPTY, section = 0) }) {
         Text(stringResource(Res.string.progression_new))
     }
+    val features by viewModel.userPreferences.collectAsStateWithLifecycle()
+    AnimatedVisibility(
+        visible = !isReadOnly && areSongsEnabled && !state.progression.isEmpty && features?.isTabEditorEnabled != false,
+        enter = fadeIn() + expandHorizontally(),
+        exit = fadeOut() + shrinkHorizontally(),
+    ) {
+        ProgressionToTab(viewModel = viewModel, state = state, chords = chords, names = names)
+    }
     AnimatedVisibility(
         visible = !isReadOnly && areSongsEnabled && !state.progression.isEmpty,
         enter = fadeIn() + expandHorizontally(),

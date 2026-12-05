@@ -62,6 +62,9 @@ internal fun lasting(beats: List<Beat>, index: Int, duration: Duration): List<Be
     return beats.take(index) + beat.copy(duration = duration) + restsOf(spare) + beats.drop(next)
 }
 
+/** A score put together by hand, with every measure and beat starting where the durations before it end, as one that is read. */
+public fun Score.withTiming(): Score = timed()
+
 /** The score with every measure and every beat starting where the durations before it end. */
 internal fun Score.timed(): Score {
     var start = QUARTER_TICKS

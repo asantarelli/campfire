@@ -48,21 +48,21 @@ internal class TrackWriter(private val sink: ByteSink) {
         sink.intByteSizeString("")
     }
 
-    /** Two channels for each track, counted from 1, leaving the drums theirs. */
-    private fun channelOf(index: Int): Int {
-        val first = index * 2
-        return (if (first + 1 >= PERCUSSION_CHANNEL - 1) first + 2 else first) + 1
-    }
+    companion object {
+        /** Two channels for each track, counted from 1, leaving the drums theirs; this is the first of the two. */
+        fun channelOf(index: Int): Int {
+            val first = index * 2
+            return (if (first + 1 >= PERCUSSION_CHANNEL - 1) first + 2 else first) + 1
+        }
 
-    private companion object {
-        const val VISIBLE = 0x08
-        const val PERCUSSION = 0x01
-        const val NAME_ROOM = 40
-        const val MAX_STRINGS = 7
-        const val PERCUSSION_CHANNEL = 10
-        const val FRET_COUNT = 24
-        const val COLOR = 0x0000FF
-        const val SHOWS_TABLATURE_NOTATION_AND_DIAGRAMS = 0x43
-        const val LOW_STRING = 35
+        private const val VISIBLE = 0x08
+        private const val PERCUSSION = 0x01
+        private const val NAME_ROOM = 40
+        private const val MAX_STRINGS = 7
+        private const val PERCUSSION_CHANNEL = 10
+        private const val FRET_COUNT = 24
+        private const val COLOR = 0x0000FF
+        private const val SHOWS_TABLATURE_NOTATION_AND_DIAGRAMS = 0x43
+        private const val LOW_STRING = 35
     }
 }

@@ -20,8 +20,11 @@ import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.guitarpro.model.Track
 
 /**
- * A score being written in its first track: the score as it stands, where the next change goes, and what it was before each one.
- * Every change answers a new value, or this one where there is nothing to change.
+ * A score being written: the score as it stands, the track written in, where the next change goes, and what it was before each
+ * one. Every change answers a new value, or this one where there is nothing to change.
+ *
+ * What a measure is (how many there are, their signatures) is every track's; its beats, strings and capo are the written
+ * track's alone.
  *
  * **Every measure stays full**: a figure made shorter leaves rests after it, one made longer takes the place of the beats that
  * follow, and one the measure has no room for is refused. Only the first voice is written in.
@@ -29,12 +32,13 @@ import com.pandulapeter.campfire.guitarpro.model.Track
 public data class ScoreEditing(
     val score: Score,
     val cursor: EditCursor = EditCursor(),
+    val track: Int = 0,
     private val past: List<Step> = emptyList(),
     private val future: List<Step> = emptyList(),
 ) {
 
-    /** The score and the cursor as they were at one moment, which an undo goes back to. */
-    public data class Step(val score: Score, val cursor: EditCursor)
+    /** The score, the cursor and the track written in as they were at one moment, which an undo goes back to. */
+    public data class Step(val score: Score, val cursor: EditCursor, val track: Int)
 
     public val canUndo: Boolean get() = past.isNotEmpty()
     public val canRedo: Boolean get() = future.isNotEmpty()
@@ -42,12 +46,35 @@ public data class ScoreEditing(
     /** The beat the cursor is on. */
     public val beat: Beat get() = beatsOf(cursor.measure)[cursor.beat]
 
-    private val stringCount get() = score.tracks.first().strings.size
-
-    private fun beatsOf(measure: Int): List<Beat> = score.tracks.first().measures[measure].voices.first()
+    private fun beatsOf(measure: Int): List<Beat> = score.tracks[track].measures[measure].voices.first()
 
     /** The cursor on [target], or on the nearest place the score has. */
-    public fun at(target: EditCursor): ScoreEditing = copy(cursor = within(score, target))
+    public fun at(target: EditCursor): ScoreEditing = copy(cursor = within(score, target, track))
+
+    /** The track at [index] written in from now on, with the cursor on its beat that is sounding where it was. */
+    public fun onTrack(index: Int): ScoreEditing {
+        if (index == track || index !in score.tracks.indices) return this
+        val beats = score.tracks[index].measures[cursor.measure].voices.first()
+        val sounding = beats.indexOfLast { it.start <= beat.start }.coerceAtLeast(0)
+        return copy(track = index, cursor = within(score, cursor.copy(beat = sounding), index))
+    }
+
+    /** A silent track strung as [strings] (MIDI notes from the first string) after the others, written in from now on. */
+    public fun addTrack(name: String, strings: List<Int>): ScoreEditing {
+        if (score.tracks.size >= MAX_TRACKS || strings.size !in STRING_COUNTS) return this
+        val added = Track(name = name, strings = strings, capo = 0, isPercussion = false, measures = score.headers.map { silentMeasure(it.length) })
+        return changeTo(score.copy(tracks = score.tracks + added), cursor.copy(beat = 0), score.tracks.size)
+    }
+
+    /** Takes the written track out; the only one of a score stays. */
+    public fun removeTrack(): ScoreEditing {
+        if (score.tracks.size == 1) return this
+        val left = score.tracks.filterIndexed { index, _ -> index != track }
+        return changeTo(score.copy(tracks = left), cursor.copy(beat = 0), track.coerceAtMost(left.lastIndex))
+    }
+
+    public fun renameTrack(name: String): ScoreEditing =
+        if (name.isBlank()) this else changeTo(score.withTrack { it.copy(name = name.trim()) })
 
     public fun up(): ScoreEditing = at(cursor.copy(string = cursor.string - 1))
 
@@ -106,16 +133,17 @@ public data class ScoreEditing(
     }
 
     /** A silent measure after the cursor's, in its signature, with the cursor on it. */
-    public fun addMeasure(): ScoreEditing = insertMeasure(silentMeasure(score.headers[cursor.measure].length))
+    public fun addMeasure(): ScoreEditing = insertMeasure { silentMeasure(score.headers[cursor.measure].length) }
 
     /** The cursor's measure again after itself, with the cursor on the copy. */
-    public fun duplicateMeasure(): ScoreEditing = insertMeasure(score.tracks.first().measures[cursor.measure])
+    public fun duplicateMeasure(): ScoreEditing = insertMeasure { it.measures[cursor.measure] }
 
     /** Takes the cursor's measure out; the only one of a score is emptied instead. */
     public fun removeMeasure(): ScoreEditing {
         val index = cursor.measure
         if (score.headers.size == 1) {
-            return changeTo(score.withBeats(index, restsOf(score.headers[index].length)))
+            val silent = silentMeasure(score.headers[index].length)
+            return changeTo(score.copy(tracks = score.tracks.map { it.copy(measures = listOf(silent)) }))
         }
         val changed = score.copy(
             headers = score.headers.filterIndexed { at, _ -> at != index },
@@ -183,22 +211,23 @@ public data class ScoreEditing(
 
     public fun undo(): ScoreEditing {
         val step = past.lastOrNull() ?: return this
-        return copy(score = step.score, cursor = step.cursor, past = past.dropLast(1), future = future + Step(score, cursor))
+        return copy(score = step.score, cursor = step.cursor, track = step.track, past = past.dropLast(1), future = future + Step(score, cursor, track))
     }
 
     public fun redo(): ScoreEditing {
         val step = future.lastOrNull() ?: return this
-        return copy(score = step.score, cursor = step.cursor, past = past + Step(score, cursor), future = future.dropLast(1))
+        return copy(score = step.score, cursor = step.cursor, track = step.track, past = past + Step(score, cursor, track), future = future.dropLast(1))
     }
 
-    private fun insertMeasure(measure: Measure): ScoreEditing {
+    /** A measure after the cursor's in every track, each holding what [measureOf] answers for it. */
+    private fun insertMeasure(measureOf: (Track) -> Measure): ScoreEditing {
         val at = cursor.measure + 1
         // A copy has the signature and the key of its original, never its repeats nor its marker.
         val source = score.headers[cursor.measure]
         val header = source.copy(isRepeatOpen = false, repeatClose = -1, repeatAlternative = 0, marker = null, keyChange = null, hasDoubleBar = false)
         val changed = score.copy(
             headers = score.headers.take(at) + header + score.headers.drop(at),
-            tracks = score.tracks.map { track -> track.copy(measures = track.measures.take(at) + measure + track.measures.drop(at)) },
+            tracks = score.tracks.map { held -> held.copy(measures = held.measures.take(at) + measureOf(held) + held.measures.drop(at)) },
         )
         return changeTo(changed, cursor.copy(measure = at, beat = 0))
     }
@@ -208,16 +237,23 @@ public data class ScoreEditing(
         return changeTo(score.withBeats(cursor.measure, beats))
     }
 
-    private fun changeTo(changed: Score, target: EditCursor = cursor): ScoreEditing {
+    private fun changeTo(changed: Score, target: EditCursor = cursor, targetTrack: Int = track): ScoreEditing {
         val timed = changed.timed()
         if (timed == score) return this
-        return copy(score = timed, cursor = within(timed, target), past = (past + Step(score, cursor)).takeLast(HISTORY_SIZE), future = emptyList())
+        return copy(
+            score = timed,
+            cursor = within(timed, target, targetTrack),
+            track = targetTrack,
+            past = (past + Step(score, cursor, track)).takeLast(HISTORY_SIZE),
+            future = emptyList(),
+        )
     }
 
-    private fun within(score: Score, target: EditCursor): EditCursor {
+    private fun within(score: Score, target: EditCursor, trackIndex: Int): EditCursor {
         val measure = target.measure.coerceIn(0, score.headers.lastIndex)
-        val beats = score.tracks.first().measures[measure].voices.first()
-        return EditCursor(measure, target.beat.coerceIn(0, beats.lastIndex), target.string.coerceIn(1, score.tracks.first().strings.size))
+        val written = score.tracks[trackIndex]
+        val beats = written.measures[measure].voices.first()
+        return EditCursor(measure, target.beat.coerceIn(0, beats.lastIndex), target.string.coerceIn(1, written.strings.size))
     }
 
     private fun Score.withBeats(measure: Int, beats: List<Beat>) = withTrack { track ->
@@ -226,12 +262,14 @@ public data class ScoreEditing(
         )
     }
 
-    /** The score with the track being written, the first, changed. */
-    private fun Score.withTrack(change: (Track) -> Track) = copy(tracks = tracks.mapIndexed { index, track -> if (index == 0) change(track) else track })
+    /** The score with the track being written changed. */
+    private fun Score.withTrack(change: (Track) -> Track) =
+        copy(tracks = tracks.mapIndexed { index, held -> if (index == track) change(held) else held })
 
     public companion object {
         public const val MAX_FRET: Int = 24
         public const val MAX_NUMERATOR: Int = 16
+        public const val MAX_TRACKS: Int = 8
         public val DENOMINATORS: List<Int> = listOf(2, 4, 8, 16)
         public val TEMPOS: IntRange = 30..300
         public val CAPOS: IntRange = 0..12

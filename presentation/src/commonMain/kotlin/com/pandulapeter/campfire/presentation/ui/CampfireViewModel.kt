@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui
 
+import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.domain.api.songs.GetTabDraftUseCase
 import com.pandulapeter.campfire.domain.api.songs.SaveTabDraftUseCase
 import com.pandulapeter.campfire.presentation.ui.chrome.toolsItemDestination
@@ -501,6 +502,12 @@ class CampfireViewModel(
     )
 
     /** The tablature editor over the song [fileName], whose score it wrote. */
+    /** The tablature editor with [score], made by another tool, which it asks about first where it has work that is not saved. */
+    internal fun openInTabEditor(score: Score) {
+        selectTopLevelDestination(CampfireDestination.TabEditor)
+        tabEditor.bring(score)
+    }
+
     internal fun openInTabEditor(fileName: String) {
         selectTopLevelDestination(CampfireDestination.TabEditor)
         tabEditor.request(fileName)

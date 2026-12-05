@@ -390,6 +390,9 @@
     <string name="progression_form_full">Intro, verses and chorus</string>
     <string name="progression_form_essential">Verse and chorus</string>
     <string name="progression_credit">Based on the progression tree of Wiki Musical, by SkofGzz.</string>
+    <string name="progression_to_tab">To tablature</string>
+    <string name="progression_to_tab_chords">Chords only</string>
+    <string name="progression_to_tab_bass">With a bass track</string>
     <plurals name="progression_bars">
         <item quantity="one">%1$d bar</item>
         <item quantity="other">%1$d bars</item>
@@ -1448,4 +1451,11 @@
     <string name="tab_editor_click">Click</string>
     <string name="tab_editor_speed">Speed</string>
     <string name="tab_editor_speed_value">%1$d%%</string>
+    <string name="tab_editor_tracks">Tracks</string>
+    <string name="tab_editor_add_track">Add a track</string>
+    <string name="tab_editor_rename_track">Rename the track</string>
+    <string name="tab_editor_remove_track">Remove the track</string>
+    <string name="tab_editor_track_name">Track name</string>
+    <string name="tab_editor_mute">Mute</string>
+    <string name="tab_editor_solo">Solo</string>
 </resources>

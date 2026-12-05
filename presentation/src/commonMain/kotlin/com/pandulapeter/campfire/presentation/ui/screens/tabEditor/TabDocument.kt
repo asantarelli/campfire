@@ -77,7 +77,9 @@ internal fun tabDocumentOf(text: String, fileName: String?): TabDocument? {
     } catch (_: Exception) {
         return null
     }
-    if (score.headers.isEmpty() || score.tracks.firstOrNull()?.measures?.any { it.voices.firstOrNull().isNullOrEmpty() } != false) return null
+    val isWritable = score.headers.isNotEmpty() && score.tracks.isNotEmpty() &&
+        score.tracks.all { track -> track.measures.all { !it.voices.firstOrNull().isNullOrEmpty() } }
+    if (!isWritable) return null
     return TabDocument(
         editing = ScoreEditing(score),
         title = metadata.title.orEmpty(),

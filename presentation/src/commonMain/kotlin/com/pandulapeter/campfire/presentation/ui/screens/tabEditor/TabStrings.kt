@@ -18,6 +18,4 @@ import com.pandulapeter.campfire.presentation.ui.instrument.instrumentTuning
  * many as a Guitar Pro track holds, and a guitar's in standard tuning for an instrument without strings.
  */
 internal fun tabStringsOf(preferences: UserPreferences?): List<Int> =
-    preferences?.instrumentTuning?.strings?.reversed()?.take(ScoreEditing.STRING_COUNTS.last)?.takeIf { it.isNotEmpty() } ?: STANDARD_GUITAR
-
-private val STANDARD_GUITAR = listOf(64, 59, 55, 50, 45, 40)
+    preferences?.instrumentTuning?.strings?.reversed()?.take(ScoreEditing.STRING_COUNTS.last)?.takeIf { it.isNotEmpty() } ?: GUITAR_STRINGS

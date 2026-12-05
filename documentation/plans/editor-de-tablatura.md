@@ -157,3 +157,9 @@ Tomadas el 5 de diciembre de 2026:
 - **Hecho (versión 5.7.0):** la herramienta «Tablatura»: pantalla (hoja, mástil, controles y teclado), guardar en la
   biblioteca, el borrador que sobrevive al cierre, los textos en los tres idiomas y las pruebas de interfaz.
 - **Probada y aprobada** la 5.7.0. Sigue la etapa 2.
+
+## Avance de la etapa 2
+
+- **Hecho (versión 5.8.0):** hasta ocho pistas (guitarra o bajo), silenciar y solo, escucha mezclada, y «A la
+  tablatura» en el Árbol de progresión, con o sin pista de bajo. Falta probarla en los equipos.
+- La versión Rust del editor y de su escritor va después de esta etapa.

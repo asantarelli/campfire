@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui.screens.tabEditor
 
+import com.pandulapeter.campfire.guitarpro.model.Score
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -60,6 +61,12 @@ internal class TabEditorController(
     var speedPercent by mutableStateOf(100)
     var isClickEnabled by mutableStateOf(false)
     var isMeasureLooped by mutableStateOf(false)
+
+    /** The tracks silenced and those heard alone: how the score is listened to, which is not saved with it. */
+    var mutedTracks by mutableStateOf(emptySet<Int>())
+        private set
+    var soloTracks by mutableStateOf(emptySet<Int>())
+        private set
 
     private var template: TabTemplate? = null
     private var isDraftRead = false
@@ -128,6 +135,31 @@ internal class TabEditorController(
         if (there.beat.notes.any { it.string == string && it.fret == fret }) there.erase() else there.write(fret)
     }
 
+    fun toggleMute(track: Int) {
+        mutedTracks = if (track in mutedTracks) mutedTracks - track else mutedTracks + track
+    }
+
+    fun toggleSolo(track: Int) {
+        soloTracks = if (track in soloTracks) soloTracks - track else soloTracks + track
+    }
+
+    fun selectTrack(index: Int) = edit { it.onTrack(index) }
+
+    /** A silent track of [strings] called [name], numbered where another is. */
+    fun addTrack(name: String, strings: List<Int>) = edit { editing ->
+        editing.addTrack(freeTrackName(name, editing.score.tracks.map { it.name }), strings)
+    }
+
+    fun removeTrack() {
+        val removed = document?.editing?.track ?: return
+        val count = document?.editing?.score?.tracks?.size
+        edit { it.removeTrack() }
+        if (document?.editing?.score?.tracks?.size != count) {
+            mutedTracks = withoutTrack(mutedTracks, removed)
+            soloTracks = withoutTrack(soloTracks, removed)
+        }
+    }
+
     fun details(title: String, artist: String) {
         val shown = document ?: return
         if (shown.title == title && shown.artist == artist) return
@@ -151,19 +183,36 @@ internal class TabEditorController(
         }
     }
 
-    /** [request] without the question, which the player has answered. */
-    fun replace(fileName: String?) {
-        scope.launch { replaceNow(fileName) }
+    /** Puts [score], made somewhere else and saved nowhere yet, in the editor, asking first as [request] does. */
+    fun bring(score: Score) {
+        scope.launch {
+            restore()
+            if (document?.isDirty == true) showDialog(DialogType.TabDiscard(fileName = null, brought = score)) else show(broughtDocument(score))
+        }
+    }
+
+    /** [request] or [bring] without the question, which the player has answered. */
+    fun replace(fileName: String?, brought: Score? = null) {
+        scope.launch { if (brought == null) replaceNow(fileName) else show(broughtDocument(brought)) }
     }
 
     private suspend fun replaceNow(fileName: String?) {
         if (fileName == null) {
-            document = template?.let(::blankTabDocument) ?: return
+            show(template?.let(::blankTabDocument) ?: return)
         } else {
             val opened = getSongContent(fileName)?.let { tabDocumentOf(text = it.text, fileName = fileName) }
                 ?: return messageSink.sendMessage(Message.ScoreUnreadable)
-            document = opened.copy(saved = opened.content)
+            show(opened.copy(saved = opened.content))
         }
+    }
+
+    private fun broughtDocument(score: Score) = TabDocument(editing = ScoreEditing(score))
+
+    /** Another score in the editor, with every track of it heard. */
+    private fun show(shown: TabDocument) {
+        document = shown
+        mutedTracks = emptySet()
+        soloTracks = emptySet()
         keepDraft()
     }
 

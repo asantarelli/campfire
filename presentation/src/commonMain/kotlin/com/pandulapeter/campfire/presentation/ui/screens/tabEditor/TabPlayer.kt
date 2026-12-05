@@ -45,7 +45,8 @@ internal class TabPlayer(
 }
 
 /**
- * The player of [editing], at the speed and with the click the editor keeps. It is made anew, and so stops, as the score changes.
+ * The player of [editing], with the tracks, the speed and the click the editor keeps; its cursor follows the track written in. It is
+ * made anew, and so stops, as the score or what is heard of it changes.
  * Null where the device has no sound output.
  */
 @Composable
@@ -54,7 +55,8 @@ internal fun rememberTabPlayer(editing: ScoreEditing, controller: TabEditorContr
     val heard = remember(editing.score, loopedMeasure) {
         if (loopedMeasure == null) editing.score else editing.score.measureLoop(index = loopedMeasure, times = LOOP_PASSES)
     }
-    val player = rememberScorePlayer(score = heard, track = 0) ?: return null
+    val tracks = heardTracks(count = editing.score.tracks.size, muted = controller.mutedTracks, soloed = controller.soloTracks)
+    val player = rememberScorePlayer(score = heard, track = editing.track, heard = tracks) ?: return null
     LaunchedEffect(player, controller.speedPercent, controller.isClickEnabled) {
         if (player.speedPercent != controller.speedPercent) player.changeSpeed(controller.speedPercent)
         if (player.isClickEnabled != controller.isClickEnabled) player.toggleClick()

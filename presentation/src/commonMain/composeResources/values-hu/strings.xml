@@ -390,6 +390,9 @@
     <string name="progression_form_full">Bevezető, versszakok, refrén</string>
     <string name="progression_form_essential">Versszak és refrén</string>
     <string name="progression_credit">A Wiki Musical akkordfája alapján, SkofGzz munkája.</string>
+    <string name="progression_to_tab">Tabulatúrába</string>
+    <string name="progression_to_tab_chords">Csak az akkordok</string>
+    <string name="progression_to_tab_bass">Basszussávval</string>
     <plurals name="progression_bars">
         <item quantity="one">%1$d ütem</item>
         <item quantity="other">%1$d ütem</item>
@@ -1447,4 +1450,11 @@
     <string name="tab_editor_click">Kattogás</string>
     <string name="tab_editor_speed">Sebesség</string>
     <string name="tab_editor_speed_value">%1$d%%</string>
+    <string name="tab_editor_tracks">Sávok</string>
+    <string name="tab_editor_add_track">Sáv hozzáadása</string>
+    <string name="tab_editor_rename_track">Sáv átnevezése</string>
+    <string name="tab_editor_remove_track">Sáv eltávolítása</string>
+    <string name="tab_editor_track_name">A sáv neve</string>
+    <string name="tab_editor_mute">Némítás</string>
+    <string name="tab_editor_solo">Szóló</string>
 </resources>

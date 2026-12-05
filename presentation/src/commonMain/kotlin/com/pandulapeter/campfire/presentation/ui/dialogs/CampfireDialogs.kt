@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui.dialogs
 
+import com.pandulapeter.campfire.presentation.ui.dialogs.tabEditor.TabTrackNameSheet
 import com.pandulapeter.campfire.presentation.resources.tab_editor_discard
 import com.pandulapeter.campfire.presentation.resources.tab_editor_discard_text
 import com.pandulapeter.campfire.presentation.resources.tab_editor_discard_title
@@ -244,6 +245,7 @@ private fun CampfireDialog(
         is DialogType.TabDetails -> TabDetailsSheet(viewModel = viewModel, dialog = dialog)
         DialogType.TabChord -> TabChordSheet(viewModel = viewModel)
         DialogType.TabTrack -> TabTrackSheet(viewModel = viewModel)
+        DialogType.TabTrackName -> TabTrackNameSheet(viewModel = viewModel)
         is DialogType.TabDiscard -> ConfirmationDialog(
             title = stringResource(Res.string.tab_editor_discard_title),
             text = stringResource(Res.string.tab_editor_discard_text),
@@ -251,7 +253,7 @@ private fun CampfireDialog(
             onDismiss = viewModel.dialogHost::dismissDialog,
             onConfirm = {
                 viewModel.dialogHost.dismissDialog()
-                viewModel.tabEditor.replace(dialog.fileName)
+                viewModel.tabEditor.replace(dialog.fileName, dialog.brought)
             },
         )
         DialogType.Instrument -> InstrumentSheet(viewModel = viewModel, dialog = DialogType.Instrument)

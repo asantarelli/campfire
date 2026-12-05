@@ -122,10 +122,12 @@ internal class ScorePlayer(
 /**
  * The player of a track of a score, or null where the device has no sound output for it. It stops with the sheet, and its position is
  * taken from the device a frame at a time while it plays.
+ *
+ * @param heard the tracks that sound; the cursor follows [track].
  */
 @Composable
-internal fun rememberScorePlayer(score: Score, track: Int): ScorePlayer? {
-    val player = remember(score, track) { scoreSoundOutput()?.let { ScorePlayer(it, PlaybackTimeline.build(score, track)) } }
+internal fun rememberScorePlayer(score: Score, track: Int, heard: List<Int> = listOf(track)): ScorePlayer? {
+    val player = remember(score, track, heard) { scoreSoundOutput()?.let { ScorePlayer(it, PlaybackTimeline.build(score, track, heard)) } }
     DisposableEffect(player) { onDispose { player?.release() } }
     val isPlaying = player?.isPlaying == true
     LaunchedEffect(player, isPlaying) {

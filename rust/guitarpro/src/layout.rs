@@ -886,7 +886,11 @@ impl Painter<'_> {
             }
             let tempo = column.beat.tempo.or_else(|| if index == 0 && position == 0 { Some(self.score.tempo) } else { None });
             if let Some(tempo) = tempo.filter(|&tempo| tempo > 0) {
-                let (x, y) = (column.x - 0.9, first - 5.4);
+                // A section marker is written on the same line, so a tempo at the start of its measure goes after it.
+                let marker = self.score.headers.get(index).and_then(|header| header.marker.as_ref()).filter(|_| position == 0);
+                // The layout measures no text: a letter of the marker is taken to be 0.75 wide, with 1 of room after it.
+                let shift = marker.map_or(0.0, |marker| marker.chars().count() as f32 * 0.75 + 1.0);
+                let (x, y) = (column.x - 0.9 + shift, first - 5.4);
                 draws.push(Draw::Ellipse { x: x + 0.5, y: y + 0.55, rx: 0.4, ry: 0.3, angle: -0.4, filled: true, width: 0.0, tone: Tone::Ink });
                 draws.push(Draw::line(x + 0.82, y + 0.55, x + 0.82, y - 0.7, 0.1));
                 draws.push(Draw::text(x + 1.5, y, format!("= {tempo}"), 0.9, Anchor::Left, TextStyle::Normal, Tone::Ink));

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui.dialogs
 
+import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.presentation.ui.dialogs.pickers.SetlistPicker
 import com.pandulapeter.campfire.presentation.ui.dialogs.pickers.SongPicker
 import com.pandulapeter.campfire.presentation.ui.dialogs.forms.toSongMetadataDraft
@@ -53,8 +54,11 @@ sealed interface DialogType {
     /** The settings of the tablature editor's track, for a window with no room for them beside the score. */
     data object TabTrack : DialogType
 
-    /** Whether to leave a score with changes that are not saved for the song [fileName], or for a new one where it is null. */
-    data class TabDiscard(val fileName: String?) : DialogType
+    /** Whether to leave a score with changes that are not saved for the score [brought], else the song [fileName], else a new one. */
+    data class TabDiscard(val fileName: String?, val brought: Score? = null) : DialogType
+
+    /** The name of the track written in the tablature editor. */
+    data object TabTrackName : DialogType
 
     data object NewSetlist : DialogType
     data object NewSong : DialogType

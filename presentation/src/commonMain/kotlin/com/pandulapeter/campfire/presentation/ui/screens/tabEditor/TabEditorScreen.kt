@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui.screens.tabEditor
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -135,6 +136,10 @@ private fun TabEditorPage(
             onSave = onSave,
             onTrack = if (hasTrackPanel) null else ({ viewModel.dialogHost.showDialog(DialogType.TabTrack) }),
         )
+        // Where the track's settings are beside the page the tracks are listed there; elsewhere a score of several has them here.
+        AnimatedVisibility(visible = !hasTrackPanel && document.editing.score.tracks.size > 1) {
+            TabTrackBar(editing = document.editing, controller = controller)
+        }
         TabEditorTools(
             editing = document.editing,
             controller = controller,
@@ -144,13 +149,14 @@ private fun TabEditorPage(
         TabSheet(
             modifier = if (isScrolling) Modifier.height(SCROLLED_SHEET_HEIGHT) else Modifier.weight(1f),
             score = document.editing.score,
+            trackIndex = document.editing.track,
             cursor = document.editing.cursor,
             heard = { player?.cursor },
             heardMeasure = if (player?.isPlaying == true) player.cursor?.measure else null,
             onSelected = { target -> controller.edit { it.at(target) } },
         )
         TabNeck(
-            strings = document.editing.score.tracks.first().strings.size,
+            strings = document.editing.score.tracks[document.editing.track].strings.size,
             selectedString = document.editing.cursor.string,
             notes = document.editing.beat.notes,
             onNote = controller::toggleNote,

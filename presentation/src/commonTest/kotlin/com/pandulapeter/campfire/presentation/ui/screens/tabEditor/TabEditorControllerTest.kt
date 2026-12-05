@@ -176,6 +176,33 @@ class TabEditorControllerTest {
         assertEquals(4, controller.document?.editing?.score?.tracks?.first()?.strings?.size)
     }
 
+    @Test
+    fun `a track added is written in, and its marks leave with it`() = runTest {
+        val controller = started()
+        controller.addTrack("Guitar", GUITAR.strings)
+        assertEquals(listOf("Guitar", "Guitar 2"), controller.document?.editing?.score?.tracks?.map { it.name })
+        controller.toggleMute(1)
+        controller.removeTrack()
+        assertEquals(emptySet(), controller.mutedTracks)
+        assertEquals(1, controller.document?.editing?.score?.tracks?.size)
+    }
+
+    @Test
+    fun `a score brought from another tool takes the place of unsaved work only once the player says so`() = runTest {
+        val controller = started()
+        val brought = blankTabDocument(TabTemplate(trackName = "Brought", strings = GUITAR.strings)).editing.score
+        controller.typeDigit(5)
+        controller.bring(brought)
+        advanceUntilIdle()
+        assertEquals(listOf(5), controller.frets())
+
+        controller.replace(fileName = null, brought = brought)
+        advanceUntilIdle()
+        assertEquals("Brought", controller.document?.editing?.score?.tracks?.first()?.name)
+        assertEquals(true, controller.document?.isDirty)
+        assertNotNull(draft)
+    }
+
     private fun song(fileName: String) = Song(
         fileName = fileName,
         title = "Mine",

@@ -60,6 +60,7 @@ import com.pandulapeter.campfire.presentation.ui.dialogs.score.drawScoreSystem
 internal fun TabSheet(
     modifier: Modifier = Modifier,
     score: Score,
+    trackIndex: Int,
     cursor: EditCursor,
     heard: () -> PlaybackCursor?,
     heardMeasure: Int?,
@@ -71,9 +72,9 @@ internal fun TabSheet(
     }
     val textMeasurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.bodyMedium
-    val layout = remember(score, maxWidth) {
+    val layout = remember(score, trackIndex, maxWidth) {
         val options = LayoutOptions(width = ScoreSizes.systemWidth(maxWidth.value, TAB_SPACE), showNotation = false)
-        ScoreLayouter.layout(score = score, trackIndex = 0, options = options)
+        ScoreLayouter.layout(score = score, trackIndex = trackIndex, options = options)
     }
     val listState = rememberLazyListState()
     val shownMeasure = heardMeasure ?: cursor.measure

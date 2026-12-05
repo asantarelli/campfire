@@ -390,6 +390,9 @@
     <string name="progression_form_full">Intro, estrofas y estribillo</string>
     <string name="progression_form_essential">Estrofa y estribillo</string>
     <string name="progression_credit">Basado en el árbol de progresión de Wiki Musical, de SkofGzz.</string>
+    <string name="progression_to_tab">A la tablatura</string>
+    <string name="progression_to_tab_chords">Solo los acordes</string>
+    <string name="progression_to_tab_bass">Con pista de bajo</string>
     <plurals name="progression_bars">
         <item quantity="one">%1$d compás</item>
         <item quantity="other">%1$d compases</item>
@@ -1448,4 +1451,11 @@
     <string name="tab_editor_click">Clic</string>
     <string name="tab_editor_speed">Velocidad</string>
     <string name="tab_editor_speed_value">%1$d%%</string>
+    <string name="tab_editor_tracks">Pistas</string>
+    <string name="tab_editor_add_track">Agregar pista</string>
+    <string name="tab_editor_rename_track">Renombrar pista</string>
+    <string name="tab_editor_remove_track">Quitar pista</string>
+    <string name="tab_editor_track_name">Nombre de la pista</string>
+    <string name="tab_editor_mute">Silenciar</string>
+    <string name="tab_editor_solo">Solo</string>
 </resources>

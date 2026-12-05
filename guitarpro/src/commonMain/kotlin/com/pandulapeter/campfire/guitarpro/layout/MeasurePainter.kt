@@ -87,7 +87,10 @@ internal class MeasurePainter(private val context: LayoutContext) {
             }
             val tempo = column.beat.tempo ?: if (index == 0 && position == 0) context.score.tempo else null
             if (tempo != null && tempo > 0) {
-                val (x, y) = (column.x - 0.9f) to (first - 5.4f)
+                // A section marker is written on the same line, so a tempo at the start of its measure goes after it.
+                val marker = context.score.headers.getOrNull(index)?.marker?.takeIf { position == 0 }
+                val shift = if (marker == null) 0f else marker.length * MARKER_LETTER + MARKER_GAP
+                val (x, y) = (column.x - 0.9f + shift) to (first - 5.4f)
                 draws += Draw.Ellipse(x + 0.5f, y + 0.55f, 0.4f, 0.3f, -0.4f, isFilled = true, width = 0f)
                 draws += Draw.Line(x + 0.82f, y + 0.55f, x + 0.82f, y - 0.7f, 0.1f)
                 draws += textOf(x + 1.5f, y, "= $tempo", 0.9f, Anchor.START, TextStyle.NORMAL, Tone.INK)
@@ -98,5 +101,11 @@ internal class MeasurePainter(private val context: LayoutContext) {
     private companion object {
         /** The tuning of a string the track does not have, so that a note on it still lands somewhere. */
         const val DEFAULT_TUNING = 40
+
+        /** The width a letter of a section marker is taken to have, since the layout measures no text. */
+        const val MARKER_LETTER = 0.75f
+
+        /** Between a section marker and the tempo written after it. */
+        const val MARKER_GAP = 1f
     }
 }
