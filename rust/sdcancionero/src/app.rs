@@ -1158,6 +1158,7 @@ impl App {
         });
         ui.add_space(8.0);
         ui.label(RichText::new(format!("SDCancionero {} · versión de Windows de 32 bits, hecha en Rust", env!("CARGO_PKG_VERSION"))).small().weak());
+        ui.label(RichText::new("Basado en Campfire, de Péter Pandula. Modificaciones de Adrián E. Santarelli (SDigitales).").small().weak());
         if changed {
             self.save_settings();
             let flats = self.settings.prefer_flats;

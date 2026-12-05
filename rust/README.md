@@ -84,6 +84,9 @@ necesitan ventana ni sonido: el metrónomo se prueba sobre diez minutos de muest
 
 ## Licencias
 
+Basada en [Campfire](https://github.com/pandulapeter/campfire), de Péter Pandula. Las modificaciones y la versión Rust son de
+Adrián E. Santarelli (SDigitales).
+
 MPL-2.0, como el resto del repositorio. Lleva las tipografías Inter y JetBrains Mono (OFL), cuyas licencias están en
 `presentation/src/commonMain/composeResources/files/licenses`. Las dependencias de Rust van enlazadas dentro del ejecutable;
 sus licencias están en cada crate.

@@ -12,6 +12,7 @@
 
 SDCancionero es un visor y editor de hojas de acordes basado en el formato de texto plano [ChordPro](https://www.chordpro.org/chordpro/chordpro-introduction/).
 Es un fork de [Campfire](https://github.com/pandulapeter/campfire), de Péter Pandula, adaptado al español y con su propia identidad.
+Las modificaciones son de Adrián E. Santarelli (SDigitales).
 
 <img src="documentation/screenshots/01.webp" width="32%" /> <img src="documentation/screenshots/02.webp" width="32%" /> <img src="documentation/screenshots/03.webp" width="32%" />
 
@@ -55,7 +56,7 @@ Si esta herramienta te ahorró tiempo, podés invitarme un café: [![Donar con P
 
 ## Licencia
 
-Copyright (c) Péter Pandula 2017-2026. Este software se distribuye bajo la
+Copyright (c) Péter Pandula 2017-2026. Modificaciones: Copyright (c) Adrián E. Santarelli (SDigitales) 2026. Este software se distribuye bajo la
 [Mozilla Public License 2.0](LICENSE).
 
 La MPL es una licencia de copyleft a nivel de archivo: se puede reutilizar cualquier parte del proyecto en otro, de código abierto o no. Si se

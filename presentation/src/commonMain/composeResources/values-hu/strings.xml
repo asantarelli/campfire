@@ -657,7 +657,8 @@
     <string name="open_source_licenses_project">A projekt oldala</string>
     <string name="open_source_licenses_license">Licenc</string>
     <string name="settings_version">%1$s verzió</string>
-    <string name="settings_created_by">A Campfire alapján, készítette Pandula Péter</string>
+    <string name="settings_created_by">A Campfire alapján, készítette Pandula Péter
+A módosításokat készítette: Adrián E. Santarelli (SDigitales)</string>
 
     <!-- Metronome screen -->
     <string name="metronome">Metronóm</string>

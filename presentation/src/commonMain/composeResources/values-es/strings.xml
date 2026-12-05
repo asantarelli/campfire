@@ -657,7 +657,8 @@
     <string name="open_source_licenses_project">Página del proyecto</string>
     <string name="open_source_licenses_license">Licencia</string>
     <string name="settings_version">Versión %1$s</string>
-    <string name="settings_created_by">Basado en Campfire, de Péter Pandula</string>
+    <string name="settings_created_by">Basado en Campfire, de Péter Pandula
+Modificaciones de Adrián E. Santarelli (SDigitales)</string>
 
     <!-- Metronome screen -->
     <string name="metronome">Metrónomo</string>
