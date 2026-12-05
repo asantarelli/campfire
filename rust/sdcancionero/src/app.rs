@@ -24,6 +24,7 @@ use crate::listen::{self, Service};
 use crate::audio::AudioOutput;
 use crate::settings::{self, DotLabels, Instrument, Settings, SongOrder, NOTATIONS};
 use crate::song_list::{self, ListRow};
+use crate::tab::{Replacement, TabEditor, TabEvent};
 use crate::tools::{self, SongMetronome, SongTiming, ToolTab, Tools};
 use crate::tree::Tree;
 
@@ -119,6 +120,7 @@ pub struct App {
     tools: Option<Tools>,
     /// The progression tree while the tools are closed.
     tree: Tree,
+    tab_editor: TabEditor,
     song_metronome: Option<SongMetronome>,
     songs_tab: SongsTab,
     setlists: Vec<(String, library::Setlist)>,
@@ -150,6 +152,7 @@ impl App {
         let settings_path = Settings::path_for(&root);
         let library = Library::open(&root).unwrap_or_else(|error| panic!("No se pudo abrir la biblioteca en {}: {error}", root.display()));
         let settings = Settings::load(&settings_path);
+        let tab_editor = TabEditor::new(settings_path.with_file_name("tab-draft.json"));
         let mut app = App {
             library,
             settings,
@@ -161,6 +164,7 @@ impl App {
             editor: None,
             tools: None,
             tree: Tree::default(),
+            tab_editor,
             song_metronome: None,
             songs_tab: SongsTab::Songs,
             setlists: Vec::new(),
@@ -235,7 +239,9 @@ impl App {
         match score_view::open(&bytes) {
             Ok(score) => {
                 let title = self.songs.iter().find(|entry| entry.file_name == file_name).map(SongEntry::display_title).unwrap_or_default();
-                self.score = Some(ScoreView::new(score, title, metadata.artist.unwrap_or_default()));
+                let mut view = ScoreView::new(score, title, metadata.artist.unwrap_or_default());
+                view.editable = guitarpro::song::is_editor_made(&metadata.custom).then(|| file_name.to_string());
+                self.score = Some(view);
                 self.screen = Screen::Score;
             }
             Err(message) => self.say(message),
@@ -410,8 +416,16 @@ impl App {
         let mut answer = None;
         let mut created = None;
         if let Some(tools) = &mut self.tools {
-            answer = tools.show(ui, &self.settings, &colors);
+            answer = tools.show(ui, &self.settings, &colors, &mut self.tab_editor, &self.library, &self.songs);
             created = tools.take_created_song();
+        }
+        match self.tab_editor.take_event() {
+            Some(TabEvent::Saved) => {
+                self.reload_songs();
+                self.say("Tablatura guardada en la biblioteca.");
+            }
+            Some(TabEvent::Failed(message)) => self.say(message),
+            None => {}
         }
         // An answer of the practice is added to the totals, which are kept over every session.
         if let Some(answer) = answer {
@@ -437,6 +451,7 @@ impl App {
     }
 
     fn close_tools(&mut self) {
+        self.tab_editor.leave();
         if let Some(tools) = self.tools.take() {
             self.tree = tools.into_tree();
         }
@@ -1154,6 +1169,10 @@ impl App {
 }
 
 impl eframe::App for App {
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.tab_editor.leave();
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let fonts = (self.settings.view_font.clone(), self.settings.editor_font.clone());
         if self.fonts_applied.as_ref() != Some(&fonts) {
@@ -1309,9 +1328,17 @@ impl eframe::App for App {
             Screen::Score => {
                 let colors = SongColors::of(self.settings.is_dark);
                 let action = self.score.as_mut().map(|score| score.show(ui, &colors, &self.settings)).unwrap_or(ScoreAction::Close);
-                if action == ScoreAction::Close {
-                    self.score = None;
-                    self.screen = Screen::Songs;
+                match action {
+                    ScoreAction::None => {}
+                    ScoreAction::Close => {
+                        self.score = None;
+                        self.screen = Screen::Songs;
+                    }
+                    ScoreAction::Edit(file_name) => {
+                        self.score = None;
+                        self.tab_editor.request(Replacement::Open(file_name), &self.settings, &self.library);
+                        self.open_tools(ToolTab::Tab);
+                    }
                 }
             }
         });

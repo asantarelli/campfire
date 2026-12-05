@@ -25,6 +25,7 @@ mod score_player;
 mod score_view;
 mod settings;
 mod song_list;
+mod tab;
 mod theme;
 mod trainer;
 mod tree;

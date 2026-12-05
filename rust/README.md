@@ -23,6 +23,11 @@ así que se puede pasar de una a otra con un zip.
   o siguiendo por el micrófono lo que se toca.
 - **Árbol de progresión:** arma una canción acorde por acorde, o al azar, con cada acorde dibujado, su ritmo, la tablatura y
   el sonido, y la pasa al editor. Basado en el de Wiki Musical, de SkofGzz, usado con su permiso.
+- **Editor de tablatura:** hasta ocho pistas (guitarra o bajo) escritas sobre el mástil o desde el teclado, con acordes,
+  silencios, deshacer, silenciar y solo, la pasa desde el árbol de progresión y la guarda en la biblioteca como `.gp5`.
+  Solo abre las que escribió.
+- **Partituras Guitar Pro:** muestra el pentagrama y la tablatura de las canciones que llevan un archivo adentro, y las
+  reproduce.
 - **Escuchar:** busca la canción en YouTube, YouTube Music o Spotify, en el navegador.
 - **Zip:** importar y exportar la biblioteca completa.
 

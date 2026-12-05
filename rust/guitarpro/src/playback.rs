@@ -115,6 +115,12 @@ impl Playback {
         self.measures.last().map_or(0.0, |measure| measure.end_ms)
     }
 
+    /// When the beat `tick` ticks into the measure `index` of the score is first heard; the start of the score where it never is.
+    pub fn millis_of(&self, index: usize, tick: u32) -> f64 {
+        let Some(position) = self.measures.iter().position(|measure| measure.index == index) else { return 0.0 };
+        self.beats.iter().find(|beat| beat.position == position && beat.tick == tick).map_or(self.measures[position].start_ms, |beat| beat.start_ms)
+    }
+
     /// The pass over a measure that `ms` falls in: the last one when it is past the end, the first when it is before it.
     pub fn position_at(&self, ms: f64) -> usize {
         self.measures.partition_point(|measure| measure.start_ms <= ms).saturating_sub(1)
@@ -201,14 +207,19 @@ fn tempo_changes(score: &Score) -> Vec<Vec<(u32, u32)>> {
 
 /// Turns one track of a score into notes in time.
 pub fn timeline(score: &Score, track_index: usize) -> Playback {
-    let track = score.tracks.get(track_index);
+    timeline_of(score, track_index, &[track_index])
+}
+
+/// Turns the `heard` tracks of a score into notes in time that sound together; the beats a cursor stops on are those of the track at
+/// `track_index`.
+pub fn timeline_of(score: &Score, track_index: usize, heard: &[usize]) -> Playback {
     let changes = tempo_changes(score);
     let mut measures: Vec<PlayedMeasure> = Vec::new();
     let mut notes: Vec<PlayedNote> = Vec::new();
     let mut beats: Vec<PlayedBeat> = Vec::new();
     let mut clicks: Vec<PlayedClick> = Vec::new();
-    // The note still ringing on each string, which a tie lengthens.
-    let mut held: HashMap<u8, usize> = HashMap::new();
+    // The note still ringing on each string of each track, which a tie lengthens.
+    let mut held: HashMap<(usize, u8), usize> = HashMap::new();
     let mut bpm = u32::try_from(score.tempo).ok().filter(|tempo| *tempo > 0).unwrap_or(DEFAULT_BPM);
     let mut clock = 0.0;
     for index in play_order(&score.headers) {
@@ -221,30 +232,29 @@ pub fn timeline(score: &Score, track_index: usize) -> Playback {
         for count in 0..header.numerator as u32 {
             clicks.push(PlayedClick { start_ms: clock + timing.ms_at(count * beat_ticks), is_accent: count == 0 });
         }
-        if let Some(measure) = track.filter(|track| !track.is_percussion).and_then(|track| track.measures.get(index)) {
-            let track = track.expect("a measure came from it");
-            for (voice_index, voice) in measure.voices.iter().enumerate() {
-                for beat in voice {
-                    let tick = beat.start.saturating_sub(header.start).min(length);
-                    let start = clock + timing.ms_at(tick);
-                    if voice_index == 0 {
-                        beats.push(PlayedBeat { position, tick, start_ms: start });
-                    }
-                    if beat.status != BeatStatus::Normal {
-                        continue;
-                    }
-                    let duration = beat.duration.ticks() as f64 * timing.ms_per_tick_at(tick);
-                    for note in &beat.notes {
-                        match (note.kind, held.get(&note.string).copied()) {
-                            (NoteKind::Dead, _) => {
-                                held.remove(&note.string);
-                            }
-                            (NoteKind::Tie, Some(ringing)) => notes[ringing].duration_ms += duration,
-                            _ => {
-                                let Some(open) = track.strings.get((note.string as usize).wrapping_sub(1)) else { continue };
-                                notes.push(PlayedNote { start_ms: start, duration_ms: duration, pitch: open + track.capo + note.fret, string: note.string });
-                                held.insert(note.string, notes.len() - 1);
-                            }
+        let written = score.tracks.get(track_index).filter(|track| !track.is_percussion);
+        for beat in written.and_then(|track| track.measures.get(index)).and_then(|measure| measure.voices.first()).into_iter().flatten() {
+            let tick = beat.start.saturating_sub(header.start).min(length);
+            beats.push(PlayedBeat { position, tick, start_ms: clock + timing.ms_at(tick) });
+        }
+        for &number in heard {
+            let Some(track) = score.tracks.get(number).filter(|track| !track.is_percussion) else { continue };
+            let Some(measure) = track.measures.get(index) else { continue };
+            for beat in measure.voices.iter().flatten().filter(|beat| beat.status == BeatStatus::Normal) {
+                let tick = beat.start.saturating_sub(header.start).min(length);
+                let start = clock + timing.ms_at(tick);
+                let duration = beat.duration.ticks() as f64 * timing.ms_per_tick_at(tick);
+                for note in &beat.notes {
+                    let key = (number, note.string);
+                    match (note.kind, held.get(&key).copied()) {
+                        (NoteKind::Dead, _) => {
+                            held.remove(&key);
+                        }
+                        (NoteKind::Tie, Some(ringing)) => notes[ringing].duration_ms += duration,
+                        _ => {
+                            let Some(open) = track.strings.get((note.string as usize).wrapping_sub(1)) else { continue };
+                            notes.push(PlayedNote { start_ms: start, duration_ms: duration, pitch: open + track.capo + note.fret, string: note.string });
+                            held.insert(key, notes.len() - 1);
                         }
                     }
                 }
@@ -266,7 +276,7 @@ const RELEASE_SECONDS: f64 = 0.04;
 const AVERAGING_DELAY: f64 = 0.5;
 const MIN_DELAY: f64 = 2.0;
 const PLUCK_GAIN: f32 = 0.9;
-const MAX_VOICES: usize = 24;
+const MAX_VOICES: usize = 48;
 const MIN_SUSTAIN_FRAMES: u64 = 64;
 const VOICE_GAIN: f32 = 0.35;
 const SOFT_LIMIT: f32 = 1.5;

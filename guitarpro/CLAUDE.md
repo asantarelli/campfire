@@ -42,7 +42,8 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 - A track tuned as a bass (highest string at or under C3) is written with a bass sound on its channels.
 - `right()` gives the figure of the written beat it leaves to a longer silence with nothing written after it.
 - `measureLoop` is one measure repeated as a score of its own, which practicing a bar plays.
-- Neither has its Rust twin yet: they are ported once the editor has its tracks (`documentation/plans/editor-de-tablatura.md`).
+- Their Rust twins are `rust/guitarpro`'s `writer.rs` and `editing.rs`. The two writers answer the same bytes for a score, which
+  the Rust tests check against files the Kotlin one wrote (`rust/guitarpro/tests/fixtures`).
 
 ## `song/`
 

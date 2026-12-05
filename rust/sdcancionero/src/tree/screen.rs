@@ -140,6 +140,16 @@ impl Tree {
             if ui.add_enabled(!self.progression.is_empty(), egui::Button::new(RichText::new("Crear canción").strong())).on_hover_text("Abre el editor con la canción, sin guardarla").clicked() {
                 self.create(context);
             }
+            ui.add_enabled_ui(!self.progression.is_empty(), |ui| {
+                ui.menu_button("A la tablatura", |ui| {
+                    for (label, with_bass) in [("Solo los acordes", false), ("Con pista de bajo", true)] {
+                        if ui.button(label).clicked() {
+                            self.to_tab(context, with_bass);
+                            ui.close();
+                        }
+                    }
+                });
+            });
             ui.separator();
             let is_playing_song = context.heard.is_some_and(|heard| heard.is_song);
             if ui.add_enabled(!self.progression.is_empty(), egui::Button::new(if is_playing_song { "Detener" } else { "▶ Tocar canción" }).selected(is_playing_song)).clicked() {
@@ -180,6 +190,22 @@ impl Tree {
     fn audition(&mut self, chord: Chord, tuning: &Tuning) {
         let pitches = self.shapes.pitches(chord, tuning);
         self.player.audition(&pitches);
+    }
+
+    /// Makes a score of the progression, for the tablature editor to take.
+    fn to_tab(&mut self, context: &Context, with_bass: bool) {
+        self.player.stop();
+        let Tree { progression, shapes, tempo, .. } = self;
+        self.brought = crate::tab::progression_score(
+            progression,
+            *tempo,
+            &context.tuning,
+            context.settings.instrument.name(),
+            with_bass.then_some("Bajo"),
+            &mut |rhythm, chord| shapes.strikes(rhythm, chord, &context.tuning),
+            &|chord| chord.name(context.prefer_flats()),
+            &|index| section_name(progression, index),
+        );
     }
 
     /// Makes the song of the progression, for the editor to open unsaved.

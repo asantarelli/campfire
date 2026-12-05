@@ -6,16 +6,18 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at
 // https://mozilla.org/MPL/2.0/.
 
-//! Guitar Pro files, read for a score to be shown: the tracks, their measures and the notes on strings and frets.
+//! Guitar Pro files, read for a score to be shown, edited and written: the tracks, their measures and the notes on strings and frets.
 //!
 //! It depends on no interface and on no file system, so every part of it is tested with plain bytes.
 
 pub mod draw;
+pub mod editing;
 mod glyphs;
 pub mod layout;
 pub mod model;
 pub mod playback;
 mod reader;
 pub mod song;
+pub mod writer;
 
 pub use reader::{read, Error};

@@ -23,6 +23,8 @@ use crate::tools::{shown_note, SongMetronome, SongTiming};
 pub enum ScoreAction {
     None,
     Close,
+    /// The score is one the tablature editor wrote, and was asked to be changed there.
+    Edit(String),
 }
 
 /// How big a staff space is on the screen, in pixels.
@@ -46,6 +48,8 @@ struct Key {
 }
 
 pub struct ScoreView {
+    /// The song file of a score the tablature editor wrote, which it can open again.
+    pub editable: Option<String>,
     score: Score,
     title: String,
     artist: String,
@@ -76,7 +80,7 @@ impl ScoreView {
         let timing = SongTiming { tempo: u32::try_from(score.tempo).ok().filter(|&tempo| tempo > 0), time: score.headers.first().map(|header| (header.numerator as u32, header.denominator as u32)) };
         let metronome = SongMetronome::for_song(&timing);
         let player = ScorePlayer::new(&score, track);
-        ScoreView { score, title, artist, track, notation: true, tab: true, rhythm: true, note_names: false, is_scrolling: false, scroll_speed: DEFAULT_SCROLL_SPEED, scroll_offset: 0.0, metronome, player, followed_system: None, space: DEFAULT_SPACE, laid_out: None }
+        ScoreView { editable: None, score, title, artist, track, notation: true, tab: true, rhythm: true, note_names: false, is_scrolling: false, scroll_speed: DEFAULT_SCROLL_SPEED, scroll_offset: 0.0, metronome, player, followed_system: None, space: DEFAULT_SPACE, laid_out: None }
     }
 
     /// The toolbar and the score. Answers what the window should do next.
@@ -86,6 +90,11 @@ impl ScoreView {
         ui.horizontal_wrapped(|ui| {
             if ui.button("← Canciones").clicked() {
                 action = ScoreAction::Close;
+            }
+            if let Some(file_name) = &self.editable {
+                if ui.button("Editar tablatura").clicked() {
+                    action = ScoreAction::Edit(file_name.clone());
+                }
             }
             ui.separator();
             let names: Vec<String> = self.score.tracks.iter().enumerate().map(|(index, track)| format!("{}. {}", index + 1, if track.name.trim().is_empty() { "Pista" } else { track.name.trim() })).collect();
@@ -225,7 +234,7 @@ fn at(origin: Pos2, space: f32, x: f32, y: f32) -> Pos2 {
     Pos2::new(origin.x + x * space, origin.y + y * space)
 }
 
-fn paint(painter: &egui::Painter, draw: &Draw, origin: Pos2, space: f32, colors: &SongColors, panel: Color32) {
+pub(crate) fn paint(painter: &egui::Painter, draw: &Draw, origin: Pos2, space: f32, colors: &SongColors, panel: Color32) {
     match draw {
         Draw::Line { x1, y1, x2, y2, width, tone } => {
             painter.line_segment([at(origin, space, *x1, *y1), at(origin, space, *x2, *y2)], Stroke::new((width * space).max(1.0), color_of(*tone, colors, panel)));

@@ -28,7 +28,9 @@ use crate::audio::{AudioInput, AudioOutput};
 use crate::diagram;
 use crate::settings::{Instrument, Settings};
 use crate::theme::{self, SongColors};
+use crate::tab::{Replacement, TabEditor};
 use crate::tree::Tree;
+use library::{Library, SongEntry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToolTab {
@@ -39,6 +41,7 @@ pub enum ToolTab {
     Trainer,
     Academy,
     Tree,
+    Tab,
 }
 
 const TIME_SIGNATURES: [(u32, u32); 8] = [(2, 4), (3, 4), (4, 4), (5, 4), (6, 8), (7, 8), (9, 8), (12, 8)];
@@ -266,24 +269,38 @@ impl Tools {
         self.tab = tab;
     }
 
-    /// Draws the tool, and answers what the practice tab was answered, for the settings to count.
-    pub fn show(&mut self, ui: &mut Ui, settings: &Settings, colors: &SongColors) -> Option<crate::trainer::Answer> {
+    /// Draws the tool, and answers what the practice tab was answered, for the settings to count. The tablature editor is the window's,
+    /// since it is kept past the tools being closed; `songs` is the library listed.
+    pub fn show(&mut self, ui: &mut Ui, settings: &Settings, colors: &SongColors, editor: &mut TabEditor, library: &Library, songs: &[SongEntry]) -> Option<crate::trainer::Answer> {
         ui.horizontal_wrapped(|ui| {
-            for (tab, label) in [(ToolTab::Metronome, "Metrónomo"), (ToolTab::Tuner, "Afinador"), (ToolTab::Chords, "Acordes"), (ToolTab::Scales, "Escalas"), (ToolTab::Trainer, "Entrenador"), (ToolTab::Academy, "Academia"), (ToolTab::Tree, "Árbol de progresión")] {
+            for (tab, label) in [(ToolTab::Metronome, "Metrónomo"), (ToolTab::Tuner, "Afinador"), (ToolTab::Chords, "Acordes"), (ToolTab::Scales, "Escalas"), (ToolTab::Trainer, "Entrenador"), (ToolTab::Academy, "Academia"), (ToolTab::Tree, "Árbol de progresión"), (ToolTab::Tab, "Tablatura")] {
                 if ui.selectable_label(self.tab == tab, RichText::new(label).size(16.0)).clicked() {
                     self.set_tab(tab);
                 }
             }
         });
         ui.separator();
+        if self.tab != ToolTab::Tab {
+            editor.leave();
+        }
         match self.tab {
+            ToolTab::Tab => {
+                let openable: Vec<(String, String)> = songs.iter().filter(|entry| guitarpro::song::is_editor_made(&entry.metadata.custom)).map(|entry| (entry.file_name.clone(), entry.display_title())).collect();
+                editor.show(ui, settings, colors, library, &openable);
+            }
             ToolTab::Metronome => self.metronome(ui, colors),
             ToolTab::Tuner => self.tuner(ui, settings, colors),
             ToolTab::Chords => self.chords(ui, settings, colors),
             ToolTab::Scales => self.scales(ui, settings, colors),
             ToolTab::Trainer => return self.trainer.show(ui, settings, colors),
             ToolTab::Academy => self.academy.show(ui, settings, colors, self.reference_pitch),
-            ToolTab::Tree => self.tree.show(ui, settings, colors),
+            ToolTab::Tree => {
+                self.tree.show(ui, settings, colors);
+                if let Some(score) = self.tree.take_brought() {
+                    editor.request(Replacement::Brought(score), settings, library);
+                    self.set_tab(ToolTab::Tab);
+                }
+            }
         }
         None
     }

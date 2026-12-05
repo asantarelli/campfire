@@ -40,9 +40,36 @@ impl ScorePlayer {
 
     /// Starts over on another track: what was playing stops.
     pub fn set_track(&mut self, score: &Score, track: usize) {
+        self.load(timeline(score, track));
+    }
+
+    /// Starts over on another playback: what was playing stops.
+    pub fn load(&mut self, playback: Playback) {
         self.pause();
-        self.playback = timeline(score, track);
+        self.playback = playback;
         self.position_ms = 0.0;
+    }
+
+    /// Plays from the beat `tick` ticks into the measure `index`.
+    pub fn play_from(&mut self, index: usize, tick: u32) {
+        self.pause();
+        self.position_ms = self.playback.millis_of(index, tick);
+        self.play();
+    }
+
+    pub fn toggle(&mut self) {
+        if self.is_playing {
+            self.pause();
+        } else {
+            self.play();
+        }
+    }
+
+    fn toggle_click(&mut self) {
+        self.is_click_enabled = !self.is_click_enabled;
+        if let Some(output) = &self.output {
+            output.set_score_click(self.is_click_enabled);
+        }
     }
 
     pub fn is_playing(&self) -> bool {
@@ -50,7 +77,7 @@ impl ScorePlayer {
     }
 
     /// Whether there is anything to hear: a track of percussion, or one with no notes, plays nothing.
-    fn can_play(&self) -> bool {
+    pub fn can_play(&self) -> bool {
         !self.playback.notes.is_empty()
     }
 
@@ -130,11 +157,7 @@ impl ScorePlayer {
     pub fn show(&mut self, ui: &mut Ui, colors: &SongColors) {
         let label = if self.is_playing { "⏸ Pausar" } else { "▶ Reproducir" };
         if ui.add_enabled(self.can_play(), egui::Button::new(label)).on_hover_text("Toca la partitura con sonido").clicked() {
-            if self.is_playing {
-                self.pause();
-            } else {
-                self.play();
-            }
+            self.toggle();
         }
         let speed = self.speed_percent;
         if ui.add_enabled(self.can_play(), egui::Button::new("−").small()).on_hover_text("Tocar más lento").clicked() {
@@ -145,10 +168,7 @@ impl ScorePlayer {
             self.change_speed(speed + SPEED_STEP);
         }
         if ui.add_enabled(self.can_play(), egui::Button::new("♩ Metrónomo").selected(self.is_click_enabled)).on_hover_text("Marca el compás junto con la partitura, siguiendo sus cambios de tempo").clicked() {
-            self.is_click_enabled = !self.is_click_enabled;
-            if let Some(output) = &self.output {
-                output.set_score_click(self.is_click_enabled);
-            }
+            self.toggle_click();
         }
         if let Some(error) = &self.error {
             ui.colored_label(colors.muted, error);

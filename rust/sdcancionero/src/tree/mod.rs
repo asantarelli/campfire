@@ -62,6 +62,8 @@ pub struct Tree {
     player: Player,
     /// The text of the song asked to be made, until the window takes it.
     created: Option<String>,
+    /// The score asked to be taken to the tablature editor, until the tools take it.
+    brought: Option<guitarpro::model::Score>,
 }
 
 impl Default for Tree {
@@ -81,6 +83,7 @@ impl Default for Tree {
             shapes: Shapes::default(),
             player: Player::default(),
             created: None,
+            brought: None,
         }
     }
 }
@@ -95,6 +98,11 @@ impl Tree {
     /// The song asked to be made of the progression, once.
     pub fn take_created(&mut self) -> Option<String> {
         self.created.take()
+    }
+
+    /// The score asked to be taken to the tablature editor, once.
+    pub fn take_brought(&mut self) -> Option<guitarpro::model::Score> {
+        self.brought.take()
     }
 
     fn current(&self) -> &Section {

@@ -126,7 +126,7 @@ mástil.
 |---|---|---|---|
 | 1. Escribir y guardar | 5.7.0 | Escritor `.gp5`; una pista de guitarra; notas, figuras, silencios, puntillo, compases, tempo, acordes; deshacer; escuchar; guardar | Muy alto |
 | 2. Pistas | 5.8.0 | Varias pistas, bajo, silenciar y solo, mezcla, «Traer del Árbol» | Alto |
-| 3. Expresión | 5.9.0 | Técnicas, ligaduras, letra, editar una copia de una partitura importada | Alto |
+| 3. Expresión | 5.10.0 | Técnicas, ligaduras, letra, editar una copia de una partitura importada | Alto |
 | 4. Extras | 6.0.0 | MIDI, timbres y caja de ritmos | Alto |
 
 Cada etapa se entrega primero en Android y x64, y se prueba antes de seguir. **Rust (32 bits) recomendamos portarlo
@@ -162,4 +162,6 @@ Tomadas el 5 de diciembre de 2026:
 
 - **Hecho (versión 5.8.0):** hasta ocho pistas (guitarra o bajo), silenciar y solo, escucha mezclada, y «A la
   tablatura» en el Árbol de progresión, con o sin pista de bajo. Falta probarla en los equipos.
-- La versión Rust del editor y de su escritor va después de esta etapa.
+- **Probada y aprobada** la 5.8.0.
+- **Hecho (versión 5.9.0):** la versión Rust (32 bits) del escritor, de la edición y de la pantalla. Los dos escritores
+  dan los mismos bytes. La etapa 3 pasa a ser la 5.10.0.

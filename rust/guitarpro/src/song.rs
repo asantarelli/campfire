@@ -25,6 +25,10 @@ pub const MARKER_NAME: &str = "score";
 /// The `{meta}` key of every line of the file's data.
 pub const DATA_NAME: &str = "score-data";
 
+/// The `{meta}` key of the line that says the tablature editor wrote the score, which is what it may write over.
+pub const EDITOR_NAME: &str = "score-editor";
+
+const EDITOR_VERSION: &str = "1";
 const FORMAT: &str = "guitarpro";
 /// How many characters of Base64 a line holds, so that no line is long enough to trouble an editor.
 const LINE_LENGTH: usize = 76;
@@ -40,6 +44,10 @@ pub fn of(bytes: &[u8], fallback_title: &str) -> Option<String> {
 
 /// The song text of `bytes` under `title` and `artist`, either of which may be blank, whatever the bytes are.
 pub fn encode(title: &str, artist: &str, bytes: &[u8]) -> String {
+    encoded(title, artist, bytes, false)
+}
+
+fn encoded(title: &str, artist: &str, bytes: &[u8], is_editor_made: bool) -> String {
     let (title, artist) = (directive_text(title), directive_text(artist));
     let mut text = String::new();
     if !title.is_empty() {
@@ -49,11 +57,49 @@ pub fn encode(title: &str, artist: &str, bytes: &[u8]) -> String {
         text.push_str(&format!("{{artist: {artist}}}\n"));
     }
     text.push_str(&format!("{{meta: {MARKER_NAME} {FORMAT}}}\n"));
+    if is_editor_made {
+        text.push_str(&format!("{{meta: {EDITOR_NAME} {EDITOR_VERSION}}}\n"));
+    }
     let data = base64_encode(bytes);
     for line in data.as_bytes().chunks(LINE_LENGTH) {
         text.push_str(&format!("{{meta: {DATA_NAME} {}}}\n", std::str::from_utf8(line).unwrap_or_default()));
     }
     text
+}
+
+/// `text` with its score, its title and its artist replaced by those of an editor-made score; every other line, such as the tags the
+/// player gave the song, is kept after them. An empty `text` makes the song of a score saved for the first time.
+pub fn replacing_score(text: &str, title: &str, artist: &str, bytes: &[u8]) -> String {
+    let kept: Vec<&str> = text.lines().filter(|line| !is_replaced(line)).collect();
+    let kept = kept.join("\n");
+    let kept = kept.trim_matches(|character| character == '\n' || character == '\r');
+    let mut written = encoded(title, artist, bytes, true);
+    if !kept.trim().is_empty() {
+        written.push_str(kept);
+        written.push('\n');
+    }
+    written
+}
+
+/// Whether a line is one a newly written score replaces: the title, the artist, or a line of the score.
+fn is_replaced(line: &str) -> bool {
+    let Some(inner) = line.trim_start().strip_prefix('{') else { return false };
+    let inner = inner.trim_start();
+    let end = inner.find(|character: char| character == ':' || character == '}' || character.is_whitespace()).unwrap_or(inner.len());
+    match &inner[..end] {
+        "title" | "t" | "artist" => true,
+        "meta" => {
+            let rest = inner[end..].trim_start_matches(|character: char| character == ':' || character.is_whitespace());
+            let key = rest.split(|character: char| character == '}' || character == ':' || character.is_whitespace()).next().unwrap_or("");
+            matches!(key, "title" | "artist" | MARKER_NAME | DATA_NAME | EDITOR_NAME)
+        }
+        _ => false,
+    }
+}
+
+/// Whether the custom metadata of a song says the tablature editor wrote its score.
+pub fn is_editor_made(custom: &BTreeMap<String, Vec<String>>) -> bool {
+    is_score(custom) && custom.get(EDITOR_NAME).is_some_and(|values| !values.is_empty())
 }
 
 /// Whether the custom metadata of a song says it is a score.
@@ -184,6 +230,19 @@ mod tests {
 "));
         assert!(!changed.contains("Someone") && !changed.contains("Old"));
         assert_eq!(bytes_of(&custom_of(&changed)), Some(b"score bytes".to_vec()));
+    }
+
+    #[test]
+    fn a_score_written_again_keeps_the_rest_of_the_song() {
+        let first = replacing_score("", "Mine", "Me", b"one");
+        assert!(is_editor_made(&custom_of(&first)));
+        let tagged = format!("{first}{{meta: tag practice}}\n{{cover: https://example.com/a.png}}\n");
+        let again = replacing_score(&tagged, "Renamed", "", b"two");
+        assert!(again.starts_with("{title: Renamed}\n{meta: score guitarpro}\n{meta: score-editor 1}\n"));
+        assert!(again.ends_with("{meta: tag practice}\n{cover: https://example.com/a.png}\n"));
+        assert!(!again.contains("Mine") && !again.contains("{artist"));
+        assert_eq!(bytes_of(&custom_of(&again)), Some(b"two".to_vec()));
+        assert!(!is_editor_made(&custom_of(&encode("T", "", b"x"))));
     }
 
     #[test]

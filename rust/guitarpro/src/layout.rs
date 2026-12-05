@@ -59,6 +59,8 @@ pub struct System {
     /// The page height a cursor runs from and to: the staves of the system, without what is written over and under them.
     pub cursor_top: f32,
     pub cursor_bottom: f32,
+    /// The page height of each line of the tablature, from the first string; empty where no tablature is drawn.
+    pub string_ys: Vec<f32>,
 }
 
 /// The stretch of a system that holds the notes of one measure, in staff spaces from the left of the page.
@@ -439,6 +441,7 @@ impl Painter<'_> {
             spans,
             cursor_top: staves.first_staff(options) - 0.5,
             cursor_bottom: join_bottom + 0.5,
+            string_ys: if options.tab { (1..=strings as u8).map(|string| staves.string_y(string)).collect() } else { Vec::new() },
         }
     }
 
