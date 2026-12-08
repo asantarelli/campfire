@@ -41,6 +41,7 @@ import com.pandulapeter.campfire.presentation.ui.CampfireViewModel
 import com.pandulapeter.campfire.presentation.ui.components.only
 import com.pandulapeter.campfire.presentation.ui.dialogs.DialogType
 import com.pandulapeter.campfire.presentation.ui.instrument.instrumentLabel
+import com.pandulapeter.campfire.presentation.ui.platform.LocalFilePicker
 
 /**
  * The tablature editor: the score being written as tablature over the neck its notes are put on, with what is written with above
@@ -114,6 +115,7 @@ private fun TabEditorPage(
     val controller = viewModel.tabEditor
     val isNarrow = maxWidth < NARROW_PAGE_WIDTH
     val isScrolling = maxHeight < PINNED_PAGE_HEIGHT
+    val filePicker = LocalFilePicker.current
     val songs by viewModel.libraryState.songsByFileName.collectAsStateWithLifecycle()
     val editableSongs = remember(songs) { songs.values.filter { it.isScore }.sortedBy { it.title.lowercase() } }
     Column(
@@ -134,6 +136,7 @@ private fun TabEditorPage(
             onUndo = { controller.edit { it.undo() } },
             onRedo = { controller.edit { it.redo() } },
             onSave = onSave,
+            onExportMidi = { controller.exportMidi(filePicker) },
             onTrack = if (hasTrackPanel) null else ({ viewModel.dialogHost.showDialog(DialogType.TabTrack) }),
             repeatButton = { TabRepeatMenu(editing = document.editing, controller = controller, isIcon = true) },
         )
@@ -164,7 +167,7 @@ private fun TabEditorPage(
             onNote = controller::toggleNote,
         )
         if (player != null) {
-            TabPlayBar(player = player, controller = controller, isNarrow = isNarrow)
+            TabPlayBar(player = player, controller = controller)
         }
     }
 }

@@ -17,6 +17,7 @@ use chordpro::parser;
 use guitarpro::editing::writable;
 use guitarpro::editing::{new_score, EditCursor, ScoreEditing, MAX_FRET};
 use guitarpro::model::{self, Score};
+use guitarpro::playback::DrumRhythm;
 use guitarpro::{song, writer};
 use library::Library;
 
@@ -172,6 +173,8 @@ pub struct Controller {
     muted: BTreeSet<usize>,
     soloed: BTreeSet<usize>,
     pub is_measure_looped: bool,
+    /// What the drum machine plays under the score, which is not saved with it.
+    pub rhythm: Option<DrumRhythm>,
     /// The digit typed last for a fret: where, what it made, and when.
     typed: Option<(EditCursor, i32, Instant)>,
     /// Where the draft is kept; `None` keeps none.

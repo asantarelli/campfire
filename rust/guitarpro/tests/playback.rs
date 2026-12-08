@@ -6,8 +6,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at
 // https://mozilla.org/MPL/2.0/.
 
-use guitarpro::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Slide, Track, QUARTER_TICKS};
-use guitarpro::playback::{play_order, timeline, Muting, PitchPoint, PlayedMeasure, PlayedNote, Playback, Synth};
+use guitarpro::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Slide, Track, TrackSound, QUARTER_TICKS};
+use guitarpro::playback::{play_order, timeline, timeline_with, Drum, DrumRhythm, Muting, PitchPoint, PlayedHit, PlayedMeasure, PlayedNote, Playback, Synth};
 
 const RATE: u32 = 48_000;
 
@@ -45,7 +45,7 @@ fn measure(start: u32, fret: i32, changes: &[(usize, i32)]) -> Measure {
 }
 
 fn score(headers: Vec<MeasureHeader>, measures: Vec<Measure>, capo: i32) -> Score {
-    let track = Track { name: "Guitar".into(), strings: vec![64, 59, 55, 50, 45, 40], capo, is_percussion: false, measures };
+    let track = Track { name: "Guitar".into(), strings: vec![64, 59, 55, 50, 45, 40], capo, is_percussion: false, measures, sound: TrackSound::Steel };
     Score { tempo: 120, headers, tracks: vec![track], ..Score::default() }
 }
 
@@ -152,7 +152,7 @@ fn a_string_that_slides_ends_at_the_pitch_it_slides_to_and_a_muted_one_dies_soon
 
 fn render_one(note: PlayedNote) -> Vec<f32> {
     let measure = PlayedMeasure { index: 0, start_ms: 0.0, end_ms: 1000.0, bpm: 60, length_ticks: 3840 };
-    let playback = Playback { notes: vec![note], measures: vec![measure], beats: Vec::new(), clicks: Vec::new() };
+    let playback = Playback { notes: vec![note], measures: vec![measure], ..Playback::default() };
     render(&mut Synth::new(&playback, RATE, 1.0), 40_000)
 }
 
@@ -286,6 +286,7 @@ fn a_click_sounds_on_the_beats_only_while_it_is_switched_on() {
         measures: vec![PlayedMeasure { index: 0, start_ms: 0.0, end_ms: 1000.0, bpm: 120, length_ticks: 3840 }],
         beats: vec![],
         clicks: vec![PlayedClick { start_ms: 0.0, is_accent: true }, PlayedClick { start_ms: 500.0, is_accent: false }],
+        hits: vec![],
     };
     assert!(render(&mut Synth::new(&playback, RATE, 1.0), 36_000).iter().all(|sample| *sample == 0.0));
     let mut synth = Synth::new(&playback, RATE, 1.0);
@@ -295,4 +296,62 @@ fn a_click_sounds_on_the_beats_only_while_it_is_switched_on() {
     assert!(heard[2_000..22_000].iter().all(|sample| *sample == 0.0));
     assert!(heard[24_000..24_500].iter().any(|sample| sample.abs() > 0.1));
     assert!(heard.iter().all(|sample| sample.abs() <= 1.0));
+}
+
+#[test]
+fn every_instrument_sounds_a_note_at_its_pitch_and_none_is_like_another() {
+    let mut heard: Vec<Vec<f32>> = Vec::new();
+    for sound in TrackSound::ALL {
+        let mut note = PlayedNote::plain(0.0, 1000.0, 57, 1);
+        note.sound = sound;
+        let samples = render_one(note);
+        // Measured where a tremolo is at its loudest, since a sound that swells matches itself better periods later.
+        let pitch = frequency_of(&samples, RATE as usize / 8);
+        assert!((pitch - 220.0).abs() < 4.0, "{sound:?}: {pitch}");
+        assert!(samples.iter().all(|sample| sample.abs() <= 1.0), "{sound:?}");
+        assert!(!heard.contains(&samples), "{sound:?}");
+        heard.push(samples);
+    }
+}
+
+#[test]
+fn every_drum_is_heard_where_it_is_struck() {
+    for drum in Drum::ALL {
+        let measure = PlayedMeasure { index: 0, start_ms: 0.0, end_ms: 1000.0, bpm: 60, length_ticks: 3840 };
+        let playback = Playback { measures: vec![measure], hits: vec![PlayedHit { start_ms: 100.0, drum, gain: 1.0 }], ..Playback::default() };
+        let samples = render(&mut Synth::new(&playback, RATE, 1.0), 12_000);
+        let start = RATE as usize / 10;
+        assert!(samples[..start].iter().all(|sample| *sample == 0.0), "{drum:?}");
+        assert!(samples[start..].iter().any(|sample| sample.abs() > 0.02), "{drum:?}");
+        assert!(samples.iter().all(|sample| sample.abs() <= 1.0), "{drum:?}");
+    }
+}
+
+#[test]
+fn the_drum_machine_goes_round_under_every_measure_and_stays_inside_it() {
+    let two = score(vec![plain(960), plain(4800)], vec![measure(960, 0, &[]), measure(4800, 0, &[])], 0);
+    assert!(timeline(&two, 0).hits.is_empty());
+    let kicks: Vec<i64> = timeline_with(&two, 0, &[0], Some(DrumRhythm::Pop))
+        .hits
+        .iter()
+        .filter(|hit| hit.drum == Drum::Kick)
+        .map(|hit| hit.start_ms.round() as i64)
+        .collect();
+    assert_eq!(kicks, vec![0, 500, 1000, 1500, 2000, 2500, 3000, 3500]);
+    for rhythm in DrumRhythm::ALL {
+        for length in [1920, 2880, 3840, 6720] {
+            let strokes = rhythm.strokes(length);
+            assert!(!strokes.is_empty() && strokes.iter().all(|stroke| stroke.0 < length), "{rhythm:?} in {length}");
+        }
+    }
+}
+
+#[test]
+fn the_notes_of_a_percussion_track_are_strokes_of_the_drums_their_frets_name() {
+    let mut drums = score(vec![plain(960)], vec![measure(960, 38, &[])], 0);
+    drums.tracks[0].is_percussion = true;
+    let playback = timeline(&drums, 0);
+    assert!(playback.notes.is_empty());
+    assert_eq!(playback.hits.len(), 4);
+    assert!(playback.hits.iter().all(|hit| hit.drum == Drum::Snare));
 }

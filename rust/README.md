@@ -27,9 +27,10 @@ así que se puede pasar de una a otra con un zip.
   silencios, insertar corriendo lo que sigue, repeticiones, deshacer, silenciar y solo, la pasa desde el árbol de progresión y la guarda en la biblioteca como `.gp5`.
   Técnicas (ligaduras, hammer-on y pull-off, slide, vibrato, palm mute, dejar sonar, notas muertas y fantasma, acentos), que
   también suenan, y la letra debajo de la tablatura. Las partituras importadas se abren como una copia: la original no se toca.
+  Cada pista elige su sonido, una caja de ritmos acompaña lo que se escucha, y la partitura se exporta a MIDI.
 - **Partituras Guitar Pro:** muestra el pentagrama y la tablatura de las canciones que llevan un archivo adentro, y las
-  reproduce. Importa archivos `.gp3`, `.gp4`, `.gp5`, `.gpx` (Guitar Pro 6) y `.gp` (7 y 8); los dos últimos se guardan
-  convertidos al formato de Guitar Pro 5.
+  reproduce. Importa archivos `.gp3`, `.gp4`, `.gp5`, `.gpx` (Guitar Pro 6), `.gp` (7 y 8) y MIDI (`.mid`); los tres
+  últimos se guardan convertidos al formato de Guitar Pro 5.
 - **Escuchar:** busca la canción en YouTube, YouTube Music o Spotify, en el navegador.
 - **Zip:** importar y exportar la biblioteca completa.
 - **PDF:** exportar una canción, una partitura o un repertorio entero (cada canción en su página y en el tono del repertorio),

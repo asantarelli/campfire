@@ -23,11 +23,14 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import com.pandulapeter.campfire.data.model.importing.ImportedFile
+import com.pandulapeter.campfire.data.model.library.ExportedFile
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.close
 import com.pandulapeter.campfire.presentation.resources.done
 import com.pandulapeter.campfire.presentation.resources.import_files
 import com.pandulapeter.campfire.presentation.resources.import_review_confirm
@@ -39,16 +42,23 @@ import com.pandulapeter.campfire.presentation.resources.progression_style_pop
 import com.pandulapeter.campfire.presentation.resources.progression_to_tab
 import com.pandulapeter.campfire.presentation.resources.progression_to_tab_bass
 import com.pandulapeter.campfire.presentation.resources.save
+import com.pandulapeter.campfire.presentation.resources.song_editor_menu_more
 import com.pandulapeter.campfire.presentation.resources.songs_new_song
+import com.pandulapeter.campfire.presentation.resources.tab_editor_drums
+import com.pandulapeter.campfire.presentation.resources.tab_editor_drums_rock
 import com.pandulapeter.campfire.presentation.resources.tab_editor_edit
+import com.pandulapeter.campfire.presentation.resources.tab_editor_export_midi
 import com.pandulapeter.campfire.presentation.resources.tab_editor_lyrics
 import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat
 import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_close
 import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open
 import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open_remove
 import com.pandulapeter.campfire.presentation.resources.tab_editor_saved
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_piano
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_steel
 import com.pandulapeter.campfire.presentation.resources.tab_editor_technique
 import com.pandulapeter.campfire.presentation.resources.tab_editor_technique_vibrato
+import com.pandulapeter.campfire.presentation.resources.tab_editor_track
 import com.pandulapeter.campfire.screenshots.TestWindow
 import com.pandulapeter.campfire.screenshots.openProgression
 import com.pandulapeter.campfire.screenshots.openTabEditor
@@ -56,9 +66,12 @@ import com.pandulapeter.campfire.screenshots.runAppTest
 import com.pandulapeter.campfire.screenshots.tap
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 internal class TabEditorScreenTest {
@@ -131,6 +144,35 @@ internal class TabEditorScreenTest {
         tap(menu)
         tap(hasText(string(Res.string.tab_editor_lyrics)) and hasClickAction())
         onNode(hasSetTextAction()).assertTextContains(TITLE)
+    }
+
+    @Test
+    fun `the sound of the track and the drums are chosen and the score is exported as MIDI on a phone`() {
+        val exported = CopyOnWriteArrayList<ExportedFile>()
+        runAppTest(window = TestWindow.PHONE, onFileSaved = { exported += it }) {
+            openTabEditor()
+            onNode(hasTestTag("tabNeck")).performTouchInput { click(Offset(x = 100f, y = 30f)) }
+            waitForIdle()
+            onNode(hasText(string(Res.string.tab_editor_drums)) and hasClickAction()).performScrollTo().performClick()
+            waitForIdle()
+            tap(hasText(string(Res.string.tab_editor_drums_rock)) and hasClickAction())
+            onNode(hasText(string(Res.string.tab_editor_drums_rock)) and hasClickAction()).assertIsDisplayed()
+            val more = hasContentDescription(string(Res.string.song_editor_menu_more)) and hasClickAction()
+            onNode(more).performScrollTo().performClick()
+            waitForIdle()
+            tap(hasText(string(Res.string.tab_editor_track)) and hasClickAction())
+            onNode(hasText(string(Res.string.tab_editor_sound_steel)) and hasClickAction()).performScrollTo().performClick()
+            waitForIdle()
+            tap(hasText(string(Res.string.tab_editor_sound_piano)) and hasClickAction())
+            onNode(hasText(string(Res.string.tab_editor_sound_piano)) and hasClickAction()).assertIsDisplayed()
+            tap(hasContentDescription(string(Res.string.close)) and hasClickAction())
+            onNode(more).performScrollTo().performClick()
+            waitForIdle()
+            tap(hasText(string(Res.string.tab_editor_export_midi)) and hasClickAction())
+            waitUntil { exported.isNotEmpty() }
+            assertEquals("MThd", exported.single().bytes.decodeToString(0, 4))
+            assertTrue(exported.single().name.endsWith(".mid"))
+        }
     }
 
     @Test

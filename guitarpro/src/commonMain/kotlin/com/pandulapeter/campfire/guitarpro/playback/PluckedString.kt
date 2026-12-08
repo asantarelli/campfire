@@ -9,8 +9,11 @@
  */
 package com.pandulapeter.campfire.guitarpro.playback
 
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.pow
+import kotlin.math.tanh
 import kotlin.random.Random
 
 /**
@@ -22,33 +25,31 @@ import kotlin.random.Random
  * A muted string starts duller and dies sooner. One whose pitch moves ([curve]) is read faster or slower than it vibrates.
  */
 internal class PluckedString(
-    pitch: Int,
-    sampleRate: Int,
-    private val sustainFrames: Int,
+    frequency: Double,
+    private val sampleRate: Int,
+    sustainFrames: Int,
     seed: Int,
-    private val gain: Float = 1f,
+    gain: Float = 1f,
     muting: Muting = Muting.NONE,
     private val curve: PitchCurve? = null,
-) {
+    private val tone: StringTone,
+) : Voice(sustainFrames, sampleRate, gain) {
 
-    private val frequency = 440.0 * 2.0.pow((pitch - A4_PITCH) / 12.0)
     private val delay = (sampleRate / frequency - AVERAGING_DELAY).coerceAtLeast(MIN_DELAY)
     private val length = floor(delay).toInt()
     private val tuning = ((1.0 - (delay - length)) / (1.0 + (delay - length))).toFloat()
     private val halfLife = when (muting) {
-        Muting.NONE -> HALF_LIFE_SECONDS
+        Muting.NONE -> tone.halfLife
         Muting.PALM -> PALM_HALF_LIFE_SECONDS
         Muting.DEAD -> DEAD_HALF_LIFE_SECONDS
     }
     private val decay = 0.5.pow(1.0 / (frequency * halfLife)).toFloat()
     private val line = FloatArray(length)
-    private val releaseFrames = (sampleRate * RELEASE_SECONDS).toInt().coerceAtLeast(1)
-    private val lastFrame = sustainFrames + releaseFrames
     private var index = 0
     private var previous = 0f
     private var allPassIn = 0f
     private var allPassOut = 0f
-    private var age = 0
+    private var warmed = 0f
 
     /** The two samples of the string a moving pitch is read between, and how far from the first. */
     private var current = 0f
@@ -58,7 +59,7 @@ internal class PluckedString(
     init {
         val random = Random(seed)
         // The hand on a muted string takes the brightness of the pluck, and the noise kept is what is left of it.
-        val kept = if (muting == Muting.NONE) 0.5f else MUTED_SMOOTHING
+        val kept = if (muting == Muting.NONE) tone.smoothing else maxOf(tone.smoothing, MUTED_SMOOTHING)
         var last = 0f
         for (i in line.indices) {
             // Smoothed, so that the pluck is a soft one rather than a hiss.
@@ -71,17 +72,15 @@ internal class PluckedString(
         }
     }
 
-    val isFinished: Boolean get() = age >= lastFrame
-
-    /** Adds the next [count] frames of the string to [out] from [offset]. */
-    fun mixInto(out: FloatArray, offset: Int, count: Int) {
-        for (i in 0 until minOf(count, lastFrame - age)) {
-            val sound = if (curve == null) vibrate() else bent(curve)
-            // Let go of the string over a short fade so that the end of a note does not click.
-            val fade = if (age < sustainFrames) 1f else 1f - (age - sustainFrames).toFloat() / releaseFrames
-            out[offset + i] += sound * fade * gain
-            age++
+    override fun next(): Float {
+        var sound = if (curve == null) vibrate() else bent(curve)
+        if (tone.warmth > 0f) {
+            warmed += (sound - warmed) * (1f - tone.warmth)
+            sound = warmed
         }
+        if (tone.drive > 0f) sound = tanh(sound * tone.drive)
+        if (tone.tremolo > 0f) sound *= 1f - tone.tremolo * (0.5f - 0.5f * cos(2.0 * PI * TREMOLO_HERTZ * age / sampleRate).toFloat())
+        return sound * tone.level
     }
 
     /** The next sample of the string as it was struck. */
@@ -110,12 +109,10 @@ internal class PluckedString(
     }
 
     private companion object {
-        const val A4_PITCH = 69
-        const val HALF_LIFE_SECONDS = 1.5
         const val PALM_HALF_LIFE_SECONDS = 0.12
         const val DEAD_HALF_LIFE_SECONDS = 0.02
         const val MUTED_SMOOTHING = 0.7f
-        const val RELEASE_SECONDS = 0.04
+        const val TREMOLO_HERTZ = 6.0
 
         /** The half sample the averaging filter holds each trip round the line. */
         const val AVERAGING_DELAY = 0.5

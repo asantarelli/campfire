@@ -37,13 +37,14 @@ const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx
 /// The song text holding the score of `bytes`, titled by the file and credited to the artist it names, or `fallback_title` for a title
 /// it names none; `None` where the bytes are not a score that can be read, which is not worth keeping.
 ///
-/// A Guitar Pro 3 to 5 file is held as it is. One of Guitar Pro 6 or later (see `gpif`) is held as the Guitar Pro 5 file written
-/// from what was read of it, which is what every part of the app opens.
+/// A Guitar Pro 3 to 5 file is held as it is. One of Guitar Pro 6 or later (see `gpif`) and a MIDI file (see `midi`) are held as the
+/// Guitar Pro 5 file written from what was read of them, which is what every part of the app opens.
 pub fn of(bytes: &[u8], fallback_title: &str) -> Option<String> {
+    let written = |score: crate::model::Score| crate::writer::write(&score).map(|file| (score, file));
     let (score, file) = if crate::gpif::reads(bytes) {
-        let score = crate::gpif::read(bytes).ok()?;
-        let file = crate::writer::write(&score)?;
-        (score, file)
+        written(crate::gpif::read(bytes).ok()?)?
+    } else if crate::midi::reads(bytes) {
+        written(crate::midi::read(bytes).ok()?)?
     } else {
         (crate::read(bytes).ok()?, bytes.to_vec())
     };

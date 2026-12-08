@@ -76,9 +76,9 @@ impl ScorePlayer {
         self.is_playing
     }
 
-    /// Whether there is anything to hear: a track of percussion, or one with no notes, plays nothing.
+    /// Whether there is anything to hear: a track with no notes plays nothing, unless the drum machine is on.
     pub fn can_play(&self) -> bool {
-        !self.playback.notes.is_empty()
+        !self.playback.notes.is_empty() || !self.playback.hits.is_empty()
     }
 
     /// Where the cursor is, or `None` before the first play and after the last note.

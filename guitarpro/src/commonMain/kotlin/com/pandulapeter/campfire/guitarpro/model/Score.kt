@@ -61,6 +61,8 @@ public data class Track(
     val isPercussion: Boolean,
     /** One per measure of the score. */
     val measures: List<Measure>,
+    /** Nothing a drum track is heard with. */
+    val sound: TrackSound = TrackSound.of(strings),
 )
 
 public data class Measure(

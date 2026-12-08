@@ -31,6 +31,7 @@ import com.pandulapeter.campfire.data.model.song.Song
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.resources.Res
 import com.pandulapeter.campfire.presentation.resources.ic_add
+import com.pandulapeter.campfire.presentation.resources.ic_export
 import com.pandulapeter.campfire.presentation.resources.ic_more
 import com.pandulapeter.campfire.presentation.resources.ic_redo
 import com.pandulapeter.campfire.presentation.resources.ic_save
@@ -42,6 +43,7 @@ import com.pandulapeter.campfire.presentation.resources.song_editor_menu_more
 import com.pandulapeter.campfire.presentation.resources.song_editor_redo
 import com.pandulapeter.campfire.presentation.resources.song_editor_undo
 import com.pandulapeter.campfire.presentation.resources.tab_editor_details
+import com.pandulapeter.campfire.presentation.resources.tab_editor_export_midi
 import com.pandulapeter.campfire.presentation.resources.tab_editor_new
 import com.pandulapeter.campfire.presentation.resources.tab_editor_nothing_to_open
 import com.pandulapeter.campfire.presentation.resources.tab_editor_open
@@ -74,6 +76,7 @@ internal fun TabEditorHeader(
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onSave: () -> Unit,
+    onExportMidi: () -> Unit,
     onTrack: (() -> Unit)?,
     repeatButton: @Composable () -> Unit,
 ) = Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -95,6 +98,9 @@ internal fun TabEditorHeader(
                 }
             },
         ) { select -> SongsToOpen(editableSongs) { song -> select { onOpen(song.fileName) } } }
+        IconButton(onClick = onExportMidi) {
+            Icon(painter = painterResource(Res.drawable.ic_export), contentDescription = stringResource(Res.string.tab_editor_export_midi))
+        }
     }
     if (isNarrow) repeatButton()
     IconButton(onClick = onUndo, enabled = canUndo) {
@@ -107,6 +113,7 @@ internal fun TabEditorHeader(
             onNew = onNew,
             onOpen = onOpen,
             onRedo = onRedo,
+            onExportMidi = onExportMidi,
             onTrack = onTrack,
         )
     } else {
@@ -160,6 +167,7 @@ private fun MoreMenu(
     onNew: () -> Unit,
     onOpen: (fileName: String) -> Unit,
     onRedo: () -> Unit,
+    onExportMidi: () -> Unit,
     onTrack: (() -> Unit)?,
 ) = OverflowMenu(
     button = { open ->
@@ -186,6 +194,11 @@ private fun MoreMenu(
             onClick = { select(onTrack) },
         )
     }
+    DropdownMenuItem(
+        text = { Text(stringResource(Res.string.tab_editor_export_midi)) },
+        leadingIcon = { Icon(painter = painterResource(Res.drawable.ic_export), contentDescription = null) },
+        onClick = { select(onExportMidi) },
+    )
     HorizontalDivider()
     SongsToOpen(editableSongs) { song -> select { onOpen(song.fileName) } }
 }

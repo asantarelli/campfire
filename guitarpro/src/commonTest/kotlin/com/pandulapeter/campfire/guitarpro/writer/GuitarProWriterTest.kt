@@ -24,6 +24,7 @@ import com.pandulapeter.campfire.guitarpro.model.QUARTER_TICKS
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.guitarpro.model.Slide
 import com.pandulapeter.campfire.guitarpro.model.Track
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 import com.pandulapeter.campfire.guitarpro.reader.GuitarProReader
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,6 +112,13 @@ class GuitarProWriterTest {
             beats(QUARTER_TICKS * 9, rest.copy(duration = Duration(2, isDotted = true))),
         )
         assertWrittenAndReadBack(scoreOf(headers, measures, measures))
+    }
+
+    @Test
+    fun `the sound of each track is read back`() {
+        val measure = beats(QUARTER_TICKS, beat(1, note(1, 0)))
+        val base = scoreOf(listOf(header(0)), listOf(measure))
+        assertWrittenAndReadBack(base.copy(tracks = TrackSound.entries.map { base.tracks.single().copy(name = it.name, sound = it) }))
     }
 
     @Test

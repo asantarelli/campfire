@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.guitarpro.playback
 
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.test.Test
@@ -131,6 +132,33 @@ class ScoreSynthTest {
         assertTrue(!synth.isFinished)
         render(synth, 4_000 * rate / 1000 + 10)
         assertTrue(synth.isFinished)
+    }
+
+    @Test
+    fun `every instrument sounds a note at its pitch and no louder than the output can hold`() {
+        for (sound in TrackSound.entries) {
+            val samples = render(ScoreSynth(playbackOf(note(57).copy(sound = sound)), rate), 20_000)
+            // Measured where a tremolo is at its loudest, since a sound that swells matches itself better periods later.
+            assertEquals(220.0, frequencyOf(samples, 6_000), 4.0, sound.name)
+            assertTrue(samples.all { abs(it) <= 1f }, sound.name)
+        }
+    }
+
+    @Test
+    fun `no two instruments are the same samples`() {
+        val sounds = TrackSound.entries.map { sound -> render(ScoreSynth(playbackOf(note(52).copy(sound = sound)), rate), 12_000).toList() }
+        assertEquals(sounds.size, sounds.toSet().size)
+    }
+
+    @Test
+    fun `every drum is heard where it is struck`() {
+        for (drum in Drum.entries) {
+            val playback = ScorePlayback(emptyList(), listOf(PlayedMeasure(0, 0.0, 4000.0, 120, 4, 4)), emptyList(), hits = listOf(PlayedHit(100.0, drum)))
+            val samples = render(ScoreSynth(playback, rate), 12_000)
+            assertTrue(samples.take(4_800).all { it == 0f }, drum.name)
+            assertTrue(samples.drop(4_800).any { abs(it) > 0.02f }, drum.name)
+            assertTrue(samples.all { abs(it) <= 1f }, drum.name)
+        }
     }
 
     @Test

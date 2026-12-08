@@ -18,6 +18,7 @@ import com.pandulapeter.campfire.guitarpro.model.Measure
 import com.pandulapeter.campfire.guitarpro.model.MeasureHeader
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.guitarpro.model.Track
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 import com.pandulapeter.campfire.guitarpro.reader.GuitarProException
 import kotlin.math.roundToInt
 
@@ -137,6 +138,7 @@ internal class GpifScore(private val root: XmlNode) {
             capo = track.capo.coerceIn(0, MAX_CAPO),
             isPercussion = track.isPercussion,
             measures = measures,
+            sound = track.program?.let { TrackSound.ofMidi(it) } ?: TrackSound.of(reader.strings),
         )
     }
 

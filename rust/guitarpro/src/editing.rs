@@ -18,7 +18,7 @@ mod techniques;
 
 use std::ops::RangeInclusive;
 
-use crate::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Track, QUARTER_TICKS};
+use crate::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Track, TrackSound, QUARTER_TICKS};
 pub use techniques::NoteTechnique;
 
 pub const MAX_FRET: i32 = 24;
@@ -244,7 +244,7 @@ pub fn new_score(track_name: &str, strings: &[i32]) -> Score {
     with_timing(Score {
         tempo: DEFAULT_TEMPO,
         headers: vec![header],
-        tracks: vec![Track { name: track_name.to_string(), strings: strings.to_vec(), capo: 0, is_percussion: false, measures: vec![silent_measure(length)] }],
+        tracks: vec![Track { name: track_name.to_string(), strings: strings.to_vec(), capo: 0, is_percussion: false, measures: vec![silent_measure(length)], sound: TrackSound::of(strings) }],
         ..Score::default()
     })
 }
@@ -352,7 +352,7 @@ impl ScoreEditing {
         }
         let measures = self.score.headers.iter().map(|header| silent_measure(header.length())).collect();
         let mut changed = self.score.clone();
-        changed.tracks.push(Track { name: name.to_string(), strings: strings.to_vec(), capo: 0, is_percussion: false, measures });
+        changed.tracks.push(Track { name: name.to_string(), strings: strings.to_vec(), capo: 0, is_percussion: false, measures, sound: TrackSound::of(strings) });
         let added = changed.tracks.len() - 1;
         self.change_to(changed, EditCursor { beat: 0, ..self.cursor }, added);
     }
@@ -564,6 +564,10 @@ impl ScoreEditing {
             return;
         }
         self.change_track(|track| {
+            // A sound the player picked is kept; the one that came with the strings follows them.
+            if track.sound == TrackSound::of(&track.strings) {
+                track.sound = TrackSound::of(strings);
+            }
             track.strings = strings.to_vec();
             for beat in track.measures.iter_mut().flat_map(|measure| measure.voices.iter_mut().flatten()) {
                 let held = beat.notes.len();
@@ -573,6 +577,11 @@ impl ScoreEditing {
                 }
             }
         });
+    }
+
+    /// What the written track sounds like.
+    pub fn sound(&mut self, sound: TrackSound) {
+        self.change_track(|track| track.sound = sound);
     }
 
     pub fn undo(&mut self) {

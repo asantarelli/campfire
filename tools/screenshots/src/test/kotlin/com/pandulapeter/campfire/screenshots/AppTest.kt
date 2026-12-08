@@ -69,7 +69,7 @@ internal data class TestAppearance(
  * over a library that holds the demo songs, the [songs] of the test resources' `songs` folder, and the [setlists] of its
  * `setlists` folder, with the launch
  * screen gone and the song details screen's text at [fontScale]. The file picker hands over [pickedFiles] whenever the
- * app asks for files.
+ * app asks for files, and gives [onFileSaved] what the app saves; with none, nothing is ever saved.
  *
  * Only the network is kept out: sync is `Fakes.kt`'s, the cover search finds nothing (`OfflineCoverArtRepository`),
  * covers are switched off unless [isCoverArtEnabled], and nothing else reaches outside unless a test opens a song
@@ -88,6 +88,7 @@ internal fun runAppTest(
     appearance: TestAppearance = TestAppearance(),
     isCoverArtEnabled: Boolean = false,
     isFirstRun: Boolean = false,
+    onFileSaved: ((ExportedFile) -> Unit)? = null,
     test: suspend AppTestScope.() -> Unit,
 ) {
     if (isFirstRun) {
@@ -101,7 +102,7 @@ internal fun runAppTest(
     try {
         runApp(
             window = window,
-            pickedFiles = pickedFiles,
+            filePicker = TestFilePicker(pickedFiles, onFileSaved),
             appearance = appearance,
             writeData = { dataDirectory ->
                 if (!isFirstRun) writeLibrary(dataDirectory, songs, setlists, fontScale, appearance, isCoverArtEnabled)
@@ -116,7 +117,7 @@ internal fun runAppTest(
 @OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class, InternalTestApi::class)
 private fun runApp(
     window: TestWindow,
-    pickedFiles: List<ImportedFile>,
+    filePicker: FilePicker,
     appearance: TestAppearance,
     writeData: (File) -> Unit,
     test: suspend AppTestScope.() -> Unit,
@@ -142,7 +143,7 @@ private fun runApp(
         var isAppReady by mutableStateOf(false)
         setContent {
             host.Content(
-                filePicker = TestFilePicker(pickedFiles),
+                filePicker = filePicker,
                 isPrepared = true,
                 keyboardHeight = keyboardHeight.value,
                 onViewModel = {},
@@ -240,13 +241,13 @@ private fun writeLibrary(
     File(dataDirectory, "preferences/preferences.json").writeText(preferences.toString())
 }
 
-/** A file picker that picks [files] every time it is asked, and never saves or shares. */
-private class TestFilePicker(private val files: List<ImportedFile>) : FilePicker {
+/** A file picker that picks [files] every time it is asked, saves only into [onSaved] where there is one, and never shares. */
+private class TestFilePicker(private val files: List<ImportedFile>, private val onSaved: ((ExportedFile) -> Unit)?) : FilePicker {
     override val canShare = false
 
     override suspend fun pickFiles() = files
 
-    override suspend fun saveFile(file: ExportedFile) = false
+    override suspend fun saveFile(file: ExportedFile) = onSaved?.also { it(file) } != null
 
     override suspend fun shareFile(file: ExportedFile) = false
 }

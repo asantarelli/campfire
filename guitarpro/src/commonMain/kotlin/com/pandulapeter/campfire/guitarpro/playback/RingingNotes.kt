@@ -14,6 +14,7 @@ import com.pandulapeter.campfire.guitarpro.model.Note
 import com.pandulapeter.campfire.guitarpro.model.NoteKind
 import com.pandulapeter.campfire.guitarpro.model.Slide
 import com.pandulapeter.campfire.guitarpro.model.Track
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -40,7 +41,7 @@ internal class RingingNotes {
         val pitch = open + track.capo + note.fret
         if (note.kind == NoteKind.DEAD) {
             held.remove(key)
-            notes += Ringing(start, min(duration, DEAD_MS), pitch, note, position, Muting.DEAD)
+            notes += Ringing(start, min(duration, DEAD_MS), pitch, note, position, Muting.DEAD, track.sound)
             return
         }
         // Only the beat right before joins this one: a rest between them is a string let go.
@@ -51,7 +52,7 @@ internal class RingingNotes {
             else -> {
                 if (before?.join == Join.SHIFT) before.slideAway(pitch)
                 val muting = if (note.effects.palmMute) Muting.PALM else Muting.NONE
-                notes += Ringing(start, duration, pitch, note, position, muting).also {
+                notes += Ringing(start, duration, pitch, note, position, muting, track.sound).also {
                     it.shape(note, duration)
                     held[key] = it
                 }
@@ -63,7 +64,15 @@ internal class RingingNotes {
 
     private enum class Join { HAMMER, LEGATO, SHIFT }
 
-    private class Ringing(val startMs: Double, var durationMs: Double, val pitch: Int, note: Note, val position: Int, val muting: Muting) {
+    private class Ringing(
+        val startMs: Double,
+        var durationMs: Double,
+        val pitch: Int,
+        note: Note,
+        val position: Int,
+        val muting: Muting,
+        val sound: TrackSound,
+    ) {
         private val string = note.string
         private val gain = when {
             note.effects.heavyAccent -> HEAVY_ACCENT_GAIN
@@ -156,6 +165,7 @@ internal class RingingNotes {
             muting = muting,
             slides = slides.toList(),
             vibratos = vibratos.toList(),
+            sound = sound,
         )
 
         private fun joinOf(note: Note) = when {

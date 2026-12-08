@@ -67,6 +67,89 @@ pub struct Track {
     pub is_percussion: bool,
     /// One per measure of the score.
     pub measures: Vec<Measure>,
+    /// Nothing a drum track is heard with.
+    pub sound: TrackSound,
+}
+
+/// The open note of the highest string of a five or four string bass, up to which a track is taken for one.
+const HIGHEST_BASS_STRING: i32 = 48;
+
+/// What a track sounds like, as far as the synthesizer tells instruments apart. A file says it as a General MIDI program on the
+/// track's channel, with the channel's chorus and tremolo, which is what sets twelve strings and a tremolo apart from the guitar they
+/// are made of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrackSound {
+    Nylon,
+    Steel,
+    Clean,
+    TwelveString,
+    Tremolo,
+    Overdrive,
+    Piano,
+    Bass,
+}
+
+impl TrackSound {
+    pub const ALL: [TrackSound; 8] = [
+        TrackSound::Nylon,
+        TrackSound::Steel,
+        TrackSound::Clean,
+        TrackSound::TwelveString,
+        TrackSound::Tremolo,
+        TrackSound::Overdrive,
+        TrackSound::Piano,
+        TrackSound::Bass,
+    ];
+
+    pub fn program(self) -> i32 {
+        match self {
+            TrackSound::Nylon => 24,
+            TrackSound::Steel | TrackSound::TwelveString => 25,
+            TrackSound::Clean | TrackSound::Tremolo => 27,
+            TrackSound::Overdrive => 29,
+            TrackSound::Piano => 0,
+            TrackSound::Bass => 33,
+        }
+    }
+
+    pub fn chorus(self) -> u8 {
+        if self == TrackSound::TwelveString {
+            8
+        } else {
+            0
+        }
+    }
+
+    pub fn tremolo(self) -> u8 {
+        if self == TrackSound::Tremolo {
+            8
+        } else {
+            0
+        }
+    }
+
+    /// What a track of a new score strung as `strings` (MIDI notes) sounds like.
+    pub fn of(strings: &[i32]) -> TrackSound {
+        if strings.iter().max().is_some_and(|&highest| highest > 0 && highest <= HIGHEST_BASS_STRING) {
+            TrackSound::Bass
+        } else {
+            TrackSound::Steel
+        }
+    }
+
+    /// The nearest sound to a program of General MIDI with its effects; a steel guitar for an instrument there is none for.
+    pub fn of_midi(program: i32, has_chorus: bool, has_tremolo: bool) -> TrackSound {
+        match program {
+            0..=7 => TrackSound::Piano,
+            24 => TrackSound::Nylon,
+            25 if has_chorus => TrackSound::TwelveString,
+            26 | 27 | 28 | 31 if has_tremolo => TrackSound::Tremolo,
+            26 | 27 | 28 | 31 => TrackSound::Clean,
+            29 | 30 => TrackSound::Overdrive,
+            32..=39 | 43 => TrackSound::Bass,
+            _ => TrackSound::Steel,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

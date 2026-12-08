@@ -13,6 +13,8 @@ import com.pandulapeter.campfire.guitarpro.model.Score
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pandulapeter.campfire.data.model.library.ExportedFile
+import com.pandulapeter.campfire.data.model.library.LibraryFiles
 import com.pandulapeter.campfire.data.model.song.SongContent
 import com.pandulapeter.campfire.domain.api.songs.CreateSongFromTextUseCase
 import com.pandulapeter.campfire.domain.api.songs.GetSongContentUseCase
@@ -21,10 +23,13 @@ import com.pandulapeter.campfire.domain.api.songs.SaveSongContentUseCase
 import com.pandulapeter.campfire.domain.api.songs.SaveTabDraftUseCase
 import com.pandulapeter.campfire.guitarpro.editing.EditCursor
 import com.pandulapeter.campfire.guitarpro.editing.ScoreEditing
+import com.pandulapeter.campfire.guitarpro.midi.MidiWriter
 import com.pandulapeter.campfire.guitarpro.model.Duration
+import com.pandulapeter.campfire.guitarpro.playback.DrumRhythm
 import com.pandulapeter.campfire.presentation.ui.dialogs.DialogType
 import com.pandulapeter.campfire.presentation.ui.messages.Message
 import com.pandulapeter.campfire.presentation.ui.messages.MessageSink
+import com.pandulapeter.campfire.presentation.ui.platform.FilePicker
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -61,6 +66,7 @@ internal class TabEditorController(
     var speedPercent by mutableStateOf(100)
     var isClickEnabled by mutableStateOf(false)
     var isMeasureLooped by mutableStateOf(false)
+    var rhythm by mutableStateOf<DrumRhythm?>(null)
 
     /** The tracks silenced and those heard alone: how the score is listened to, which is not saved with it. */
     var mutedTracks by mutableStateOf(emptySet<Int>())
@@ -246,6 +252,26 @@ internal class TabEditorController(
         return true
     }
 
+    /** Offers the score on the screen, saved or not, as a MIDI file. */
+    fun exportMidi(filePicker: FilePicker) {
+        val shown = document ?: return
+        scope.launch {
+            try {
+                val file = ExportedFile(
+                    name = LibraryFiles.songBaseName(title = shown.title, artist = shown.artist) + ".mid",
+                    mimeType = MIDI_MIME_TYPE,
+                    bytes = MidiWriter.write(shown.editing.score.copy(title = shown.title)),
+                )
+                if (filePicker.saveFile(file)) messageSink.sendMessage(Message.SongExported)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                println("Could not export the MIDI file: ${exception::class.simpleName}")
+                messageSink.sendMessage(Message.ExportFailed)
+            }
+        }
+    }
+
     /** Writes the draft now, as the app goes out of sight. */
     fun flushDraft() {
         if (draftJob?.isActive != true) return
@@ -278,5 +304,6 @@ internal class TabEditorController(
         /** The figures offered, from the longest. */
         val FIGURE_VALUES = listOf(1, 2, 4, 8, 16, 32)
         private val SECOND_DIGIT_WINDOW = 900.milliseconds
+        private const val MIDI_MIME_TYPE = "audio/midi"
     }
 }

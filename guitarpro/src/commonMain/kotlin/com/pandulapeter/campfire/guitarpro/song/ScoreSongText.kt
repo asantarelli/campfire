@@ -10,6 +10,7 @@
 package com.pandulapeter.campfire.guitarpro.song
 
 import com.pandulapeter.campfire.guitarpro.gpif.GpifReader
+import com.pandulapeter.campfire.guitarpro.midi.MidiReader
 import com.pandulapeter.campfire.guitarpro.reader.GuitarProReader
 import com.pandulapeter.campfire.guitarpro.writer.GuitarProWriter
 import kotlin.io.encoding.Base64
@@ -49,15 +50,15 @@ public object ScoreSongText {
      * The song text holding the score of [bytes], titled by the file and credited to the artist it names, or [fallbackTitle] for a
      * title it names none; null where the bytes are not a score that can be read, which is not worth keeping.
      *
-     * A Guitar Pro 3 to 5 file is held as it is. One of Guitar Pro 6 or later (see [GpifReader]) is held as the Guitar Pro 5 file
-     * written from what was read of it, which is what every part of the app opens.
+     * A Guitar Pro 3 to 5 file is held as it is. One of Guitar Pro 6 or later (see [GpifReader]) and a MIDI file (see [MidiReader])
+     * are held as the Guitar Pro 5 file written from what was read of them, which is what every part of the app opens.
      */
     public fun of(bytes: ByteArray, fallbackTitle: String): String? {
         val (score, file) = try {
-            if (GpifReader.reads(bytes)) {
-                GpifReader.read(bytes).let { it to GuitarProWriter.write(it) }
-            } else {
-                GuitarProReader.read(bytes) to bytes
+            when {
+                GpifReader.reads(bytes) -> GpifReader.read(bytes).let { it to GuitarProWriter.write(it) }
+                MidiReader.reads(bytes) -> MidiReader.read(bytes).let { it to GuitarProWriter.write(it) }
+                else -> GuitarProReader.read(bytes) to bytes
             }
         } catch (_: Exception) {
             return null

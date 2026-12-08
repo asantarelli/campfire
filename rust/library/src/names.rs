@@ -45,10 +45,10 @@ pub fn is_text_file_name(name: &str) -> bool {
     !is_hidden_file_name(name) && name.to_lowercase().ends_with(".txt")
 }
 
-/// Whether `name` is a Guitar Pro score, which an import turns into a song that holds it (see `guitarpro::song`).
+/// Whether `name` is a Guitar Pro score or a MIDI file, which an import turns into a song that holds a score (see `guitarpro::song`).
 pub fn is_score_file_name(name: &str) -> bool {
     let lower = name.to_lowercase();
-    !is_hidden_file_name(name) && [".gp3", ".gp4", ".gp5", ".gpx", ".gp"].iter().any(|extension| lower.ends_with(extension))
+    !is_hidden_file_name(name) && [".gp3", ".gp4", ".gp5", ".gpx", ".gp", ".mid", ".midi"].iter().any(|extension| lower.ends_with(extension))
 }
 
 /// The same question about the setlists folder.

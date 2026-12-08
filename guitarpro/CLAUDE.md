@@ -9,15 +9,16 @@
 -->
 # :guitarpro
 
-Guitar Pro files (`.gp3` to `.gp5`, `.gpx`, `.gp`) read into a score, set on a page as marks to paint, edited and written. **No
-dependencies at all**, explicit API mode, stateless `object`s called by `:presentation`. Pure and tested; the Rust twin in
-`rust/guitarpro` is the same code in another language, so a change to one is made in the other.
+Guitar Pro files (`.gp3` to `.gp5`, `.gpx`, `.gp`) and MIDI files read into a score, set on a page as marks to paint, edited,
+played, and written. **No dependencies at all**, explicit API mode, stateless `object`s called by `:presentation`. Pure and
+tested; the Rust twin in `rust/guitarpro` is the same code in another language, so a change to one is made in the other.
 
 ## `reader/`
 
 - A file is one long run of little-endian numbers, flags and strings with no index: the reader knows the layout of every
-  piece to find where the next begins, so what a score has no use for (the sound, the page, the mixer) is skipped, never
-  kept. A layout it gets wrong shows as `UNEXPECTED_END` or a wrong count far from the mistake.
+  piece to find where the next begins, so what a score has no use for (the page, most of the mixer) is skipped, never
+  kept; of the mixer only each track's instrument is read (`TrackSound`, from its channel's program, chorus and tremolo). A
+  layout it gets wrong shows as `UNEXPECTED_END` or a wrong count far from the mistake.
 - **The extension says nothing about the version**: editors save a Guitar Pro 5 file as `.gp3`; the first string names the
   version. Guitar Pro 5 writes the strum's two speeds the other way round and keeps the key and the endings elsewhere;
   every such branch is `major`/`isAfter5Dot0`.
@@ -50,7 +51,8 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
   writes stays full** of figures and rests, and a new measure has two voices, as the file will read back.
 - It writes one track of up to `MAX_TRACKS`, with the cursor on it (`onTrack`); measures are the score's, so adding,
   doubling and removing them goes through every track. A score built by hand is timed with `withTiming`.
-- A track tuned as a bass (highest string at or under C3) is written with a bass sound on its channels.
+- The instrument of each track (`Track.sound`) is written on its two channels. A track tuned as a bass (highest string at or
+  under C3) is a bass unless it says otherwise, and follows a retune that stops being one.
 - `right()` gives the figure of the written beat it leaves to a longer silence with nothing written after it.
 - `insert` (`BeatInsertion.kt`) moves only the written track: a beat pushed across a bar line is cut and tied, the silence the
   score ends in is taken before a measure is added, and the other tracks and the headers (markers, repeats) stay put.
@@ -61,6 +63,19 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 - `measureLoop` is one measure repeated as a score of its own, which practicing a bar plays.
 - Their Rust twins are `rust/guitarpro`'s `writer.rs` and `editing.rs`. The two writers answer the same bytes for a score, which
   the Rust tests check against files the Kotlin one wrote (`rust/guitarpro/tests/fixtures`).
+
+## `midi/`
+
+- `MidiWriter` writes format 1 at the score's own 960 ticks a quarter: tempo, signatures and section names in the first
+  track, then one track each, repeats written out as played. Twelve strings and a tremolo are told by a full chorus or
+  tremolo controller, which `MidiReader` reads only when deep, since most files send a little of both.
+- **`MidiReader` is a transcription, not a conversion**: a MIDI file holds what was played. Times are rounded per quarter
+  to thirty-seconds or triplets (`MidiGrid`), a note let go a little early lasts to the next one, longer silences are
+  rests, notes are put on the strings of a guitar or a bass (`MidiStrings`, moved by octaves if out of reach), channel 10
+  is a drum track, and a note across a beat boundary is tied. What nothing of a score holds (velocity, pitch bend, pedals)
+  is dropped. Like a `.gpx`, the file is kept as the `.gp5` written from it.
+- The Rust twin (`rust/guitarpro/src/midi`) answers the same bytes both ways, which its tests check against files this one
+  wrote (`rust/guitarpro/tests/midi.rs`).
 
 ## `song/`
 
@@ -76,16 +91,19 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 ## `playback/`
 
 - `PlaybackTimeline.build(score, track)` is one track in time (or the `heard` ones mixed, the cursor following `track`),
-  repeats and endings written out (`PlayOrder`): notes at the pitch of the string, the capo and the fret; a rest and
-  percussion are silent. Tempo belongs to the score, so a change on any track applies, inside the measure it is in and to
-  every measure after it.
+  repeats and endings written out (`PlayOrder`): notes at the pitch of the string, the capo and the fret; a note of a drum
+  track is a stroke of the drum its fret names (General MIDI). `DrumRhythm` adds the drum machine's bar under every measure,
+  which is heard and never saved. Tempo belongs to the score, so a change on any track applies, inside the measure it is
+  in and to every measure after it.
 - **A written note is not always a struck one** (`RingingNotes`): a tie, a hammer-on and a legato slide go on with the
   string already ringing, only from the beat right before. A shift slide glides and is struck again; bends, vibrato and
   slides in or out move the pitch (`PitchCurve`); palm mute and a dead note damp the string; ghost notes and accents
   change how hard it is struck; let ring lets it sound on. Grace notes, harmonics, trills and tremolo are not played.
-- `ScoreSynth` plays it as mono samples a block at a time with plucked strings (`PluckedString`, Karplus-Strong): seeded
-  noise, so every platform gets the same samples however the blocks are cut. Speed changes time, never pitch. Platform
-  outputs (`ScoreSoundOutput` in `:presentation`) only move the samples to the device.
+- `ScoreSynth` plays it as mono samples a block at a time: plucked strings (`PluckedString`, Karplus-Strong, one `StringTone`
+  per instrument; twelve strings are two), a piano of a few harmonics (`PianoKey`) and the kit (`DrumVoice`). All are
+  synthesized, so there is no sample to bundle or license, and the noise is seeded, so every platform gets the same samples
+  however the blocks are cut. Speed changes time, never pitch. Platform outputs (`ScoreSoundOutput` in `:presentation`)
+  only move the samples to the device.
 - The synthesizer can count the score with a click of its own (`ScoreSynth.isClickEnabled`, from `ScorePlayback.clicks`: every
   beat of every measure, the first accented), placed by frame so that it follows the tempo changes and the speed. A cursor is
   in ticks (`PlaybackCursor.tick`, between the beats of the pass), and the layout says where each beat's notes are

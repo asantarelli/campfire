@@ -32,6 +32,9 @@ internal class GpifTrack(node: XmlNode) {
     /** The tuning from the lowest string, as the file counts its strings, or empty for an instrument that has none. */
     val tuning: List<Int> = if (isPercussion) emptyList() else property("Tuning")?.words("Pitches").orEmpty().mapNotNull { it.toIntOrNull() }
 
+    /** The General MIDI program it is played with, where the file says: on its first sound since Guitar Pro 7, on itself before. */
+    val program: Int? = (node.child("Sounds")?.child("Sound")?.child("MIDI") ?: node.child("GeneralMidi"))?.childText("Program")?.toIntOrNull()
+
     val capo: Int = property("CapoFret")?.childText("Fret")?.toIntOrNull() ?: 0
 
     /** The name and the diagram of every chord, by the number a beat names it with. */

@@ -29,6 +29,7 @@ import com.pandulapeter.campfire.presentation.ui.settingsPage.SettingsSectionTit
  * @param title What the menu decides, also what a screen reader says a tap on the chip does.
  * @param options The label of every choice, in the order they are offered.
  * @param markedIndex A choice holding something that waits for an answer, marked with a dot on its row and on the chip.
+ * @param buttonText What the chip says, where the label of the choice alone would not tell what it is a choice of.
  */
 @Composable
 internal fun ChoiceMenu(
@@ -37,13 +38,14 @@ internal fun ChoiceMenu(
     options: List<String>,
     selectedIndex: Int,
     markedIndex: Int? = null,
+    buttonText: String? = null,
     onSelected: (Int) -> Unit,
 ) = OverflowMenu(
     modifier = modifier,
     button = { open ->
         BadgedBox(badge = { if (markedIndex != null) Badge() }) {
             PickerChip(
-                text = options.getOrElse(selectedIndex) { "" },
+                text = buttonText ?: options.getOrElse(selectedIndex) { "" },
                 onClickLabel = title,
                 onClick = open,
             )

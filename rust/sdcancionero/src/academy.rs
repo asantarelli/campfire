@@ -120,6 +120,7 @@ fn sequence(pitches: &[i32], first: usize, tempo: u32, passes: usize) -> Playbac
         measures: vec![PlayedMeasure { index: 0, start_ms: 0.0, end_ms: start(count), bpm: tempo, length_ticks: 0 }],
         beats: Vec::new(),
         clicks: (0..count).map(|index| PlayedClick { start_ms: start(index), is_accent: index % 4 == 0 }).collect(),
+        hits: Vec::new(),
     }
 }
 

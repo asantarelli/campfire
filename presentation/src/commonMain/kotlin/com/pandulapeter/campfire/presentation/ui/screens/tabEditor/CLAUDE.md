@@ -50,14 +50,16 @@ asked, the sections marked) and the editor takes it as a new, unsaved score, ask
 - A new score is written in quarters. A press on the neck writes the note on that string and fret, or takes away the one
   already there; a press on the tablature moves the cursor.
 - A page without the height to leave the tablature a line between the header, tools, neck and play bar scrolls whole
-  (the smallest phone, a phone on its side). A narrow one keeps two rows of tools and one of playing, the rest in menus.
-  A wide window keeps the track's settings beside the page; otherwise they are a sheet.
+  (the smallest phone, a phone on its side). A narrow one keeps two rows of tools, the rest in menus; the play bar keeps
+  every control in sight on as many rows as it takes. A wide window keeps the track's settings beside the page; otherwise they are a sheet.
 - The keyboard writes while no sheet is up (`TabEditorKeys`): arrows, digits (two quick ones make one fret), `+`/`-` for
   the figure, `.` dot, `R` rest, Insert, Delete, Space, Ctrl+Z/Y, the save shortcut, and a letter for each technique:
   `L` tie, `H` hammer-on or pull-off, `S` slide, `V` vibrato, `P` palm mute, `I` let ring, `X` dead, `O` ghost, `A` accent.
 - Repeats have a button of their own, never inside the measure menu where they were not found: a chip beside it, and the
   repeat sign in the header of a narrow page, where a third row of tools would push the neck down. A narrow sheet takes a smaller staff (`NARROW_TAB_SPACE`), so that it fits a phone.
-- Playing is `ui/score`'s player; a bar practiced over and over is `measureLoop`.
+- Playing is `ui/score`'s player; a bar practiced over and over is `measureLoop`. The drum machine, like the speed and the
+  click, is how one listens: kept by the controller, never saved. A track's instrument is part of the score and is saved.
+- **Export as MIDI** saves the score on the screen, saved or not, through the platform's file picker.
 
 ## Not to be copied
 

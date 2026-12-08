@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pandulapeter.campfire.data.model.preferences.UserPreferences
 import com.pandulapeter.campfire.guitarpro.editing.ScoreEditing
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.localization.textResource
 import com.pandulapeter.campfire.presentation.resources.Res
@@ -33,6 +34,15 @@ import com.pandulapeter.campfire.presentation.resources.tab_editor_capo_fret
 import com.pandulapeter.campfire.presentation.resources.tab_editor_no_capo
 import com.pandulapeter.campfire.presentation.resources.tab_editor_retune
 import com.pandulapeter.campfire.presentation.resources.tab_editor_signature
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_bass
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_clean
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_nylon
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_overdrive
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_piano
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_steel
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_tremolo
+import com.pandulapeter.campfire.presentation.resources.tab_editor_sound_twelve
 import com.pandulapeter.campfire.presentation.resources.tab_editor_tuning
 import com.pandulapeter.campfire.presentation.ui.CampfireViewModel
 import com.pandulapeter.campfire.presentation.mapper.toChordNotation
@@ -84,6 +94,15 @@ internal fun TabTrackPanel(
     if (players != track.strings) {
         TextButton(onClick = { controller.edit { it.retune(players) } }) { Text(stringResource(Res.string.tab_editor_retune)) }
     }
+    // A drum track is heard with the kit whatever it is set to.
+    if (!track.isPercussion) {
+        ChoiceMenu(
+            title = stringResource(Res.string.tab_editor_sound),
+            options = TrackSound.entries.map { stringResource(it.nameResource) },
+            selectedIndex = track.sound.ordinal,
+            onSelected = { index -> controller.edit { it.sound(TrackSound.entries[index]) } },
+        )
+    }
     val capos = ScoreEditing.CAPOS.toList()
     ChoiceMenu(
         title = stringResource(Res.string.tab_editor_capo),
@@ -102,5 +121,17 @@ internal fun TabTrackPanel(
     )
     TempoStepper(tempo = editing.score.tempo, onTempoChanged = { tempo -> controller.edit { it.tempo(tempo) } })
 }
+
+private val TrackSound.nameResource
+    get() = when (this) {
+        TrackSound.NYLON -> Res.string.tab_editor_sound_nylon
+        TrackSound.STEEL -> Res.string.tab_editor_sound_steel
+        TrackSound.CLEAN -> Res.string.tab_editor_sound_clean
+        TrackSound.TWELVE_STRING -> Res.string.tab_editor_sound_twelve
+        TrackSound.TREMOLO -> Res.string.tab_editor_sound_tremolo
+        TrackSound.OVERDRIVE -> Res.string.tab_editor_sound_overdrive
+        TrackSound.PIANO -> Res.string.tab_editor_sound_piano
+        TrackSound.BASS -> Res.string.tab_editor_sound_bass
+    }
 
 private val SIGNATURES = listOf(2 to 4, 3 to 4, 4 to 4, 5 to 4, 2 to 2, 3 to 8, 6 to 8, 7 to 8, 9 to 8, 12 to 8)

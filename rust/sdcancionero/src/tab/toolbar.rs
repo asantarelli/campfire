@@ -10,6 +10,8 @@
 
 use eframe::egui::{self, RichText, Ui};
 use guitarpro::editing::{NoteTechnique, ScoreEditing, CAPOS, DENOMINATORS, MAX_TRACKS, TEMPOS};
+use guitarpro::model::TrackSound;
+use guitarpro::playback::DrumRhythm;
 use library::Library;
 
 use super::controller::{Replacement, Template, BASS_STRINGS, FIGURE_VALUES};
@@ -35,6 +37,35 @@ fn technique_label(technique: NoteTechnique) -> (&'static str, &'static str) {
         NoteTechnique::Dead => ("Nota muerta", "X"),
         NoteTechnique::Ghost => ("Nota fantasma", "O"),
         NoteTechnique::Accent => ("Acento", "A"),
+    }
+}
+
+fn sound_name(sound: TrackSound) -> &'static str {
+    match sound {
+        TrackSound::Nylon => "Guitarra de nylon",
+        TrackSound::Steel => "Guitarra de acero",
+        TrackSound::Clean => "Eléctrica limpia",
+        TrackSound::TwelveString => "Doce cuerdas",
+        TrackSound::Tremolo => "Con trémolo",
+        TrackSound::Overdrive => "Distorsión",
+        TrackSound::Piano => "Piano",
+        TrackSound::Bass => "Bajo",
+    }
+}
+
+fn rhythm_name(rhythm: Option<DrumRhythm>) -> &'static str {
+    match rhythm {
+        None => "Sin batería",
+        Some(DrumRhythm::Rock) => "Rock",
+        Some(DrumRhythm::Ballad) => "Balada",
+        Some(DrumRhythm::Pop) => "Pop",
+        Some(DrumRhythm::Shuffle) => "Shuffle",
+        Some(DrumRhythm::Funk) => "Funk",
+        Some(DrumRhythm::Reggae) => "Reggae",
+        Some(DrumRhythm::Bossa) => "Bossa nova",
+        Some(DrumRhythm::Cumbia) => "Cumbia",
+        Some(DrumRhythm::Waltz) => "Vals",
+        Some(DrumRhythm::SixEight) => "Seis por ocho",
     }
 }
 
@@ -91,6 +122,9 @@ impl TabEditor {
             }
             if ui.button(RichText::new("Guardar").strong()).on_hover_text("Ctrl+S").clicked() {
                 self.save(library);
+            }
+            if ui.button("Exportar a MIDI").clicked() {
+                self.export_midi();
             }
         });
     }
@@ -184,6 +218,7 @@ impl TabEditor {
         let written = editing.track();
         let strings = editing.written().strings.clone();
         let capo = editing.written().capo;
+        let (sound, is_percussion) = (editing.written().sound, editing.written().is_percussion);
         let header = &editing.score().headers[editing.cursor().measure];
         let signature = (header.numerator, header.denominator);
         let tempo = editing.score().tempo;
@@ -222,6 +257,18 @@ impl TabEditor {
             }
         });
         ui.separator();
+        if !is_percussion {
+            ui.horizontal(|ui| {
+                ui.label("Sonido");
+                egui::ComboBox::from_id_salt("tab_sound").selected_text(sound_name(sound)).show_ui(ui, |ui| {
+                    for choice in TrackSound::ALL {
+                        if ui.selectable_label(sound == choice, sound_name(choice)).clicked() {
+                            self.controller.edit(|editing| editing.sound(choice));
+                        }
+                    }
+                });
+            });
+        }
         let tuning: Vec<String> = strings.iter().rev().map(|&pitch| shown_note(ROOTS[pitch.rem_euclid(12) as usize], settings.notation, settings.accidental_signs)).collect();
         ui.label(RichText::new(format!("Afinación de la pista: {}", tuning.join(" "))).color(colors.muted));
         if strings != template.strings && ui.button("Usar mi afinación").clicked() {
@@ -266,6 +313,15 @@ impl TabEditor {
             if ui.selectable_label(self.controller.is_measure_looped, "Repetir compás").clicked() {
                 self.controller.is_measure_looped = !self.controller.is_measure_looped;
             }
+            let rhythm = self.controller.rhythm;
+            let shown = if rhythm.is_none() { "Batería" } else { rhythm_name(rhythm) };
+            egui::ComboBox::from_id_salt("tab_drums").selected_text(shown).show_ui(ui, |ui| {
+                for choice in std::iter::once(None).chain(DrumRhythm::ALL.map(Some)) {
+                    if ui.selectable_label(rhythm == choice, rhythm_name(choice)).clicked() {
+                        self.controller.rhythm = choice;
+                    }
+                }
+            });
         });
         if plays_from_cursor {
             // The player is brought up to date first, since the measure looped may only now be the cursor's.

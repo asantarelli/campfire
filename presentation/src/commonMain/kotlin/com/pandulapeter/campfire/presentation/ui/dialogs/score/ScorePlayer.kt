@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pandulapeter.campfire.guitarpro.model.Score
+import com.pandulapeter.campfire.guitarpro.playback.DrumRhythm
 import com.pandulapeter.campfire.guitarpro.playback.PlaybackCursor
 import com.pandulapeter.campfire.guitarpro.playback.PlaybackTimeline
 import com.pandulapeter.campfire.guitarpro.playback.ScorePlayback
@@ -52,8 +53,8 @@ internal class ScorePlayer(
 
     private var synth: ScoreSynth? = null
 
-    /** Whether there is anything to hear: a track of percussion, or one with no notes, plays nothing. */
-    val canPlay: Boolean get() = playback.notes.isNotEmpty()
+    /** Whether there is anything to hear: a track with no notes plays nothing, unless the drum machine goes under it. */
+    val canPlay: Boolean get() = playback.notes.isNotEmpty() || playback.hits.isNotEmpty()
 
     /** Where the cursor is, or null before the first play and after the last note. */
     val cursor: PlaybackCursor? get() = if (isPlaying || positionMs > 0.0) playback.cursorAt(positionMs) else null
@@ -124,10 +125,13 @@ internal class ScorePlayer(
  * taken from the device a frame at a time while it plays.
  *
  * @param heard the tracks that sound; the cursor follows [track].
+ * @param rhythm what the drum machine plays under the score, null for none.
  */
 @Composable
-internal fun rememberScorePlayer(score: Score, track: Int, heard: List<Int> = listOf(track)): ScorePlayer? {
-    val player = remember(score, track, heard) { scoreSoundOutput()?.let { ScorePlayer(it, PlaybackTimeline.build(score, track, heard)) } }
+internal fun rememberScorePlayer(score: Score, track: Int, heard: List<Int> = listOf(track), rhythm: DrumRhythm? = null): ScorePlayer? {
+    val player = remember(score, track, heard, rhythm) {
+        scoreSoundOutput()?.let { ScorePlayer(it, PlaybackTimeline.build(score, track, heard, rhythm)) }
+    }
     DisposableEffect(player) { onDispose { player?.release() } }
     val isPlaying = player?.isPlaying == true
     LaunchedEffect(player, isPlaying) {

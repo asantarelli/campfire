@@ -10,6 +10,7 @@
 package com.pandulapeter.campfire.guitarpro.playback
 
 import com.pandulapeter.campfire.guitarpro.model.QUARTER_TICKS
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 /** A note to sound: when it starts and how long it rings, in milliseconds at the score's own tempo, and the MIDI pitch it has. */
 public data class PlayedNote(
     val startMs: Double,
@@ -27,6 +28,8 @@ public data class PlayedNote(
     val slides: List<PitchPoint> = emptyList(),
     /** Where it wavers. */
     val vibratos: List<TimeSpan> = emptyList(),
+    /** The instrument it is played on. */
+    val sound: TrackSound = TrackSound.STEEL,
 )
 
 /** One pass over a measure: a measure inside a repeat is played more than once, and each pass has its own times. */
@@ -61,6 +64,8 @@ public class ScorePlayback(
     public val beats: List<PlayedBeat>,
     /** The clicks of a metronome that counts the score: every beat of every measure, the first of each accented. */
     public val clicks: List<PlayedClick> = emptyList(),
+    /** The strokes of the drum tracks heard and of the drum machine, in time order. */
+    public val hits: List<PlayedHit> = emptyList(),
 ) {
 
     private val beatsOfPass: Map<Int, List<PlayedBeat>> by lazy { beats.groupBy { it.position } }

@@ -19,6 +19,7 @@ import com.pandulapeter.campfire.guitarpro.model.NoteEffects
 import com.pandulapeter.campfire.guitarpro.model.NoteKind
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.guitarpro.model.Track
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 
 /**
  * A score being written: the score as it stands, the track written in, where the next change goes, and what it was before each
@@ -76,6 +77,8 @@ public data class ScoreEditing(
 
     public fun renameTrack(name: String): ScoreEditing =
         if (name.isBlank()) this else changeTo(score.withTrack { it.copy(name = name.trim()) })
+
+    public fun sound(sound: TrackSound): ScoreEditing = changeTo(score.withTrack { it.copy(sound = sound) })
 
     public fun up(): ScoreEditing = at(cursor.copy(string = cursor.string - 1))
 
@@ -205,6 +208,8 @@ public data class ScoreEditing(
         val changed = score.withTrack { track ->
             track.copy(
                 strings = strings,
+                // A guitar restrung as a bass sounds as one, unless another sound was picked for it.
+                sound = if (track.sound == TrackSound.of(track.strings)) TrackSound.of(strings) else track.sound,
                 measures = track.measures.map { measure ->
                     Measure(
                         measure.voices.map { voice ->

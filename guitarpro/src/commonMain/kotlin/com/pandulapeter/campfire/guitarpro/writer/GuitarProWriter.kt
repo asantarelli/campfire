@@ -11,6 +11,7 @@ package com.pandulapeter.campfire.guitarpro.writer
 
 import com.pandulapeter.campfire.guitarpro.model.MeasureHeader
 import com.pandulapeter.campfire.guitarpro.model.Score
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 
 public object GuitarProWriter {
 
@@ -99,23 +100,22 @@ public object GuitarProWriter {
         ).forEach(sink::intByteSizeString)
     }
 
-    /** The 64 channels of the mixer: a steel guitar on each but those of a bass track, and drums on the tenth of every sixteen. */
+    /** The 64 channels of the mixer: the sound of a track on its two, a steel guitar on the rest, and drums on the tenth of every sixteen. */
     private fun mixer(sink: ByteSink, score: Score) {
-        val bassChannels = score.tracks.withIndex()
-            .filter { (_, track) -> !track.isPercussion && track.strings.max() <= HIGHEST_BASS_STRING }
-            .flatMap { (index, _) -> TrackWriter.channelOf(index).let { listOf(it - 1, it) } }
-            .toSet()
+        val sounds = score.tracks.withIndex()
+            .filter { (_, track) -> !track.isPercussion }
+            .flatMap { (index, track) -> TrackWriter.channelOf(index).let { listOf(it - 1 to track.sound, it to track.sound) } }
+            .toMap()
         repeat(CHANNEL_COUNT) { channel ->
-            sink.i32(
-                when {
-                    channel % CHANNELS_PER_PORT == PERCUSSION_INDEX -> -1
-                    channel in bassChannels -> FINGERED_BASS
-                    else -> STEEL_GUITAR
-                },
-            )
+            val isDrums = channel % CHANNELS_PER_PORT == PERCUSSION_INDEX
+            val sound = sounds[channel] ?: TrackSound.STEEL
+            sink.i32(if (isDrums) -1 else sound.program)
             sink.u8(CHANNEL_VOLUME)
             sink.u8(CHANNEL_CENTER)
-            sink.zeros(6) // No chorus, reverb, phaser nor tremolo, and two bytes no version uses.
+            sink.u8(if (isDrums) 0 else sound.chorus)
+            sink.zeros(2) // No reverb nor phaser.
+            sink.u8(if (isDrums) 0 else sound.tremolo)
+            sink.zeros(2) // Two bytes no version uses.
         }
     }
 
@@ -191,11 +191,6 @@ public object GuitarProWriter {
     private const val CHANNEL_COUNT = 64
     private const val CHANNELS_PER_PORT = 16
     private const val PERCUSSION_INDEX = 9
-    private const val STEEL_GUITAR = 25
-    private const val FINGERED_BASS = 33
-
-    /** The open note of the highest string of a five or four string bass, up to which a track is heard as one. */
-    private const val HIGHEST_BASS_STRING = 48
     private const val CHANNEL_VOLUME = 13
     private const val CHANNEL_CENTER = 8
     private const val MARKER_COLOR = 0x0000FF

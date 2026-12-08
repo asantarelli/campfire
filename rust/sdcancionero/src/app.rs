@@ -50,7 +50,7 @@ const DOT_LABELS: [(DotLabels, &str); 4] = [(DotLabels::None, "Nada"), (DotLabel
 /// How long a message in the status line stays up.
 const STATUS_DURATION: Duration = Duration::from_secs(6);
 /// The file types the import takes, which are the ones a drop takes too.
-const IMPORT_EXTENSIONS: [&str; 11] = ["zip", "cho", "chopro", "crd", "txt", "pdf", "gp3", "gp4", "gp5", "gpx", "gp"];
+const IMPORT_EXTENSIONS: [&str; 13] = ["zip", "cho", "chopro", "crd", "txt", "pdf", "gp3", "gp4", "gp5", "gpx", "gp", "mid", "midi"];
 
 /// How long the note of a pressed string sounds.
 const NOTE_DURATION: Duration = Duration::from_millis(900);
@@ -430,6 +430,7 @@ impl App {
                 self.reload_songs();
                 self.say("Tablatura guardada en la biblioteca.");
             }
+            Some(TabEvent::Exported) => self.say("Se exportó el archivo MIDI."),
             Some(TabEvent::OpenedCopy) => self.say("Es una copia: al guardar queda como canción nueva y la importada no cambia."),
             Some(TabEvent::Failed(message)) => self.say(message),
             None => {}

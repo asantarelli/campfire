@@ -7,17 +7,25 @@
 // https://mozilla.org/MPL/2.0/.
 
 //! A track of a score in time, and the sound of it: the order the measures are played in with their repeats and endings written out,
-//! the notes with their pitch and when they start and end, and a synthesizer of plucked strings that plays them as samples.
+//! the notes with their pitch and when they start and end, and a synthesizer of strings, a piano and drums that plays them as samples.
 //!
 //! Nothing here knows an audio device; whoever has one asks the [`Synth`] for blocks of samples. A note rings for its written length at
 //! the tempo it starts in, changed by how it is played (see `ringing`); grace notes, harmonics, trills and tremolo are not played.
 
+mod drums;
+mod piano;
 mod plucked;
 mod ringing;
+mod voice;
 
-use crate::model::{BeatStatus, MeasureHeader, Score, QUARTER_TICKS};
-use plucked::PluckedString;
+pub use drums::{Drum, DrumRhythm, PlayedHit};
+
+use crate::model::{BeatStatus, MeasureHeader, Note, NoteKind, Score, TrackSound, QUARTER_TICKS};
+use drums::DrumVoice;
+use piano::PianoKey;
+use plucked::{PitchCurve, PluckedString, StringTone};
 use ringing::RingingNotes;
+use voice::Voice;
 
 /// A damaged file cannot make the order endless.
 const MAX_MEASURES: usize = 20_000;
@@ -69,12 +77,14 @@ pub struct PlayedNote {
     pub slides: Vec<PitchPoint>,
     /// The stretches of it that waver.
     pub vibratos: Vec<TimeSpan>,
+    /// The instrument it is played on.
+    pub sound: TrackSound,
 }
 
 impl PlayedNote {
     /// A note struck as usual that stays at its pitch.
     pub fn plain(start_ms: f64, duration_ms: f64, pitch: i32, string: u8) -> PlayedNote {
-        PlayedNote { start_ms, duration_ms, pitch, string, gain: 1.0, muting: Muting::None, slides: Vec::new(), vibratos: Vec::new() }
+        PlayedNote { start_ms, duration_ms, pitch, string, gain: 1.0, muting: Muting::None, slides: Vec::new(), vibratos: Vec::new(), sound: TrackSound::Steel }
     }
 }
 
@@ -146,6 +156,8 @@ pub struct Playback {
     pub beats: Vec<PlayedBeat>,
     /// The clicks of a metronome that counts the score: every beat of every measure, the first of each accented.
     pub clicks: Vec<PlayedClick>,
+    /// The strokes of the drum tracks heard and of the drum machine, in time order.
+    pub hits: Vec<PlayedHit>,
 }
 
 impl Playback {
@@ -224,7 +236,7 @@ fn ms_per_tick(bpm: u32) -> f64 {
 }
 
 /// The tempo each measure changes to and where, from whichever track says it: the tempo belongs to the score, not to a track.
-fn tempo_changes(score: &Score) -> Vec<Vec<(u32, u32)>> {
+pub(crate) fn tempo_changes(score: &Score) -> Vec<Vec<(u32, u32)>> {
     let mut result: Vec<Vec<(u32, u32)>> = vec![Vec::new(); score.headers.len()];
     for track in &score.tracks {
         for (index, measure) in track.measures.iter().enumerate() {
@@ -251,6 +263,12 @@ pub fn timeline(score: &Score, track_index: usize) -> Playback {
 /// Turns the `heard` tracks of a score into notes in time that sound together; the beats a cursor stops on are those of the track at
 /// `track_index`.
 pub fn timeline_of(score: &Score, track_index: usize, heard: &[usize]) -> Playback {
+    timeline_with(score, track_index, heard, None)
+}
+
+/// As [`timeline_of`], with what the drum machine plays under every measure.
+pub fn timeline_with(score: &Score, track_index: usize, heard: &[usize], rhythm: Option<DrumRhythm>) -> Playback {
+    let mut hits: Vec<PlayedHit> = Vec::new();
     let changes = tempo_changes(score);
     let mut measures: Vec<PlayedMeasure> = Vec::new();
     let mut ringing = RingingNotes::default();
@@ -268,20 +286,27 @@ pub fn timeline_of(score: &Score, track_index: usize, heard: &[usize]) -> Playba
         for count in 0..header.numerator as u32 {
             clicks.push(PlayedClick { start_ms: clock + timing.ms_at(count * beat_ticks), is_accent: count == 0 });
         }
-        let written = score.tracks.get(track_index).filter(|track| !track.is_percussion);
+        for (tick, drum, gain) in rhythm.map(|rhythm| rhythm.strokes(length)).unwrap_or_default() {
+            hits.push(PlayedHit { start_ms: clock + timing.ms_at(tick), drum, gain });
+        }
+        let written = score.tracks.get(track_index);
         for beat in written.and_then(|track| track.measures.get(index)).and_then(|measure| measure.voices.first()).into_iter().flatten() {
             let tick = beat.start.saturating_sub(header.start).min(length);
             beats.push(PlayedBeat { position, tick, start_ms: clock + timing.ms_at(tick) });
         }
         for &number in heard {
-            let Some(track) = score.tracks.get(number).filter(|track| !track.is_percussion) else { continue };
+            let Some(track) = score.tracks.get(number) else { continue };
             let Some(measure) = track.measures.get(index) else { continue };
             for beat in measure.voices.iter().flatten().filter(|beat| beat.status == BeatStatus::Normal) {
                 let tick = beat.start.saturating_sub(header.start).min(length);
                 let start = clock + timing.ms_at(tick);
                 let duration = beat.duration.ticks() as f64 * timing.ms_per_tick_at(tick);
                 for note in &beat.notes {
-                    ringing.play(number, track, note, start, duration);
+                    if track.is_percussion {
+                        hits.extend(hit_of(note, start));
+                    } else {
+                        ringing.play(number, track, note, start, duration);
+                    }
                 }
             }
         }
@@ -291,10 +316,37 @@ pub fn timeline_of(score: &Score, track_index: usize, heard: &[usize]) -> Playba
     let notes = ringing.played();
     beats.sort_by_key(|beat| (beat.position, beat.tick));
     beats.dedup_by_key(|beat| (beat.position, beat.tick));
-    Playback { notes, measures, beats, clicks }
+    hits.sort_by(|first, second| first.start_ms.total_cmp(&second.start_ms));
+    Playback { notes, measures, beats, clicks, hits }
 }
 
+/// What a note of a drum track strikes: its fret is the General MIDI number of the drum.
+fn hit_of(note: &Note, start_ms: f64) -> Option<PlayedHit> {
+    if note.kind == NoteKind::Tie {
+        return None;
+    }
+    let gain = if note.effects.accent || note.effects.heavy_accent {
+        ACCENT_GAIN
+    } else if note.effects.ghost {
+        GHOST_GAIN
+    } else {
+        1.0
+    };
+    Some(PlayedHit { start_ms, drum: Drum::of_midi(note.fret), gain })
+}
+
+const ACCENT_GAIN: f32 = 1.4;
+const GHOST_GAIN: f32 = 0.5;
+
 const MAX_VOICES: usize = 48;
+const MIN_SUSTAIN_FRAMES: u64 = 64;
+const SEED_PRIME: u64 = 7919;
+const A4_PITCH: i32 = 69;
+const A4_HERTZ: f64 = 440.0;
+/// The open note of the third string, under which the courses of twelve strings are in octaves.
+const OCTAVE_PAIRS_UNDER: i32 = 59;
+/// Some seven cents: two strings of a course are never quite in tune.
+const PAIR_DETUNE: f64 = 1.004;
 const VOICE_GAIN: f32 = 0.35;
 const SOFT_LIMIT: f32 = 1.5;
 const CLICK_SECONDS: f64 = 0.04;
@@ -305,13 +357,22 @@ const CLICK_GAIN: f32 = 0.5;
 const MIN_SPEED: f64 = 0.1;
 const MAX_SPEED: f64 = 4.0;
 
-/// Plays a [`Playback`] as mono samples, a block at a time, for whatever audio output there is. Every note is a plucked string started on
-/// its exact frame, so the notes of a chord and the strings still ringing from the beat before all sound together. A speed of 0.5 plays at
-/// half the tempo; the pitch does not change with it.
+/// What starts on a frame: a note or a stroke of the playback, by its place in the list.
+#[derive(Debug, Clone, Copy)]
+enum Struck {
+    Note(usize),
+    Hit(usize),
+}
+
+/// Plays a [`Playback`] as mono samples, a block at a time, for whatever audio output there is. Every note is a voice of its instrument
+/// and every stroke one of the kit, started on its exact frame, so the notes of a chord and the strings still ringing from the beat
+/// before all sound together. A speed of 0.5 plays at half the tempo; the pitch does not change with it.
 pub struct Synth {
     notes: Vec<PlayedNote>,
-    starts: Vec<u64>,
-    voices: Vec<PluckedString>,
+    hits: Vec<PlayedHit>,
+    /// The notes and the strokes in the order they start.
+    strikes: Vec<(u64, Struck)>,
+    voices: Vec<Voice>,
     next: usize,
     position: u64,
     total_frames: u64,
@@ -327,8 +388,18 @@ pub struct Synth {
 impl Synth {
     pub fn new(playback: &Playback, sample_rate: u32, speed: f64) -> Synth {
         let frames_per_ms = sample_rate as f64 / 1000.0 / speed.clamp(MIN_SPEED, MAX_SPEED);
+        let frame_of = |ms: f64| (ms * frames_per_ms).round() as u64;
+        let mut strikes: Vec<(u64, Struck)> = playback
+            .notes
+            .iter()
+            .enumerate()
+            .map(|(index, note)| (frame_of(note.start_ms), Struck::Note(index)))
+            .chain(playback.hits.iter().enumerate().map(|(index, hit)| (frame_of(hit.start_ms), Struck::Hit(index))))
+            .collect();
+        strikes.sort_by_key(|strike| strike.0);
         Synth {
-            starts: playback.notes.iter().map(|note| (note.start_ms * frames_per_ms).round() as u64).collect(),
+            strikes,
+            hits: playback.hits.clone(),
             notes: playback.notes.clone(),
             voices: Vec::new(),
             next: 0,
@@ -367,7 +438,7 @@ impl Synth {
     pub fn seek(&mut self, frame: u64) {
         self.voices.clear();
         self.position = frame;
-        self.next = self.starts.iter().position(|start| *start >= frame).unwrap_or(self.starts.len());
+        self.next = self.strikes.iter().position(|(start, _)| *start >= frame).unwrap_or(self.strikes.len());
         let click_frames = self.click_frames;
         self.next_click = self.clicks.iter().position(|(start, _)| *start + click_frames > frame).unwrap_or(self.clicks.len());
     }
@@ -379,12 +450,12 @@ impl Synth {
         let mut done = 0usize;
         while done < count {
             let frame = self.position + done as u64;
-            while self.next < self.starts.len() && self.starts[self.next] <= frame {
-                self.start(self.next);
+            while self.next < self.strikes.len() && self.strikes[self.next].0 <= frame {
+                self.start(self.strikes[self.next].1);
                 self.next += 1;
             }
-            let stop = match self.starts.get(self.next) {
-                Some(start) => count.min((*start - self.position) as usize),
+            let stop = match self.strikes.get(self.next) {
+                Some((start, _)) => count.min((*start - self.position) as usize),
                 None => count,
             };
             for voice in &mut self.voices {
@@ -421,12 +492,43 @@ impl Synth {
         sum
     }
 
-    fn start(&mut self, index: usize) {
-        let note = &self.notes[index];
+    fn start(&mut self, struck: Struck) {
+        match struck {
+            Struck::Note(index) => self.start_note(index),
+            Struck::Hit(index) => {
+                let hit = self.hits[index];
+                let frames = (hit.drum.seconds() * self.sample_rate) as u64;
+                self.add(Voice::new(DrumVoice::new(hit.drum, self.sample_rate, index as u64), frames, self.sample_rate, hit.gain));
+            }
+        }
+    }
+
+    /// The voices of a note: one, but for twelve strings, whose second is an octave up on the low courses and a little off on the rest.
+    fn start_note(&mut self, index: usize) {
+        let note = self.notes[index].clone();
+        let sustain = ((note.duration_ms * self.frames_per_ms).round() as u64).max(MIN_SUSTAIN_FRAMES);
+        let seed = (note.pitch as u64).wrapping_mul(SEED_PRIME).wrapping_add(index as u64);
+        let frequency = A4_HERTZ * 2f64.powf((note.pitch - A4_PITCH) as f64 / 12.0);
+        let (sample_rate, frames_per_ms) = (self.sample_rate, self.frames_per_ms);
+        let curve = || PitchCurve::of(&note, sample_rate, frames_per_ms);
+        if note.sound == TrackSound::Piano {
+            self.add(Voice::new(PianoKey::new(frequency, note.pitch, sample_rate, note.muting, curve()), sustain, sample_rate, note.gain));
+            return;
+        }
+        let tone = StringTone::of(note.sound);
+        let string = |hertz: f64, seed: u64| Voice::new(PluckedString::new(hertz, sample_rate, note.muting, curve(), tone, seed), sustain, sample_rate, note.gain);
+        self.add(string(frequency, seed));
+        if note.sound == TrackSound::TwelveString {
+            let pair = if note.pitch < OCTAVE_PAIRS_UNDER { frequency * 2.0 } else { frequency };
+            self.add(string(pair * PAIR_DETUNE, seed.wrapping_add(SEED_PRIME)));
+        }
+    }
+
+    fn add(&mut self, voice: Voice) {
         if self.voices.len() >= MAX_VOICES {
             self.voices.remove(0);
         }
-        self.voices.push(PluckedString::new(note, self.sample_rate, self.frames_per_ms, (note.pitch as u64).wrapping_mul(7919).wrapping_add(index as u64)));
+        self.voices.push(voice);
     }
 }
 

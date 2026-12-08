@@ -13,7 +13,7 @@ use chordpro::notation::ChordNotation;
 use chordpro::progression::{columns, Chord, Progression, Rhythm, TabColumn, TabStrike};
 use chordpro::voicings::Tuning;
 use guitarpro::editing::{rest_of, with_timing, MAX_FRET, STRING_COUNTS, TEMPOS};
-use guitarpro::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Track};
+use guitarpro::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Track, TrackSound};
 
 use super::controller::BASS_STRINGS;
 
@@ -83,9 +83,10 @@ pub fn progression_score(
             })
         })
         .collect();
-    let mut tracks = vec![Track { name: track_name.to_string(), strings, capo: 0, is_percussion: false, measures: chords }];
+    let sound = TrackSound::of(&strings);
+    let mut tracks = vec![Track { name: track_name.to_string(), strings, capo: 0, is_percussion: false, measures: chords, sound }];
     if let Some(name) = bass_name {
-        tracks.push(Track { name: name.to_string(), strings: BASS_STRINGS.to_vec(), capo: 0, is_percussion: false, measures: bars.iter().map(|bar| bass_measure(bar.chord)).collect() });
+        tracks.push(Track { name: name.to_string(), strings: BASS_STRINGS.to_vec(), capo: 0, is_percussion: false, measures: bars.iter().map(|bar| bass_measure(bar.chord)).collect(), sound: TrackSound::Bass });
     }
     let headers = bars
         .into_iter()

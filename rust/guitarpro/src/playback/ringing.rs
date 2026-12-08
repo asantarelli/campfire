@@ -167,7 +167,9 @@ impl RingingNotes {
         let pitch = open + track.capo + note.fret;
         if note.kind == NoteKind::Dead {
             self.held.remove(&key);
-            self.notes.push(Ringing::new(start, duration.min(DEAD_MS), pitch, note, Muting::Dead));
+            let mut dead = Ringing::new(start, duration.min(DEAD_MS), pitch, note, Muting::Dead);
+            dead.sound.sound = track.sound;
+            self.notes.push(dead);
             return;
         }
         // Only the beat right before joins this one: a rest between them is a string let go.
@@ -184,6 +186,7 @@ impl RingingNotes {
                 }
                 let muting = if note.effects.palm_mute { Muting::Palm } else { Muting::None };
                 let mut struck = Ringing::new(start, duration, pitch, note, muting);
+                struck.sound.sound = track.sound;
                 struck.shape(note, duration);
                 self.held.insert(key, self.notes.len());
                 self.notes.push(struck);

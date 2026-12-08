@@ -21,6 +21,7 @@ import com.pandulapeter.campfire.guitarpro.model.Slide
 import com.pandulapeter.campfire.guitarpro.model.QUARTER_TICKS
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.guitarpro.model.Track
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -179,6 +180,33 @@ class PlaybackTimelineTest {
         assertTrue(PlaybackTimeline.build(drums, 0).notes.isEmpty())
         assertTrue(PlaybackTimeline.build(drums, 5).notes.isEmpty())
         assertEquals(2000.0, PlaybackTimeline.build(drums, 5).durationMs, 0.001)
+    }
+
+    @Test
+    fun `the notes of a percussion track are strokes of the drums their frets name`() {
+        val drums = scoreOf(headers(header(0)), listOf(measure(0, fret = 38)))
+            .let { it.copy(tracks = it.tracks.map { track -> track.copy(isPercussion = true) }) }
+        val hits = PlaybackTimeline.build(drums, 0).hits
+        assertEquals(listOf(0, 500, 1000, 1500), hits.map { it.startMs.roundToInt() })
+        assertTrue(hits.all { it.drum == Drum.SNARE })
+    }
+
+    @Test
+    fun `the drum machine goes round under every measure at its tempo`() {
+        val score = scoreOf(headers(header(0), header(3840)), listOf(measure(0, changes = mapOf(0 to 120)), measure(3840, changes = mapOf(0 to 60))))
+        assertTrue(PlaybackTimeline.build(score, 0).hits.isEmpty())
+        val kicks = PlaybackTimeline.build(score, 0, rhythm = DrumRhythm.POP).hits.filter { it.drum == Drum.KICK }
+        assertEquals(listOf(0, 500, 1000, 1500, 2000, 3000, 4000, 5000), kicks.map { it.startMs.roundToInt() })
+    }
+
+    @Test
+    fun `every rhythm of the drum machine stays inside a measure of any length`() {
+        for (rhythm in DrumRhythm.entries) {
+            for (length in listOf(QUARTER_TICKS * 2, QUARTER_TICKS * 3, QUARTER_TICKS * 4, QUARTER_TICKS * 7)) {
+                val strokes = rhythm.strokes(length)
+                assertTrue(strokes.isNotEmpty() && strokes.all { it.tick < length }, "${rhythm.name} in $length")
+            }
+        }
     }
 
     @Test

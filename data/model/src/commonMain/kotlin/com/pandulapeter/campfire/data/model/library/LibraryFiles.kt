@@ -52,10 +52,10 @@ object LibraryFiles {
     val DOCUMENT_EXTENSIONS = listOf(".pdf", ".docx")
 
     /**
-     * Guitar Pro scores, which are shown rather than imported: they are never part of the library, so they are not
-     * [IMPORTABLE_EXTENSIONS], but a selection reads them whole (see [ImportBudget]) for the screen that shows them.
+     * Guitar Pro scores and MIDI files, which become songs that hold a score rather than text: they are not
+     * [IMPORTABLE_EXTENSIONS], and a selection reads them whole (see [ImportBudget]).
      */
-    val SCORE_EXTENSIONS = listOf(".gp3", ".gp4", ".gp5", ".gpx", ".gp")
+    val SCORE_EXTENSIONS = listOf(".gp3", ".gp4", ".gp5", ".gpx", ".gp", ".mid", ".midi")
 
     /** Read only far enough to report the obsolete binary Word format as an unreadable document. */
     const val LEGACY_DOCUMENT_EXTENSION = ".doc"
@@ -74,7 +74,7 @@ object LibraryFiles {
     /** Whether an import knows a file called [name] by its extension, and so never has to look at its bytes to decide. */
     fun isImportableFileName(name: String) = IMPORTABLE_EXTENSIONS.any { name.endsWith(it, ignoreCase = true) }
 
-    /** Whether a file called [name] is a Guitar Pro score by its extension. */
+    /** Whether a file called [name] is a score by its extension. */
     fun isScoreFileName(name: String) = SCORE_EXTENSIONS.any { name.endsWith(it, ignoreCase = true) }
 
     /**

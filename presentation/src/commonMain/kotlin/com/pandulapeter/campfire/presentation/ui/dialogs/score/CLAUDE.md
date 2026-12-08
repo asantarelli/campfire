@@ -9,7 +9,8 @@
 -->
 # :presentation — ui/dialogs/score
 
-- **A Guitar Pro score is a song like any other in the library.** The import turns a `.gp3`/`.gp4`/`.gp5` into a `.cho`
+- **A Guitar Pro score is a song like any other in the library.** The import turns a `.gp3`/`.gp4`/`.gp5` (and, converted
+  first, a `.gpx`, a `.gp` or a MIDI file) into a `.cho`
   that holds the file in `{meta}` lines under a title and an artist (`ScoreSongText`, in
   `PrepareImportUseCaseImpl`), so naming, collisions, tags, export and sync need nothing of their own. `Song.isScore`
   says it, and the song list marks every song with a letter in front of its title: G for a score, C for a chord sheet

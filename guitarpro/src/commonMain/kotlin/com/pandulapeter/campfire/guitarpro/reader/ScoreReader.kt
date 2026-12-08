@@ -16,6 +16,7 @@ import com.pandulapeter.campfire.guitarpro.model.MeasureHeader
 import com.pandulapeter.campfire.guitarpro.model.QUARTER_TICKS
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.guitarpro.model.Track
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 
 /** The score of a file whose version is known: its info, its measures' headers, its tracks and the beats of every measure. */
 internal class ScoreReader(
@@ -54,7 +55,7 @@ internal class ScoreReader(
                 cursor.skip(1) // The octave.
             }
         }
-        cursor.skip(64 * 12) // The 64 channels of the mixer.
+        val sounds = channels()
         if (major == 5) {
             cursor.skip(19 * 2) // The signs that say where to jump.
             cursor.skip(4) // The master reverb.
@@ -62,13 +63,24 @@ internal class ScoreReader(
         val measureCount = cursor.count()
         val trackCount = cursor.count()
         val headers = headers(measureCount)
-        val trackReader = TrackReader(cursor, version)
+        val trackReader = TrackReader(cursor, version, sounds)
         val tracks = (1..trackCount).map { trackReader.track(it) }
         if (major == 5) {
             cursor.skip(if (version.isAfter5Dot0) 1 else 2)
         }
         score = score.copy(tempo = tempo, key = key, headers = headers)
         return score.copy(tracks = measures(score, tracks))
+    }
+
+    /** What each of the 64 channels of the mixer sounds like, null for one with no instrument. */
+    private fun channels(): List<TrackSound?> = List(CHANNEL_COUNT) {
+        val program = cursor.i32()
+        cursor.skip(2) // The volume and the balance.
+        val chorus = cursor.u8()
+        cursor.skip(2) // The reverb and the phaser.
+        val tremolo = cursor.u8()
+        cursor.skip(2)
+        if (program in 0..127) TrackSound.ofMidi(program, chorus, tremolo) else null
     }
 
     private fun info(): Score {
@@ -187,5 +199,9 @@ internal class ScoreReader(
             beats += beat
         }
         return beats
+    }
+
+    private companion object {
+        const val CHANNEL_COUNT = 64
     }
 }

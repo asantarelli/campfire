@@ -19,7 +19,7 @@ mod xml;
 use std::collections::HashMap;
 
 use crate::editing::silent_measure;
-use crate::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Score, Track, QUARTER_TICKS};
+use crate::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Score, Track, TrackSound, QUARTER_TICKS};
 use crate::Error;
 use notes::GpifTrack;
 use xml::{Document, Node};
@@ -213,6 +213,7 @@ impl<'a> Reader<'a> {
             capo: track.capo.clamp(0, 24),
             is_percussion: track.is_percussion,
             measures,
+            sound: track.program.map_or_else(|| TrackSound::of(&track.strings()), |program| TrackSound::of_midi(program, false, false)),
         })
     }
 

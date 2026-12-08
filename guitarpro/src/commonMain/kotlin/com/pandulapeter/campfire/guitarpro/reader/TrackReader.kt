@@ -10,11 +10,14 @@
 package com.pandulapeter.campfire.guitarpro.reader
 
 import com.pandulapeter.campfire.guitarpro.model.Track
+import com.pandulapeter.campfire.guitarpro.model.TrackSound
 
 /** The description of a track: its name, its tuning and its capo, without its measures. */
 internal class TrackReader(
     private val cursor: ByteCursor,
     private val version: GuitarProVersion,
+    /** What each channel of the mixer sounds like, the first being channel 1. */
+    private val sounds: List<TrackSound?>,
 ) {
 
     fun track(number: Int): Track {
@@ -43,12 +46,14 @@ internal class TrackReader(
                 cursor.intByteSizeString()
             }
         }
+        val strings = tunings.take(stringCount)
         return Track(
             name = name,
-            strings = tunings.take(stringCount),
+            strings = strings,
             capo = capo,
             isPercussion = flags and 0x01 != 0 || channel == PERCUSSION_CHANNEL,
             measures = emptyList(),
+            sound = sounds.getOrNull(channel - 1) ?: TrackSound.of(strings),
         )
     }
 

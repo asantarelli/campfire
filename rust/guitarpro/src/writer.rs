@@ -10,7 +10,8 @@
 //! was, but for the direction of a strum, which the editor never writes; the rest of the format (the sound, the page, the mixer) is
 //! written as a new file of Guitar Pro has it.
 
-use crate::model::{Beat, BeatStatus, Bend, ChordShape, MeasureHeader, Note, NoteEffects, NoteKind, Score, Slide, Track};
+use crate::model::{Beat, BeatStatus, Bend, ChordShape, MeasureHeader, Note, NoteEffects, NoteKind, Score, Slide, Track, TrackSound};
+use std::collections::HashMap;
 
 const VERSION: &str = "FICHIER GUITAR PRO v5.10";
 const VERSION_ROOM: usize = 30;
@@ -22,10 +23,6 @@ const CHANNEL_COUNT: usize = 64;
 const CHANNELS_PER_PORT: usize = 16;
 const PERCUSSION_INDEX: usize = 9;
 const PERCUSSION_CHANNEL: i32 = 10;
-const STEEL_GUITAR: i32 = 25;
-const FINGERED_BASS: i32 = 33;
-/// The open note of the highest string of a five or four string bass, up to which a track is heard as one.
-const HIGHEST_BASS_STRING: i32 = 48;
 const CHANNEL_VOLUME: i32 = 13;
 const CHANNEL_CENTER: i32 = 8;
 const COLOR: i32 = 0x0000FF;
@@ -165,29 +162,29 @@ impl Sink {
         }
     }
 
-    /// The 64 channels of the mixer: a steel guitar on each but those of a bass track, and drums on the tenth of every sixteen.
+    /// The 64 channels of the mixer: the instrument of each track on its two, a steel guitar on the rest, and drums on the tenth of
+    /// every sixteen.
     fn mixer(&mut self, score: &Score) {
-        let bass: Vec<usize> = score
+        let sounds: HashMap<usize, TrackSound> = score
             .tracks
             .iter()
             .enumerate()
-            .filter(|(_, track)| !track.is_percussion && track.strings.iter().max().is_some_and(|&highest| highest <= HIGHEST_BASS_STRING))
-            .flat_map(|(index, _)| {
+            .filter(|(_, track)| !track.is_percussion)
+            .flat_map(|(index, track)| {
                 let channel = channel_of(index) as usize;
-                [channel - 1, channel]
+                [(channel - 1, track.sound), (channel, track.sound)]
             })
             .collect();
         for channel in 0..CHANNEL_COUNT {
-            self.i32(if channel % CHANNELS_PER_PORT == PERCUSSION_INDEX {
-                -1
-            } else if bass.contains(&channel) {
-                FINGERED_BASS
-            } else {
-                STEEL_GUITAR
-            });
+            let is_drums = channel % CHANNELS_PER_PORT == PERCUSSION_INDEX;
+            let sound = sounds.get(&channel).copied().unwrap_or(TrackSound::Steel);
+            self.i32(if is_drums { -1 } else { sound.program() });
             self.u8(CHANNEL_VOLUME);
             self.u8(CHANNEL_CENTER);
-            self.zeros(6); // No chorus, reverb, phaser nor tremolo, and two bytes no version uses.
+            self.u8(if is_drums { 0 } else { i32::from(sound.chorus()) });
+            self.zeros(2); // No reverb nor phaser.
+            self.u8(if is_drums { 0 } else { i32::from(sound.tremolo()) });
+            self.zeros(2); // Two bytes no version uses.
         }
     }
 

@@ -15,6 +15,7 @@ pub mod editing;
 mod glyphs;
 pub mod gpif;
 pub mod layout;
+pub mod midi;
 pub mod model;
 pub mod playback;
 mod reader;

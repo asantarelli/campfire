@@ -202,4 +202,12 @@ Tomadas el 5 de diciembre de 2026:
   pull-off, slide, vibrato, palm mute, dejar sonar, nota muerta, nota fantasma y acento), cada una con su tecla, y
   todas suenan. La **letra** se escribe desde la nota marcada y va en un renglón debajo de la tablatura, en pantalla y
   en el PDF; en el archivo es el texto del pulso. Falta probarla en los equipos.
+- **Probada y aprobada** la 5.11.0.
+
+## Avance de la etapa 5
+
+- **Hecho (versión 6.0.0), en las dos versiones:** cada pista tiene su **sonido** (nylon, acero, eléctrica limpia, doce
+  cuerdas, trémolo, distorsión, piano o bajo), que se guarda en el `.gp5`; las pistas de percusión ahora suenan; la
+  **caja de ritmos** con diez ritmos acompaña lo que se escucha sin guardarse; y **MIDI**: exportar desde el editor e
+  importar un `.mid` a la biblioteca como partitura, con sus pistas y figuras. Probada y aprobada.
 

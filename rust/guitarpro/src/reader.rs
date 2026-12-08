@@ -8,7 +8,7 @@
 
 //! Reads the files Guitar Pro 3, 4 and 5 write (`.gp3`, `.gp4`, `.gp5`), which are one long run of little-endian numbers, flags and
 //! strings with no index in front of anything: a reader has to know the layout of every piece to find where the next begins, so
-//! the pieces this reader has no use for (the sound, the page, the mixer) are walked past rather than kept.
+//! the pieces this reader has no use for (the page, most of the mixer) are walked past rather than kept.
 
 use std::fmt;
 
@@ -189,7 +189,7 @@ impl Reader<'_> {
                 self.skip(1)?; // the octave
             }
         }
-        self.skip(64 * 12)?; // the 64 channels of the mixer
+        let sounds = self.channels()?;
         if major == 5 {
             self.skip(19 * 2)?; // the signs that say where to jump
             self.skip(4)?; // the master reverb
@@ -197,7 +197,7 @@ impl Reader<'_> {
         let measure_count = self.count("measures")?;
         let track_count = self.count("tracks")?;
         self.headers(&mut score, measure_count)?;
-        self.tracks(&mut score, track_count)?;
+        self.tracks(&mut score, track_count, &sounds)?;
         self.measures(&mut score)?;
         Ok(score)
     }
@@ -226,6 +226,21 @@ impl Reader<'_> {
             self.int_size_string()?;
         }
         Ok(())
+    }
+
+    /// The 64 channels of the mixer, of which what each sounds like is kept; none for a channel with no instrument.
+    fn channels(&mut self) -> Result<Vec<Option<TrackSound>>, Error> {
+        (0..64)
+            .map(|_| {
+                let program = self.i32()?;
+                self.skip(2)?; // its volume and balance
+                let chorus = self.u8()?;
+                self.skip(2)?; // its reverb and phaser
+                let tremolo = self.u8()?;
+                self.skip(2)?; // two bytes no version uses
+                Ok((0..=127).contains(&program).then(|| TrackSound::of_midi(program, chorus > 0, tremolo > 0)))
+            })
+            .collect()
     }
 
     fn headers(&mut self, score: &mut Score, count: usize) -> Result<(), Error> {
@@ -294,9 +309,9 @@ impl Reader<'_> {
         Ok(header)
     }
 
-    fn tracks(&mut self, score: &mut Score, count: usize) -> Result<(), Error> {
+    fn tracks(&mut self, score: &mut Score, count: usize, sounds: &[Option<TrackSound>]) -> Result<(), Error> {
         for number in 1..=count {
-            let track = self.track(number)?;
+            let track = self.track(number, sounds)?;
             score.tracks.push(track);
         }
         if self.version.major == 5 {
@@ -305,7 +320,7 @@ impl Reader<'_> {
         Ok(())
     }
 
-    fn track(&mut self, number: usize) -> Result<Track, Error> {
+    fn track(&mut self, number: usize, sounds: &[Option<TrackSound>]) -> Result<Track, Error> {
         let is_5 = self.version.major == 5;
         if is_5 && (number == 1 || !self.version.is_after_5_0()) {
             self.skip(1)?;
@@ -336,7 +351,9 @@ impl Reader<'_> {
                 self.int_byte_size_string()?;
             }
         }
-        Ok(Track { name, strings, capo, is_percussion: flags & 0x01 != 0 || channel == 10, measures: Vec::new() })
+        let own = usize::try_from(channel - 1).ok().and_then(|index| sounds.get(index).copied().flatten());
+        let sound = own.unwrap_or_else(|| TrackSound::of(&strings));
+        Ok(Track { name, strings, capo, is_percussion: flags & 0x01 != 0 || channel == 10, measures: Vec::new(), sound })
     }
 
     fn measures(&mut self, score: &mut Score) -> Result<(), Error> {

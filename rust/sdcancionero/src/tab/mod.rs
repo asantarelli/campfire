@@ -17,14 +17,14 @@ mod score;
 mod sheet;
 mod toolbar;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use eframe::egui::{self, Key, Modifiers, ScrollArea, Ui};
 use guitarpro::editing::{measure_loop, NoteTechnique, ScoreEditing};
 use guitarpro::layout::Layout;
 use guitarpro::model::Score;
-use guitarpro::playback::timeline_of;
+use guitarpro::playback::{timeline_with, DrumRhythm};
 use library::Library;
 
 pub use controller::Replacement;
@@ -62,6 +62,8 @@ pub enum TabEvent {
     Saved,
     /// An imported score is in the editor, as a copy.
     OpenedCopy,
+    /// The score was written to a MIDI file.
+    Exported,
     Failed(String),
 }
 
@@ -72,6 +74,7 @@ struct Played {
     track: usize,
     heard: Vec<usize>,
     looped: Option<usize>,
+    rhythm: Option<DrumRhythm>,
 }
 
 /// A window of the editor that is open over it.
@@ -142,6 +145,21 @@ impl TabEditor {
         }
     }
 
+    /// Writes the score to a MIDI file where the player says, saved or not.
+    fn export_midi(&mut self) {
+        let Some(shown) = self.controller.document() else { return };
+        let title = Some(shown.title.trim()).filter(|title| !title.is_empty()).unwrap_or("Tablatura");
+        let artist = Some(shown.artist.trim()).filter(|artist| !artist.is_empty());
+        let name = Path::new(&library::names::song_file_name(artist, title)).with_extension("mid").to_string_lossy().into_owned();
+        let mut score = shown.editing.score().clone();
+        score.title = shown.title.clone();
+        let Some(path) = rfd::FileDialog::new().set_title("Exportar a MIDI").set_file_name(name).add_filter("MIDI", &["mid"]).save_file() else { return };
+        self.event = Some(match std::fs::write(path, guitarpro::midi::write(&score)) {
+            Ok(()) => TabEvent::Exported,
+            Err(error) => TabEvent::Failed(format!("No se pudo exportar: {error}")),
+        });
+    }
+
     fn ask_details(&mut self, saves: bool) {
         if let Some(shown) = self.controller.document() {
             self.dialog = Some(Dialog::Details { title: shown.title.clone(), artist: shown.artist.clone(), saves });
@@ -200,13 +218,14 @@ impl TabEditor {
         let Some(shown) = self.controller.document() else { return };
         let editing: &ScoreEditing = &shown.editing;
         let looped = self.controller.is_measure_looped.then(|| editing.cursor().measure);
-        let wanted = Played { score: editing.score().clone(), track: editing.track(), heard: self.controller.heard(), looped };
+        let rhythm = self.controller.rhythm;
+        let wanted = Played { score: editing.score().clone(), track: editing.track(), heard: self.controller.heard(), looped, rhythm };
         if self.played.as_ref() == Some(&wanted) {
             return;
         }
         let playback = match looped {
-            Some(measure) => timeline_of(&measure_loop(&wanted.score, measure, LOOP_PASSES), wanted.track, &wanted.heard),
-            None => timeline_of(&wanted.score, wanted.track, &wanted.heard),
+            Some(measure) => timeline_with(&measure_loop(&wanted.score, measure, LOOP_PASSES), wanted.track, &wanted.heard, rhythm),
+            None => timeline_with(&wanted.score, wanted.track, &wanted.heard, rhythm),
         };
         match &mut self.player {
             Some(player) => player.load(playback),

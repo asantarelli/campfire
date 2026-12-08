@@ -24,6 +24,8 @@ const MAX_CHORD_STRINGS: usize = 7;
 /// A track as far as its beats need it. Guitar Pro 6 keeps the properties on the track, and 7 and 8 on its staff, of which the first
 /// is read.
 pub struct GpifTrack {
+    /// The General MIDI instrument it is played with, where the file says it.
+    pub program: Option<i32>,
     pub name: String,
     /// How many staves it has, each with a bar of its own in every measure.
     pub staves: usize,
@@ -70,7 +72,14 @@ impl GpifTrack {
                 articulations.extend(list.all("Articulation").map(|articulation| articulation.child_text("OutputMidiNumber").parse().unwrap_or(0)));
             }
         }
+        let program = node
+            .child("Sounds")
+            .and_then(|sounds| sounds.child("Sound"))
+            .and_then(|sound| sound.child("MIDI"))
+            .or_else(|| node.child("GeneralMidi"))
+            .and_then(|midi| midi.child_text("Program").parse().ok());
         GpifTrack {
+            program,
             name: node.child_text("Name").to_string(),
             staves: staves.len().max(1),
             is_percussion,
