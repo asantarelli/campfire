@@ -42,6 +42,10 @@ import com.pandulapeter.campfire.presentation.ui.components.menu.rememberMenuRoo
 import com.pandulapeter.campfire.presentation.ui.components.labels.LocalTagColors
 import com.pandulapeter.campfire.presentation.ui.songView.LocalForcedSongColumns
 import com.pandulapeter.campfire.presentation.ui.songView.LocalPinnedChordsPosition
+import com.pandulapeter.campfire.presentation.ui.songView.pinnedChordsPositionShown
+import com.pandulapeter.campfire.presentation.ui.platform.canPinChordsAtSide
+import com.pandulapeter.campfire.presentation.ui.components.SHORT_WINDOW_HEIGHT
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.pandulapeter.campfire.presentation.ui.components.coverArt.ProvideCoverArtImageLoader
 import com.pandulapeter.campfire.presentation.ui.platform.isDesktopPlatform
 import com.pandulapeter.campfire.presentation.ui.platform.isLibraryEditableOutsideApp
@@ -145,7 +149,11 @@ fun CampfireApp(
         LocalMenuRoom provides rememberMenuRoom(),
         LocalTagColors provides (userPreferences?.tagColors ?: emptyMap()),
         LocalForcedSongColumns provides (userPreferences?.songColumns ?: UserPreferences.AUTOMATIC_SONG_COLUMNS),
-        LocalPinnedChordsPosition provides (userPreferences?.pinnedChordsPosition ?: UserPreferences.PinnedChordsPosition.IN_SONG),
+        LocalPinnedChordsPosition provides pinnedChordsPositionShown(
+            chosen = userPreferences?.pinnedChordsPosition ?: UserPreferences.PinnedChordsPosition.IN_SONG,
+            canPinAtSide = canPinChordsAtSide,
+            isShortWindow = LocalWindowInfo.current.containerDpSize.height < SHORT_WINDOW_HEIGHT,
+        ),
         LocalSongFont provides (userPreferences?.songFont ?: UserPreferences.SongFont.DEFAULT),
         LocalChordDiagramStyle provides chordDiagramStyle,
     ) {

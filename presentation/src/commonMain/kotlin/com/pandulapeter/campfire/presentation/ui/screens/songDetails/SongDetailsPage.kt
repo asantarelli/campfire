@@ -234,10 +234,11 @@ internal fun SongDetailsPage(
             }
             return@AnimatedContent
         }
-        // The chords the reader pinned stand beside the song rather than in it, and what they take of its height or its
-        // width is padding the page already counts out of everything it measures of itself.
+        // The chords the reader pinned stand beside the song rather than in it. What they take of its width is padding of the
+        // song; what they take of its height is taken from the scrolling viewport itself, since a strip laid over it would
+        // hide the lines a step or a scroll brings behind it.
         val pinnedChords = pinnedChordsOf(position = LocalPinnedChordsPosition.current, chordDiagrams = chordDiagrams, model = model, diagramScale = LocalChordDiagramStyle.current.scale)
-        val topPadding = PAGE_TOP_PADDING + pinnedChords.heightInset
+        val topPadding = PAGE_TOP_PADDING
         val stepButtonStrip = STEP_BUTTON_SIZE + STEP_BUTTON_GAP
         val pinnedEndPadding = if (pinnedChords.widthInset > 0.dp) pinnedChords.widthInset + stepButtonStrip + PAGE_HORIZONTAL_PADDING else 0.dp
         val topPaddingPx = with(LocalDensity.current) { topPadding.roundToPx() }
@@ -254,98 +255,100 @@ internal fun SongDetailsPage(
         val bottomPadding = contentPadding.calculateBottomPadding() + PAGE_BOTTOM_PADDING
         // The lyrics scroll, so they need to be told from the outside how much room there is for them without
         // scrolling: that is what decides how many columns they are flowed into.
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            val currentFontScale = fontScale()
-            // The grid is decided against the height the page has with the app bar and the metronome panel at rest,
-            // since every pixel either moves would otherwise search it again, on all three composed pages; the rows
-            // are still padded to the live height, so what is on screen follows the bar frame by frame. Reading whether
-            // they are at rest is what recomposes this once they come to rest.
-            val settled = remember { SettledHeight(maxHeight) }
-            settled.height = settledHeight(previous = settled.height, live = maxHeight, isSettled = isViewportSettled())
-            // The pages beside the one being read are off screen, so they keep the height the viewport last rested at
-            // rather than laying themselves out again on every frame of it moving.
-            val viewportHeight = pageViewportHeight(live = maxHeight, settled = settled.height, followsViewport = followsViewport)
-            // A single change - a window maximised, a stepper tapped - springs the sections to their new place; a burst
-            // of them, from a pinch or a window edge being dragged, is followed, gliding only over the grid's jumps. The
-            // viewport's height is one of them, since every row is padded to it: a bottom edge dragged, the short window's
-            // title row collapsing over the frames of a scroll and the metronome panel opening or closing above the
-            // pager are bursts of height changes alike, and the grid they settle into glides too.
-            val isChangingContinuously = rememberContinuousChange(maxWidth, viewportHeight, currentFontScale)
-            // Of those bursts only a pinch resizes the playing controls on every frame; the others leave them their sizes,
-            // so they still travel where one of them rearranges them.
-            val isTextScaling = rememberContinuousChange(currentFontScale)
-            val density = LocalDensity.current
-            // Computed here rather than in onRowsPlaced, which would otherwise read the constraints of this scope and be a
-            // new lambda on every frame of the height, recomposing the lyrics of a page that does not follow it.
-            val viewport = with(density) { IntSize(maxWidth.roundToPx(), viewportHeight.roundToPx()) }
-            // Both are read through a state rather than captured, since a lambda capturing the value itself is a new one
-            // on every frame of the height changing: only then does the song skip being composed again on those frames,
-            // the layout reading the live height where it measures and the rows reading the viewport as they are placed.
-            val latestViewport by rememberUpdatedState(viewport)
-            val liveViewportHeight by rememberUpdatedState(viewportHeight)
-            val lyricsLineHeight = MaterialTheme.typography.bodyLarge.lineHeight
-            val readingWindow = with(density) {
-                ReadingWindow(
-                    top = EDGE_FADE_SIZE.roundToPx(),
-                    bottom = contentPadding.calculateBottomPadding().roundToPx(),
-                    end = (bottomPadding - contentPadding.calculateBottomPadding()).roundToPx(),
-                    // A chorded line is a line of chords over a line of lyrics, and it is the last of those that the eye
-                    // looks for at the top of the next page.
-                    overlap = (lyricsLineHeight * currentFontScale).roundToPx() * 2,
+        Box(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize().padding(top = pinnedChords.heightInset)
+            ) {
+                val currentFontScale = fontScale()
+                // The grid is decided against the height the page has with the app bar and the metronome panel at rest,
+                // since every pixel either moves would otherwise search it again, on all three composed pages; the rows
+                // are still padded to the live height, so what is on screen follows the bar frame by frame. Reading whether
+                // they are at rest is what recomposes this once they come to rest.
+                val settled = remember { SettledHeight(maxHeight) }
+                settled.height = settledHeight(previous = settled.height, live = maxHeight, isSettled = isViewportSettled())
+                // The pages beside the one being read are off screen, so they keep the height the viewport last rested at
+                // rather than laying themselves out again on every frame of it moving.
+                val viewportHeight = pageViewportHeight(live = maxHeight, settled = settled.height, followsViewport = followsViewport)
+                // A single change - a window maximised, a stepper tapped - springs the sections to their new place; a burst
+                // of them, from a pinch or a window edge being dragged, is followed, gliding only over the grid's jumps. The
+                // viewport's height is one of them, since every row is padded to it: a bottom edge dragged, the short window's
+                // title row collapsing over the frames of a scroll and the metronome panel opening or closing above the
+                // pager are bursts of height changes alike, and the grid they settle into glides too.
+                val isChangingContinuously = rememberContinuousChange(maxWidth, viewportHeight, currentFontScale)
+                // Of those bursts only a pinch resizes the playing controls on every frame; the others leave them their sizes,
+                // so they still travel where one of them rearranges them.
+                val isTextScaling = rememberContinuousChange(currentFontScale)
+                val density = LocalDensity.current
+                // Computed here rather than in onRowsPlaced, which would otherwise read the constraints of this scope and be a
+                // new lambda on every frame of the height, recomposing the lyrics of a page that does not follow it.
+                val viewport = with(density) { IntSize(maxWidth.roundToPx(), viewportHeight.roundToPx()) }
+                // Both are read through a state rather than captured, since a lambda capturing the value itself is a new one
+                // on every frame of the height changing: only then does the song skip being composed again on those frames,
+                // the layout reading the live height where it measures and the rows reading the viewport as they are placed.
+                val latestViewport by rememberUpdatedState(viewport)
+                val liveViewportHeight by rememberUpdatedState(viewportHeight)
+                val lyricsLineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+                val readingWindow = with(density) {
+                    ReadingWindow(
+                        top = EDGE_FADE_SIZE.roundToPx(),
+                        bottom = contentPadding.calculateBottomPadding().roundToPx(),
+                        end = (bottomPadding - contentPadding.calculateBottomPadding()).roundToPx(),
+                        // A chorded line is a line of chords over a line of lyrics, and it is the last of those that the eye
+                        // looks for at the top of the next page.
+                        overlap = (lyricsLineHeight * currentFontScale).roundToPx() * 2,
+                    )
+                }
+                SideEffect { flingBehavior.readingWindow = readingWindow }
+                SongLyrics(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .fadingTopEdge(
+                            scrolled = { flingBehavior.rows.scrolledIntoRow(scrollState.value) },
+                            backgroundColor = MaterialTheme.colorScheme.background,
+                        )
+                        .bounceVerticalScroll(state = scrollState, flingBehavior = flingBehavior)
+                        .padding(
+                            start = contentPadding.calculateStartPadding(layoutDirection) + PAGE_HORIZONTAL_PADDING,
+                            end = contentPadding.calculateEndPadding(layoutDirection) + PAGE_HORIZONTAL_PADDING + pinnedEndPadding,
+                            top = topPadding,
+                            bottom = bottomPadding,
+                        ),
+                    model = model,
+                    availableHeight = settled.height - topPadding - bottomPadding,
+                    // The pages fill the screen, so whatever the screen is still missing this layout is missing too.
+                    extraWidth = (settledWidth - maxWidth).coerceAtLeast(0.dp),
+                    sectionMotion = if (isChangingContinuously) SectionMotion.GLIDE else SectionMotion.SPRING,
+                    isTextScaling = isTextScaling,
+                    fontScale = currentFontScale,
+                    foldedSections = foldedSections,
+                    onFoldToggled = onFoldToggled,
+                    playingControls = playingControls,
+                    playingTools = playingTools,
+                    // Read only, the page is the one place left that says how the song is played, so a capo of none and the
+                    // tempo and the time the click starts at are said rather than left to be guessed from nothing.
+                    readsDefaults = playingControls == null,
+                    shouldShowCapo = shouldShowCapo,
+                    shouldShowTempo = shouldShowTempo,
+                    // The padding is inside the scroll, so a row is at the top of the viewport once the song is scrolled by
+                    // its position plus the padding above it - all but the first, which is read at the top of the song.
+                    onRowsPlaced = { rows ->
+                        flingBehavior.onRowsPlaced(
+                            placedRows = rows.belowPadding(topPaddingPx),
+                            viewport = latestViewport,
+                        )
+                    },
+                    rowViewportHeight = { liveViewportHeight },
+                    rowViewportTopPadding = topPadding,
+                    rowViewportBottomPadding = bottomPadding,
+                    // The buttons are as far from the end of the screen as the text is, so the text only has to leave
+                    // them their own width and a gap.
+                    stepButtonInset = if (pinnedEndPadding > 0.dp) 0.dp else stepButtonStrip,
+                    keepsStepButtonInset = keepsStepButtonInset,
+                    canCutSections = true,
+                    chordDiagrams = chordDiagrams.takeIf { pinnedChords == null },
+                    scaleSuggestions = scaleSuggestions,
                 )
             }
-            SideEffect { flingBehavior.readingWindow = readingWindow }
-            SongLyrics(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .fadingTopEdge(
-                        scrolled = { flingBehavior.rows.scrolledIntoRow(scrollState.value) },
-                        backgroundColor = MaterialTheme.colorScheme.background,
-                    )
-                    .bounceVerticalScroll(state = scrollState, flingBehavior = flingBehavior)
-                    .padding(
-                        start = contentPadding.calculateStartPadding(layoutDirection) + PAGE_HORIZONTAL_PADDING,
-                        end = contentPadding.calculateEndPadding(layoutDirection) + PAGE_HORIZONTAL_PADDING + pinnedEndPadding,
-                        top = topPadding,
-                        bottom = bottomPadding,
-                    ),
-                model = model,
-                availableHeight = settled.height - topPadding - bottomPadding,
-                // The pages fill the screen, so whatever the screen is still missing this layout is missing too.
-                extraWidth = (settledWidth - maxWidth).coerceAtLeast(0.dp),
-                sectionMotion = if (isChangingContinuously) SectionMotion.GLIDE else SectionMotion.SPRING,
-                isTextScaling = isTextScaling,
-                fontScale = currentFontScale,
-                foldedSections = foldedSections,
-                onFoldToggled = onFoldToggled,
-                playingControls = playingControls,
-                playingTools = playingTools,
-                // Read only, the page is the one place left that says how the song is played, so a capo of none and the
-                // tempo and the time the click starts at are said rather than left to be guessed from nothing.
-                readsDefaults = playingControls == null,
-                shouldShowCapo = shouldShowCapo,
-                shouldShowTempo = shouldShowTempo,
-                // The padding is inside the scroll, so a row is at the top of the viewport once the song is scrolled by
-                // its position plus the padding above it - all but the first, which is read at the top of the song.
-                onRowsPlaced = { rows ->
-                    flingBehavior.onRowsPlaced(
-                        placedRows = rows.belowPadding(topPaddingPx),
-                        viewport = latestViewport,
-                    )
-                },
-                rowViewportHeight = { liveViewportHeight },
-                rowViewportTopPadding = topPadding,
-                rowViewportBottomPadding = bottomPadding,
-                // The buttons are as far from the end of the screen as the text is, so the text only has to leave
-                // them their own width and a gap.
-                stepButtonInset = if (pinnedEndPadding > 0.dp) 0.dp else stepButtonStrip,
-                keepsStepButtonInset = keepsStepButtonInset,
-                canCutSections = true,
-                chordDiagrams = chordDiagrams.takeIf { pinnedChords == null },
-                scaleSuggestions = scaleSuggestions,
-            )
             pinnedChords?.let { pinned ->
                 val isAtTop = pinned.position == UserPreferences.PinnedChordsPosition.TOP
                 val endMargin = contentPadding.calculateEndPadding(layoutDirection) + PAGE_HORIZONTAL_PADDING + stepButtonStrip

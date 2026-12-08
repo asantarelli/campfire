@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pandulapeter.campfire.presentation.resources.tab_editor_copy
 import com.pandulapeter.campfire.presentation.resources.tab_editor_saved
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.localization.pluralStringResource
@@ -107,6 +108,7 @@ internal fun Messages(
         Message.ScoreUnreadable -> stringResource(Res.string.score_unreadable)
         Message.ImportInterrupted -> stringResource(Res.string.import_interrupted)
         Message.TabSaved -> stringResource(Res.string.tab_editor_saved)
+        Message.TabCopy -> stringResource(Res.string.tab_editor_copy)
         Message.ExportFailed -> stringResource(Res.string.export_failed)
         Message.PdfSaved -> stringResource(Res.string.export_pdf_saved)
         Message.SongExported -> stringResource(Res.string.export_song_saved)

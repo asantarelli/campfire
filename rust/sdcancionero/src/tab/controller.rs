@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use chordpro::parser;
+use guitarpro::editing::writable;
 use guitarpro::editing::{new_score, EditCursor, ScoreEditing, MAX_FRET};
 use guitarpro::model::{self, Score};
 use guitarpro::{song, writer};
@@ -113,8 +114,22 @@ fn song_text(content: &Content, previous: &str) -> Option<String> {
     Some(song::replacing_score(previous, &content.title, &content.artist, &bytes))
 }
 
+/// A copy of the imported score a song text holds, saved nowhere yet, so that saving it makes a new song; `None` for a song the
+/// editor wrote, which `document_of` opens, and for one whose score cannot be read.
+fn copy_of(text: &str) -> Option<Document> {
+    let metadata = parser::parse_metadata(text);
+    if song::is_editor_made(&metadata.custom) {
+        return None;
+    }
+    let score = guitarpro::read(&song::bytes_of(&metadata.custom)?).ok().filter(|score| !score.headers.is_empty() && !score.tracks.is_empty())?;
+    let first_with_strings = score.tracks.iter().position(|track| !track.is_percussion).unwrap_or(0);
+    let mut editing = ScoreEditing::new(writable(score));
+    editing.on_track(first_with_strings);
+    Some(Document { editing, title: metadata.title.unwrap_or_default(), artist: metadata.artist.unwrap_or_default(), file_name: None, saved: None })
+}
+
 /// The document a song text holds, as saved as `file_name`; `None` unless the editor wrote its score and it reads back. An imported
-/// score is never opened: writing over one would lose what the editor does not keep.
+/// score is only ever opened as a copy: writing over one would lose what the editor does not keep.
 fn document_of(text: &str, file_name: Option<String>) -> Option<Document> {
     let metadata = parser::parse_metadata(text);
     if !song::is_editor_made(&metadata.custom) {
@@ -163,6 +178,8 @@ pub struct Controller {
     draft_path: Option<PathBuf>,
     draft_due: Option<Instant>,
     is_draft_read: bool,
+    /// Set as an imported score is opened as a copy, for the player to be told once.
+    pub has_opened_copy: bool,
 }
 
 impl Controller {
@@ -337,9 +354,17 @@ impl Controller {
             Replacement::Open(name) => {
                 let unreadable = || "Esta partitura no se puede abrir en el editor.".to_string();
                 let text = library.read_song(&name).map_err(|error| error.to_string())?.ok_or_else(unreadable)?;
-                let mut opened = document_of(&text, Some(name)).ok_or_else(unreadable)?;
-                opened.saved = Some(opened.content());
-                opened
+                match document_of(&text, Some(name)) {
+                    Some(mut opened) => {
+                        opened.saved = Some(opened.content());
+                        opened
+                    }
+                    None => {
+                        let copy = copy_of(&text).ok_or_else(unreadable)?;
+                        self.has_opened_copy = true;
+                        copy
+                    }
+                }
             }
             Replacement::Brought(score) => Document { editing: ScoreEditing::new(score), title: String::new(), artist: String::new(), file_name: None, saved: None },
         };
@@ -481,6 +506,24 @@ mod tests {
         let (restored, _) = started(&root);
         assert_eq!(fret_of(&restored), Some(3));
         assert!(restored.document().unwrap().is_dirty());
+    }
+
+    #[test]
+    fn an_imported_score_opens_as_a_copy_and_is_saved_as_a_song_of_its_own() {
+        let root = folder("copy");
+        let (mut controller, library) = started(&root);
+        let mut editing = ScoreEditing::new(new_score("Guitarra", &guitar().strings));
+        editing.write(7);
+        let bytes = writer::write(editing.score()).unwrap();
+        let imported = song::replacing_score("", "Suya", "Otro", &bytes).replace("{meta: score-editor 1}", "");
+        library.write_song("importada.cho", &imported).unwrap();
+        controller.request(Replacement::Open("importada.cho".to_string()), &library).unwrap();
+        assert!(controller.has_opened_copy);
+        assert_eq!(controller.document().unwrap().file_name, None);
+        assert_eq!(fret_of(&controller), Some(7));
+        assert_eq!(controller.save(&library), Ok(Saved::Written));
+        assert_eq!(library.read_song("importada.cho").unwrap(), Some(imported));
+        assert_eq!(controller.document().unwrap().file_name.as_deref(), Some("otro-suya.cho"));
     }
 
     #[test]

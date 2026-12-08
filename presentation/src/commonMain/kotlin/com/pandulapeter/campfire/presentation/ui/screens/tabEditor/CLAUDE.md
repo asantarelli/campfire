@@ -15,8 +15,9 @@ one at a time, heard together, and saved as a song. The editing itself is `:guit
 
 ## What it opens and writes
 
-- **Only scores it wrote** (`tabDocumentOf`, `Song.isEditableScore`): the writer keeps less than an imported file holds, so
-  writing over one would lose its sound, mixer, page and lyrics.
+- **Only a score it wrote is written over** (`tabDocumentOf`). Any other opens as a copy (`tabCopyOf`) saved nowhere yet,
+  said in a message: the writer keeps less than an imported file holds, so writing over one would lose its sound, mixer,
+  page and lyrics. Its measures are filled first (`writable`).
 - Save needs a title and asks for it first. The first save creates a song; later ones rewrite its title, artist and
   score lines and keep the rest (tags, links, cover).
 - What is not saved is kept as a draft (`preferences/tab-draft.json`) a moment after each change and as the app stops,
@@ -49,7 +50,8 @@ asked, the sections marked) and the editor takes it as a new, unsaved score, ask
   A wide window keeps the track's settings beside the page; otherwise they are a sheet.
 - The keyboard writes while no sheet is up (`TabEditorKeys`): arrows, digits (two quick ones make one fret), `+`/`-` for
   the figure, `.` dot, `R` rest, Insert, Delete, Space, Ctrl+Z/Y, and the save shortcut.
-- Repeats are in the measure menu. A narrow sheet takes a smaller staff (`NARROW_TAB_SPACE`), so that it fits a phone.
+- Repeats have a button of their own, never inside the measure menu where they were not found: a chip beside it, and the
+  repeat sign in the header of a narrow page, where a third row of tools would push the neck down. A narrow sheet takes a smaller staff (`NARROW_TAB_SPACE`), so that it fits a phone.
 - Playing is `ui/score`'s player; a bar practiced over and over is `measureLoop`.
 
 ## Not to be copied

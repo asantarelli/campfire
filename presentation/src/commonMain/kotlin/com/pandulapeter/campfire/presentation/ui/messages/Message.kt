@@ -31,6 +31,8 @@ sealed interface Message {
     /** The score of the tablature editor was written into the library. */
     data object TabSaved : Message
 
+    data object TabCopy : Message
+
     /** A restored process found that the one before it ended behind an import that had not been written yet. */
     data object ImportInterrupted : Message
     data object ExportFailed : Message

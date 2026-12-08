@@ -200,9 +200,14 @@ internal class TabEditorController(
         if (fileName == null) {
             show(template?.let(::blankTabDocument) ?: return)
         } else {
-            val opened = getSongContent(fileName)?.let { tabDocumentOf(text = it.text, fileName = fileName) }
-                ?: return messageSink.sendMessage(Message.ScoreUnreadable)
-            show(opened.copy(saved = opened.content))
+            val text = getSongContent(fileName)?.text
+            val opened = text?.let { tabDocumentOf(text = it, fileName = fileName) }
+            if (opened != null) {
+                show(opened.copy(saved = opened.content))
+            } else {
+                show(text?.let(::tabCopyOf) ?: return messageSink.sendMessage(Message.ScoreUnreadable))
+                messageSink.sendMessage(Message.TabCopy)
+            }
         }
     }
 

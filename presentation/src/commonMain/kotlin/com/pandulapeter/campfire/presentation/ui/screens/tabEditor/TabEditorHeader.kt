@@ -53,8 +53,9 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * The line over the score: its title and artist, which a tap changes, and what is done with the whole of it. A narrow window keeps
- * Undo and Save beside the title and the rest in a menu.
+ * Repeat, Undo and Save beside the title and the rest in a menu.
  *
+ * @param repeatButton The repeat signs, which a wide window has among its tools.
  * @param onTrack Opens the track's settings, null where they are on the screen already.
  */
 @Composable
@@ -74,6 +75,7 @@ internal fun TabEditorHeader(
     onRedo: () -> Unit,
     onSave: () -> Unit,
     onTrack: (() -> Unit)?,
+    repeatButton: @Composable () -> Unit,
 ) = Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     ScoreName(
         modifier = Modifier.weight(1f),
@@ -94,6 +96,7 @@ internal fun TabEditorHeader(
             },
         ) { select -> SongsToOpen(editableSongs) { song -> select { onOpen(song.fileName) } } }
     }
+    if (isNarrow) repeatButton()
     IconButton(onClick = onUndo, enabled = canUndo) {
         Icon(painter = painterResource(Res.drawable.ic_undo), contentDescription = stringResource(Res.string.song_editor_undo))
     }
@@ -187,7 +190,7 @@ private fun MoreMenu(
     SongsToOpen(editableSongs) { song -> select { onOpen(song.fileName) } }
 }
 
-/** The songs of the library whose score the editor wrote, under the heading that opens one. */
+/** The songs of the library that hold a score, under the heading that opens one. */
 @Composable
 private fun SongsToOpen(songs: List<Song>, onSelected: (Song) -> Unit) {
     DropdownMenuItem(

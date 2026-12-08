@@ -21,6 +21,9 @@ internal class ArchiveRepositoryImpl(
 
     override suspend fun unpack(archive: ByteArray, maxSize: Long) = archiveLocalSource.unpack(archive = archive, maxSize = maxSize)
 
+    override suspend fun entryOf(archive: ByteArray, path: String, maxSize: Long) =
+        archiveLocalSource.entryOf(archive = archive, path = path, maxSize = maxSize)
+
     override suspend fun songsIn(file: ImportedFile) = archiveLocalSource.songsIn(file)
 
     override suspend fun pack(files: Map<String, ByteArray>) = archiveLocalSource.pack(files)

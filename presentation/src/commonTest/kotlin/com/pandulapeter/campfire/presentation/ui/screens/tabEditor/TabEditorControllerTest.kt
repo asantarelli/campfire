@@ -15,6 +15,7 @@ import com.pandulapeter.campfire.domain.api.songs.CreateSongFromTextUseCase
 import com.pandulapeter.campfire.domain.api.songs.GetTabDraftUseCase
 import com.pandulapeter.campfire.domain.api.songs.SaveTabDraftUseCase
 import com.pandulapeter.campfire.guitarpro.song.ScoreSongText
+import com.pandulapeter.campfire.guitarpro.writer.GuitarProWriter
 import com.pandulapeter.campfire.presentation.ui.dialogs.DialogType
 import com.pandulapeter.campfire.presentation.ui.messages.Message
 import com.pandulapeter.campfire.presentation.ui.messages.MessageSink
@@ -132,13 +133,32 @@ class TabEditorControllerTest {
     }
 
     @Test
-    fun `an imported score is not opened`() = runTest {
+    fun `an imported score that cannot be read is not opened`() = runTest {
         files.files["imported.cho"] = ScoreSongText.encode(title = "Theirs", artist = "", bytes = byteArrayOf(1))
         val controller = started()
         controller.request("imported.cho")
         advanceUntilIdle()
         assertNull(controller.document?.fileName)
         assertEquals(Message.ScoreUnreadable, messageSink.messageQueue.value.last().value)
+    }
+
+    @Test
+    fun `an imported score opens as a copy, which is saved as a song of its own`() = runTest {
+        val score = blankTabDocument(GUITAR).editing.write(7).score
+        val imported = ScoreSongText.encode(title = "Theirs", artist = "Them", bytes = GuitarProWriter.write(score))
+        files.files["imported.cho"] = imported
+        val controller = started()
+        controller.request("imported.cho")
+        advanceUntilIdle()
+        assertEquals(Message.TabCopy, messageSink.messageQueue.value.last().value)
+        assertNull(controller.document?.fileName)
+        assertEquals("Theirs", controller.document?.title)
+        assertEquals(listOf(7), controller.frets())
+
+        assertTrue(controller.save())
+        advanceUntilIdle()
+        assertEquals(imported, files.files.getValue("imported.cho"))
+        assertEquals(listOf(7), tabDocumentOf(files.files.getValue(NEW_FILE), NEW_FILE)?.editing?.beat?.notes?.map { it.fret })
     }
 
     @Test

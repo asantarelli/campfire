@@ -42,6 +42,13 @@ internal expect val isCtrlWheelZoomOwnedByApp: Boolean
  */
 internal expect val isStartupScreenHeldUntilAppReady: Boolean
 
+/**
+ * Whether the diagrams of a song's chords are pinned down the side of it when the player asks: false on Android, where a
+ * panel beside the song leaves an upright phone's lyrics a sliver of the screen, so they are pinned across the top there,
+ * see `pinnedChordsPositionShown`.
+ */
+internal expect val canPinChordsAtSide: Boolean
+
 /** Whether the library is a folder the user can reach from outside the app, and so edit behind its back. */
 internal expect val isLibraryEditableOutsideApp: Boolean
 

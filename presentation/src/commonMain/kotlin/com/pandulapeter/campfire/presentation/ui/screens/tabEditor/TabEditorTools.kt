@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,10 +47,6 @@ import com.pandulapeter.campfire.presentation.resources.tab_editor_measure
 import com.pandulapeter.campfire.presentation.resources.tab_editor_next
 import com.pandulapeter.campfire.presentation.resources.tab_editor_previous
 import com.pandulapeter.campfire.presentation.resources.tab_editor_remove_measure
-import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_close
-import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_close_remove
-import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open
-import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open_remove
 import com.pandulapeter.campfire.presentation.resources.tab_editor_rest
 import com.pandulapeter.campfire.presentation.ui.components.controls.PickerChip
 import com.pandulapeter.campfire.presentation.ui.components.controls.SelectableChip
@@ -101,6 +96,8 @@ internal fun TabEditorTools(
         Icon(painter = painterResource(Res.drawable.ic_delete), contentDescription = stringResource(Res.string.tab_editor_erase))
     }
     MeasureMenu(editing, controller, isNarrow)
+    // A narrow page has it in the header, where it costs the sheet and the neck no third row of tools.
+    if (!isNarrow) TabRepeatMenu(editing, controller, isIcon = false)
 }
 
 @Composable
@@ -121,30 +118,8 @@ private fun MeasureMenu(editing: ScoreEditing, controller: TabEditorController, 
             text = { Text(stringResource(Res.string.tab_editor_remove_measure)) },
             onClick = { select { controller.edit { it.removeMeasure() } } },
         )
-        HorizontalDivider()
-        val header = editing.score.headers[editing.cursor.measure]
-        DropdownMenuItem(
-            text = { Text(stringResource(if (header.isRepeatOpen) Res.string.tab_editor_repeat_open_remove else Res.string.tab_editor_repeat_open)) },
-            onClick = { select { controller.edit { it.toggleRepeatOpen() } } },
-        )
-        REPEAT_CHOICES.forEach { times ->
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.tab_editor_repeat_close, times)) },
-                enabled = header.repeatClose != times,
-                onClick = { select { controller.edit { it.repeatClose(times) } } },
-            )
-        }
-        if (header.repeatClose > -1) {
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.tab_editor_repeat_close_remove)) },
-                onClick = { select { controller.edit { it.repeatClose(0) } } },
-            )
-        }
     }
 }
-
-/** The numbers of times a repeat is offered to be played. */
-private val REPEAT_CHOICES = listOf(2, 3, 4)
 
 @Composable
 private fun ToolChip(label: String, isSelected: Boolean, onClick: () -> Unit) = SelectableChip(

@@ -48,6 +48,19 @@ internal class ArchiveLocalSourceImpl(
         unpack(archive = archive, depth = 1, inflated = InflatedBytes(limit = maxSize))
     }
 
+    override suspend fun entryOf(archive: ByteArray, path: String, maxSize: Long): ByteArray? = withContext(Dispatchers.Default) {
+        try {
+            ZipReader.read(
+                archive = archive,
+                maxTotalSize = maxSize,
+                limitOf = { name, _ -> if (name == path) EntryPolicy.Read(maxSize) else EntryPolicy.Skip },
+            ).entries.firstOrNull()?.bytes
+        } catch (exception: Exception) {
+            logger.log("Could not read \"$path\" of an archive: ${exception.message}")
+            null
+        }
+    }
+
     override suspend fun songsIn(file: ImportedFile): List<ImportedFile>? = withContext(Dispatchers.Default) { foreignSongs(file) }
 
     override suspend fun pack(files: Map<String, ByteArray>): ByteArray = withContext(Dispatchers.Default) {
@@ -129,7 +142,7 @@ internal class ArchiveLocalSourceImpl(
         val read = entries.flatMap { file ->
             // An archive by its name, or by its bytes under any name but a document's, as the import decides for a
             // picked file: a backup zipped up with the songs next to it is as often renamed as not.
-            val isArchive = LibraryFiles.isArchiveFileName(file.name) || (!LibraryFiles.isDocumentFileName(file.name) && LibraryFiles.isZipArchive(file.bytes))
+            val isArchive = LibraryFiles.isArchiveFileName(file.name) || (LibraryFiles.isZipArchiveToUnpack(file.name) && LibraryFiles.isZipArchive(file.bytes))
             if (depth < MAX_DEPTH && isArchive) {
                 // A nested archive that cannot be read is reported rather than failing the whole import: the files
                 // next to it are still perfectly good.

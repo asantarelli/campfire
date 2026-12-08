@@ -15,7 +15,7 @@ resolver = "2"
 members = ["chordpro", "guitarpro", "instruments", "library", "sdcancionero"]
 
 [workspace.package]
-version = "5.10.2"
+version = "5.10.4"
 edition = "2021"
 license = "MPL-2.0"
 authors = ["SDigitales"]
@@ -25,4 +25,5 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = true
-panic = "abort"
+# Unwinding, so that a PDF the reader cannot cope with is caught and costs that file alone.
+panic = "unwind"

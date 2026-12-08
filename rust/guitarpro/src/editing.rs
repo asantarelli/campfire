@@ -182,6 +182,25 @@ fn cut(beat: &Beat, ticks: u32, is_tail: bool) -> Option<Vec<Beat>> {
     Some(parts.collect())
 }
 
+/// A score made elsewhere as the editor writes in one: the first voice of every measure full, cut after the last beat that fits it
+/// and filled with rests, and a second voice beside it. A file may hold a pickup shorter than its measure, or a measure its first
+/// voice says nothing in.
+pub fn writable(mut score: Score) -> Score {
+    for track in &mut score.tracks {
+        for (measure, header) in track.measures.iter_mut().zip(&score.headers) {
+            if measure.voices.is_empty() {
+                measure.voices.push(Vec::new());
+            }
+            let written: Vec<Beat> = measure.voices[0].iter().filter(|beat| beat.status != BeatStatus::Empty).cloned().collect();
+            measure.voices[0] = fitted(&written, header.length());
+            if measure.voices.len() < 2 {
+                measure.voices.push(Vec::new());
+            }
+        }
+    }
+    with_timing(score)
+}
+
 /// The score with every measure and every beat starting where the durations before it end, as one that is read.
 pub fn with_timing(mut score: Score) -> Score {
     let mut start = QUARTER_TICKS;

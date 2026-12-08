@@ -27,6 +27,8 @@ pub enum ScoreAction {
     Edit(String),
     /// The song this many places on in the repertoire the score was opened from.
     Step(i32),
+    /// The track on the screen was asked for as a PDF.
+    ExportPdf,
 }
 
 /// How big a staff space is on the screen, in pixels.
@@ -87,6 +89,11 @@ impl ScoreView {
         ScoreView { editable: None, setlist_position: None, score, title, artist, track, notation: true, tab: true, rhythm: true, note_names: false, is_scrolling: false, scroll_speed: DEFAULT_SCROLL_SPEED, scroll_offset: 0.0, metronome, player, followed_system: None, space: DEFAULT_SPACE, laid_out: None }
     }
 
+    /// What is on the screen, for it to be printed: the score, the track of it being read, its title and its artist.
+    pub fn shown(&self) -> (&Score, usize, &str, &str) {
+        (&self.score, self.track, &self.title, &self.artist)
+    }
+
     /// The toolbar and the score. Answers what the window should do next.
     pub fn show(&mut self, ui: &mut Ui, colors: &SongColors, settings: &Settings) -> ScoreAction {
         let mut action = ScoreAction::None;
@@ -104,6 +111,9 @@ impl ScoreView {
                 if ui.add_enabled(index + 1 < count, egui::Button::new("Siguiente ›")).clicked() {
                     action = ScoreAction::Step(1);
                 }
+            }
+            if ui.button("PDF").on_hover_text("Exportar a PDF la pista que se ve").clicked() {
+                action = ScoreAction::ExportPdf;
             }
             if let Some(file_name) = &self.editable {
                 if ui.button("Editar tablatura").clicked() {

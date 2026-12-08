@@ -9,7 +9,7 @@
 -->
 # :guitarpro
 
-Guitar Pro 3, 4 and 5 files (`.gp3`, `.gp4`, `.gp5`) read into a score, set on a page as marks to paint, edited and written. **No
+Guitar Pro files (`.gp3` to `.gp5`, `.gpx`, `.gp`) read into a score, set on a page as marks to paint, edited and written. **No
 dependencies at all**, explicit API mode, stateless `object`s called by `:presentation`. Pure and tested; the Rust twin in
 `rust/guitarpro` is the same code in another language, so a change to one is made in the other.
 
@@ -28,6 +28,17 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
   `GuitarProException` with a `Reason`, never a message: the screen words it.
 - Fixtures are written by PyGuitarPro (`pip install pyguitarpro`, used only to write them and as the oracle the Rust
   tests compare against; no code of it is here). Only the desktop source set reads files.
+
+## `gpif/`
+
+- Guitar Pro 6 (`.gpx`, a packed container) and 7 and 8 (`.gp`, a zip archive whose `Content/score.gpif` the caller takes
+  out) hold the same XML, read by `GpifReader` with an XML reader and an unpacker of its own, since the module has no
+  dependency.
+- **Such a score is never kept as it came**: `ScoreSongText.of` writes it as a Guitar Pro 5 file, so everything after the
+  import reads one format. What that format and the model have no room for is left out: the third and fourth voice, the
+  second staff, strings past the seventh, jumps, double dots, sound and page.
+- Drums and instruments with no strings (a piano) are set on six strings, see `GpifNotes`.
+- Tested against hand-written XML; real files are not committed.
 
 ## `writer/` and `editing/`
 

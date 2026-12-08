@@ -33,6 +33,12 @@ interface ArchiveLocalSource {
     suspend fun unpack(archive: ByteArray, maxSize: Long): List<ImportedFile>
 
     /**
+     * The bytes of the one entry of [archive] at [path], or null where the archive cannot be read, has no such entry, or the
+     * entry is larger than [maxSize]. For a file that is an archive of its own parts, of which one is wanted.
+     */
+    suspend fun entryOf(archive: ByteArray, path: String, maxSize: Long): ByteArray?
+
+    /**
      * The songs a foreign document holds - another app's export that is not an archive, such as a JSON document of
      * songs - written as the ChordPro files an import of Campfire's own would carry, or null where [file] is not one.
      * What [unpack] already does to such a document inside an archive, for one that arrived on its own.

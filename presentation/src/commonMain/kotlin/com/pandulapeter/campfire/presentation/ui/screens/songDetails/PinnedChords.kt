@@ -21,9 +21,9 @@ import com.pandulapeter.campfire.presentation.ui.songView.model.SongLyricsModel
 
 /**
  * The chords of a page that stand pinned beside it instead of among its sections, and what pinning them takes from the
- * song: [topInset] of its height where they are across the top, [endInset] of its width where they are down the right,
- * both left to the song's own padding so that every measure the page makes of itself (how many rows fit, where a step
- * lands) already counts them out.
+ * song: [topInset] of its viewport where they are across the top, [endInset] of its width where they are down the right,
+ * left to the song's padding. Either way every measure the page makes of itself (how many rows fit, where a step lands)
+ * counts them out.
  */
 internal class PinnedChords(
     val position: UserPreferences.PinnedChordsPosition,

@@ -37,6 +37,10 @@ import com.pandulapeter.campfire.presentation.resources.progression_to_tab_bass
 import com.pandulapeter.campfire.presentation.resources.save
 import com.pandulapeter.campfire.presentation.resources.songs_new_song
 import com.pandulapeter.campfire.presentation.resources.tab_editor_edit
+import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat
+import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_close
+import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open
+import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open_remove
 import com.pandulapeter.campfire.presentation.resources.tab_editor_saved
 import com.pandulapeter.campfire.screenshots.TestWindow
 import com.pandulapeter.campfire.screenshots.openProgression
@@ -89,6 +93,16 @@ internal class TabEditorScreenTest {
         openTabEditor()
         onNode(hasTestTag("tabSheet")).assertIsDisplayed()
         onNode(hasTestTag("tabNeck")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the repeat signs are behind a button of their own in the header on a phone`() = runAppTest(window = TestWindow.PHONE) {
+        openTabEditor()
+        tap(hasContentDescription(string(Res.string.tab_editor_repeat)) and hasClickAction())
+        tap(hasText(string(Res.string.tab_editor_repeat_open)) and hasClickAction())
+        tap(hasContentDescription(string(Res.string.tab_editor_repeat)) and hasClickAction())
+        onNode(hasText(string(Res.string.tab_editor_repeat_open_remove))).assertIsDisplayed()
+        tap(hasText(string(Res.string.tab_editor_repeat_close, 2)) and hasClickAction())
     }
 
     @Test

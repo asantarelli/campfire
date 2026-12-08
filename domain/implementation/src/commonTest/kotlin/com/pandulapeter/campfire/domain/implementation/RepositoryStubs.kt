@@ -129,6 +129,7 @@ internal open class SyncRepositoryStub : SyncRepository {
  * unless a test says otherwise.
  */
 internal class FakeArchiveRepository(
+    private val entries: Map<String, ByteArray> = emptyMap(),
     private val songsIn: suspend (file: ImportedFile) -> List<ImportedFile>? = { null },
     private val unpack: suspend (archive: ByteArray, maxSize: Long) -> List<ImportedFile> = { _, _ -> emptyList() },
 ) : ArchiveRepository {
@@ -136,6 +137,8 @@ internal class FakeArchiveRepository(
     var packed: Map<String, ByteArray> = emptyMap()
 
     override suspend fun unpack(archive: ByteArray, maxSize: Long) = unpack.invoke(archive, maxSize)
+
+    override suspend fun entryOf(archive: ByteArray, path: String, maxSize: Long) = entries[path]
 
     override suspend fun songsIn(file: ImportedFile) = songsIn.invoke(file)
 

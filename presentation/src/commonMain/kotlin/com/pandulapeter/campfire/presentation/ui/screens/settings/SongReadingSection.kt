@@ -10,6 +10,8 @@
 package com.pandulapeter.campfire.presentation.ui.screens.settings
 
 import androidx.compose.runtime.Composable
+import com.pandulapeter.campfire.presentation.ui.platform.canPinChordsAtSide
+import com.pandulapeter.campfire.presentation.ui.songView.pinnedChordsPositionShown
 import com.pandulapeter.campfire.data.model.preferences.UserPreferences
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.resources.Res
@@ -92,12 +94,16 @@ internal fun SongReadingSection(
         isEnabled = userPreferences?.areChordsEnabled != false && userPreferences?.areChordDiagramsEnabled != false,
     ) {
         SegmentedChoice(
-            options = listOf(
+            options = listOfNotNull(
                 UserPreferences.PinnedChordsPosition.IN_SONG to stringResource(Res.string.settings_pinned_chords_in_song),
                 UserPreferences.PinnedChordsPosition.TOP to stringResource(Res.string.settings_pinned_chords_top),
-                UserPreferences.PinnedChordsPosition.RIGHT to stringResource(Res.string.settings_pinned_chords_right),
+                (UserPreferences.PinnedChordsPosition.RIGHT to stringResource(Res.string.settings_pinned_chords_right)).takeIf { canPinChordsAtSide },
             ),
-            selected = userPreferences?.pinnedChordsPosition ?: UserPreferences.PinnedChordsPosition.RIGHT,
+            selected = pinnedChordsPositionShown(
+                chosen = userPreferences?.pinnedChordsPosition ?: UserPreferences.PinnedChordsPosition.RIGHT,
+                canPinAtSide = canPinChordsAtSide,
+                isShortWindow = false,
+            ),
             isEnabled = userPreferences?.areChordsEnabled != false && userPreferences?.areChordDiagramsEnabled != false,
             onSelected = viewModel.preferencesController::setPinnedChordsPosition,
         )

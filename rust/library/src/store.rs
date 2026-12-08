@@ -292,8 +292,14 @@ impl Library {
         let mut seen: HashSet<String> = HashSet::new();
         for file in files {
             // A score becomes the song that holds it, named by its own title and artist as any song is.
-            let file = if names::is_score_file_name(&file.name) || names::is_text_file_name(&file.name) {
-                let converted = if names::is_score_file_name(&file.name) { Self::score_song(&file) } else { Self::text_song(&file) };
+            let file = if names::is_score_file_name(&file.name) || names::is_text_file_name(&file.name) || names::is_pdf_file_name(&file.name) {
+                let converted = if names::is_score_file_name(&file.name) {
+                    Self::score_song(&file)
+                } else if names::is_pdf_file_name(&file.name) {
+                    Self::pdf_song(&file)
+                } else {
+                    Self::text_song(&file)
+                };
                 match converted {
                     Some(song) => song,
                     None => {
@@ -330,7 +336,13 @@ impl Library {
     /// The song that holds the score of `file`, or `None` where it is no score that can be read.
     fn score_song(file: &ImportedFile) -> Option<ImportedFile> {
         let base = file.name.rsplit_once('.').map(|(base, _)| base).unwrap_or(&file.name);
-        let text = guitarpro::song::of(&file.bytes, base)?;
+        // A Guitar Pro 7 or 8 file is a zip archive, of which only the score is taken.
+        let score = if archive::is_zip_archive(&file.bytes) {
+            archive::entry_of(&file.bytes, "Content/score.gpif", archive::MAX_IMPORT_SIZE)?
+        } else {
+            file.bytes.clone()
+        };
+        let text = guitarpro::song::of(&score, base)?;
         let metadata = parser::parse(&text, ChordNotation::Standard).metadata;
         let name = names::song_file_name(metadata.artist.as_deref(), metadata.title.as_deref().unwrap_or(base));
         Some(ImportedFile { name, bytes: text.into_bytes() })
@@ -348,6 +360,20 @@ impl Library {
         } else {
             return None;
         };
+        Some(Self::titled(base, song))
+    }
+
+    /// The song a PDF holds: its text converted as a chord sheet, or taken as the words of a song where it has no chords, since a PDF
+    /// is only ever imported because it was picked. `None` for one with no text, a scanned page.
+    fn pdf_song(file: &ImportedFile) -> Option<ImportedFile> {
+        let base = file.name.rsplit_once('.').map(|(base, _)| base).unwrap_or(&file.name);
+        let text = crate::pdf::text_of(&file.bytes)?;
+        let song = chordpro::convert::convert_song(&text).unwrap_or(text);
+        Some(Self::titled(base, song))
+    }
+
+    /// `song` as the file it is imported as, titled by the one it came from where it names no title.
+    fn titled(base: &str, song: String) -> ImportedFile {
         let metadata = parser::parse(&song, ChordNotation::Standard).metadata;
         let title = metadata.title.as_deref().map(str::trim).filter(|title| !title.is_empty());
         let (song, title) = match title {
@@ -355,7 +381,7 @@ impl Library {
             None => (format!("{{title: {base}}}
 {song}"), base.to_string()),
         };
-        Some(ImportedFile { name: names::song_file_name(metadata.artist.as_deref(), &title), bytes: song.into_bytes() })
+        ImportedFile { name: names::song_file_name(metadata.artist.as_deref(), &title), bytes: song.into_bytes() }
     }
 
     /// The bytes of the file whose name is `name` under any case, which is what Windows would call the same file.
@@ -456,6 +482,21 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let library = Library::open(directory.path().join("library")).unwrap();
         (directory, library)
+    }
+
+    #[test]
+    fn a_guitar_pro_7_file_is_imported_as_a_song_and_not_opened_as_an_archive() {
+        let (_directory, library) = library();
+        let score = "<GPIF><Score><Title>Riff</Title></Score><MasterTrack><Tracks>0</Tracks></MasterTrack>            <Tracks><Track id=\"0\"/></Tracks><MasterBars><MasterBar><Time>4/4</Time></MasterBar></MasterBars></GPIF>";
+        let bytes = archive::pack(&[("Content/score.gpif".to_string(), score.as_bytes().to_vec())]).unwrap();
+        let zip = archive::pack(&[("scores/riff.gp".to_string(), bytes.clone())]).unwrap();
+        let unpacked = archive::unpack(&zip, archive::MAX_IMPORT_SIZE).unwrap();
+        assert_eq!(unpacked.files, [ImportedFile { name: "riff.gp".into(), bytes: bytes.clone() }]);
+
+        let plan = library.plan_import(unpacked.files, Vec::new()).unwrap();
+
+        assert_eq!(plan.new.iter().map(|file| file.name.as_str()).collect::<Vec<_>>(), ["riff.cho"]);
+        assert!(plan.skipped.is_empty());
     }
 
     #[test]

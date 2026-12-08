@@ -183,6 +183,7 @@ impl App {
         let mut changed = false;
         let mut open_index: Option<usize> = None;
         let mut delete_setlist = false;
+        let mut export_pdf = false;
         let titles: Vec<Option<String>> = self.current_setlist.as_ref().map(|state| state.setlist.songs.iter().map(|song| self.song_title(&song.file)).collect()).unwrap_or_default();
         let candidates: Vec<(String, String)> = self.songs.iter().map(|entry| (entry.file_name.clone(), entry.display_title())).collect();
         let state = self.current_setlist.as_mut().expect("checked above");
@@ -210,6 +211,9 @@ impl App {
         ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
             ui.toggle_value(&mut state.is_adding, "Agregar canciones");
+            if ui.add_enabled(!state.setlist.songs.is_empty(), egui::Button::new("Exportar PDF")).clicked() {
+                export_pdf = true;
+            }
             if state.is_confirming_delete {
                 ui.label("¿Eliminar este repertorio? Las canciones no se borran.");
                 if ui.button("Sí, eliminar").clicked() {
@@ -304,6 +308,9 @@ impl App {
         }
         if let Some(index) = open_index {
             self.open_from_setlist(index);
+        }
+        if export_pdf {
+            self.export_setlist_pdf();
         }
         if delete_setlist {
             if let Some(state) = self.current_setlist.take() {

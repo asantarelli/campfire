@@ -41,6 +41,11 @@ fn is_row_filler(word: &str) -> bool {
     matches!(word, "N.C." | "NC" | "|" | "/" | "-" | "%" | "\"" | "\u{201c}" | "\u{201d}" | "(" | ")") || (word.starts_with('x') && word[1..].chars().all(|c| c.is_ascii_digit()) && word.len() > 1)
 }
 
+/// Whether `line` holds chords and nothing else, as the row over a line of words does.
+pub fn is_chord_row(line: &str) -> bool {
+    chord_row(line).is_some()
+}
+
 /// The chords of `line` and the character column each starts at, `None` where the line is not a row of chords.
 fn chord_row(line: &str) -> Option<Vec<(usize, String)>> {
     let chars: Vec<char> = line.chars().collect();

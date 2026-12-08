@@ -40,7 +40,7 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * The staff and the tablature of the Guitar Pro score a song holds, read as the sheet opens: the sheet is a viewer, which sends a
- * score the tablature editor wrote back to it and changes none. It is as wide as the window lets it be (a score is read in lines, and a longer line is a smaller
+ * score to the tablature editor and changes none. It is as wide as the window lets it be (a score is read in lines, and a longer line is a smaller
  * page of them), and a file that cannot be read says why in place of the score.
  */
 @Composable
@@ -50,8 +50,7 @@ internal fun ScoreSheet(
 ) {
     val reading = remember(dialog.bytes) { readScore(dialog.bytes) }
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
-    // Only what the editor wrote opens in it: writing over an imported score would lose what the editor does not keep.
-    val isEditable = dialog.song.isEditableScore && userPreferences?.isTabEditorEnabled != false && userPreferences?.isPerformanceModeEnabled != true
+    val isEditable = dialog.song.isScore && userPreferences?.isTabEditorEnabled != false && userPreferences?.isPerformanceModeEnabled != true
     CampfireBottomSheet(
         title = dialog.song.title,
         subtitle = dialog.song.artist,

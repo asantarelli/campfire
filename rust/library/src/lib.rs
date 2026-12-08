@@ -13,6 +13,7 @@
 
 pub mod archive;
 pub mod names;
+pub mod pdf;
 pub mod setlist;
 pub mod store;
 pub mod text;

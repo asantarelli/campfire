@@ -27,6 +27,8 @@ internal actual val isStartupScreenHeldUntilAppReady = false
 // The library is in the platform's application data folder, which the user can open and edit files in.
 internal actual val isLibraryEditableOutsideApp get() = PlatformImpersonation.platform != ImpersonatedPlatform.ANDROID
 
+internal actual val canPinChordsAtSide get() = PlatformImpersonation.platform != ImpersonatedPlatform.ANDROID
+
 // Windows and macOS have none. The taskbar button of a packaged app (the Microsoft Store's) is drawn from the package's
 // logos, which a running app cannot change, so a switch there would only work in a build nobody is handed; and an image
 // given to the Dock at runtime is a flat picture macOS cannot draw in its clear, tinted or dark icon styles.

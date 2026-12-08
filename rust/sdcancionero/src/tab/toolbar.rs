@@ -125,7 +125,8 @@ impl TabEditor {
                         ui.close();
                     }
                 }
-                ui.separator();
+            });
+            ui.menu_button("Repetir", |ui| {
                 if ui.button(if opens_repeat { "Quitar el inicio de repetición" } else { "Empezar repetición acá" }).clicked() {
                     self.controller.edit(ScoreEditing::toggle_repeat_open);
                     ui.close();

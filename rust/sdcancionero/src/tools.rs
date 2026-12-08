@@ -288,7 +288,7 @@ impl Tools {
         }
         match self.tab {
             ToolTab::Tab => {
-                let openable: Vec<(String, String)> = songs.iter().filter(|entry| guitarpro::song::is_editor_made(&entry.metadata.custom)).map(|entry| (entry.file_name.clone(), entry.display_title())).collect();
+                let openable: Vec<(String, String)> = songs.iter().filter(|entry| entry.is_score).map(|entry| (entry.file_name.clone(), entry.display_title())).collect();
                 editor.show(ui, settings, colors, library, &openable);
             }
             ToolTab::Metronome => self.metronome(ui, colors),

@@ -10,3 +10,6 @@
 # keeps their line endings as committed whatever core.autocrlf says.
 *.cho text eol=lf
 *.setlist.json text eol=lf
+
+# A PDF is bytes even where it is all ASCII: a converted line ending breaks the offsets its table holds.
+*.pdf binary

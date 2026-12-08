@@ -115,7 +115,7 @@ private fun TabEditorPage(
     val isNarrow = maxWidth < NARROW_PAGE_WIDTH
     val isScrolling = maxHeight < PINNED_PAGE_HEIGHT
     val songs by viewModel.libraryState.songsByFileName.collectAsStateWithLifecycle()
-    val editableSongs = remember(songs) { songs.values.filter { it.isEditableScore }.sortedBy { it.title.lowercase() } }
+    val editableSongs = remember(songs) { songs.values.filter { it.isScore }.sortedBy { it.title.lowercase() } }
     Column(
         modifier = Modifier.fillMaxSize().then(if (isScrolling) Modifier.verticalScroll(rememberScrollState()) else Modifier),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -135,6 +135,7 @@ private fun TabEditorPage(
             onRedo = { controller.edit { it.redo() } },
             onSave = onSave,
             onTrack = if (hasTrackPanel) null else ({ viewModel.dialogHost.showDialog(DialogType.TabTrack) }),
+            repeatButton = { TabRepeatMenu(editing = document.editing, controller = controller, isIcon = true) },
         )
         // Where the track's settings are beside the page the tracks are listed there; elsewhere a score of several has them here.
         AnimatedVisibility(visible = !hasTrackPanel && document.editing.score.tracks.size > 1) {

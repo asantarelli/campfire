@@ -20,6 +20,9 @@ interface ArchiveRepository {
     /** See `ArchiveLocalSource.unpack`. */
     suspend fun unpack(archive: ByteArray, maxSize: Long): List<ImportedFile>
 
+    /** See `ArchiveLocalSource.entryOf`. */
+    suspend fun entryOf(archive: ByteArray, path: String, maxSize: Long): ByteArray?
+
     /** See `ArchiveLocalSource.songsIn`. */
     suspend fun songsIn(file: ImportedFile): List<ImportedFile>?
 

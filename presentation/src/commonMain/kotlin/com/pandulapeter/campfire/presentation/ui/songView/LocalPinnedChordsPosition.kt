@@ -18,3 +18,18 @@ import com.pandulapeter.campfire.data.model.preferences.UserPreferences
  * the song details screen reads.
  */
 internal val LocalPinnedChordsPosition = compositionLocalOf { UserPreferences.PinnedChordsPosition.IN_SONG }
+
+/**
+ * Where the diagrams stand for a player who chose [chosen]. Where they are not pinned at the side by choice (see
+ * `canPinChordsAtSide`), pinned ones are a strip across the top, except in a short window, a phone on its side, which has
+ * the width for the panel and no height for the strip. The preference itself is never rewritten.
+ */
+internal fun pinnedChordsPositionShown(
+    chosen: UserPreferences.PinnedChordsPosition,
+    canPinAtSide: Boolean,
+    isShortWindow: Boolean,
+) = when {
+    canPinAtSide || chosen == UserPreferences.PinnedChordsPosition.IN_SONG -> chosen
+    isShortWindow -> UserPreferences.PinnedChordsPosition.RIGHT
+    else -> UserPreferences.PinnedChordsPosition.TOP
+}

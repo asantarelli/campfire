@@ -13,6 +13,7 @@
 pub mod draw;
 pub mod editing;
 mod glyphs;
+pub mod gpif;
 pub mod layout;
 pub mod model;
 pub mod playback;

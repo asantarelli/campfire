@@ -34,7 +34,7 @@ pub struct ViewOptions<'a> {
 
 /// One piece of a song laid out in a column.
 #[derive(Debug, Clone, PartialEq)]
-enum Drawable {
+pub(crate) enum Drawable {
     Heading(String),
     /// A row of lyrics with the chords over it, named the way the reader reads them.
     /// A row of lyrics laid out by `layout::place_row`: its pieces of text, and its chords with the name they are shown under, the
@@ -47,11 +47,11 @@ enum Drawable {
 
 /// The heights the fonts give, which every piece of a song is measured in.
 #[derive(Clone, Copy)]
-struct Metrics {
-    lyrics: f32,
-    chords: f32,
-    heading: f32,
-    monospace: f32,
+pub(crate) struct Metrics {
+    pub lyrics: f32,
+    pub chords: f32,
+    pub heading: f32,
+    pub monospace: f32,
 }
 
 /// The name a chord is shown under in `notation`; annotations are shown as they are written.
@@ -97,7 +97,7 @@ fn capitalized(name: &str) -> String {
 }
 
 /// The pieces of `song`, each with its height, in reading order.
-fn build_items(song: &Song, options: &ViewOptions, metrics: Metrics, column_width: f32, measure: &dyn Fn(&str, bool) -> f32) -> Vec<Item<Drawable>> {
+pub(crate) fn build_items(song: &Song, options: &ViewOptions, metrics: Metrics, column_width: f32, measure: &dyn Fn(&str, bool) -> f32) -> Vec<Item<Drawable>> {
     let mut items = Vec::new();
     let mut counters = [0u32; 3];
     let mut break_next = false;

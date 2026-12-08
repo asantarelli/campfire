@@ -72,7 +72,7 @@ internal class PrepareImportUseCaseImpl(
         var remaining = ImportLimits.MAX_IMPORT_SIZE
 
         // Loose files share the null origin, and everything unpacked from the picked file at index i has origin i.
-        fun sort(file: ImportedFile, origin: Int?) {
+        suspend fun sort(file: ImportedFile, origin: Int?) {
             val extension = file.name.substringAfterLast('.', "").lowercase()
             when {
                 // Picked along with the songs it sits next to by a "select all" on a volume macOS has written to. It
@@ -82,7 +82,7 @@ internal class PrepareImportUseCaseImpl(
                 // compared with the library and written as any other. One that cannot be read is not worth keeping.
                 LibraryFiles.isScoreFileName(file.name) -> when {
                     file.isTooLarge -> triage.oversizedFileNames += file.name
-                    else -> ScoreSongText.of(file.bytes, fallbackTitle = file.baseName)
+                    else -> scoreSongOf(file)
                         ?.let { sort(file = ImportedFile(name = file.baseName + LibraryFiles.SONG_EXTENSION, bytes = it.encodeToByteArray()), origin = origin) }
                         ?: run { triage.skippedFileNames += file.name }
                 }
@@ -119,7 +119,7 @@ internal class PrepareImportUseCaseImpl(
             // way over, and the songs in them are worth looking for. Only a document is taken at its name's word, since
             // a Word file is a zip archive of its parts.
             val isArchiveByName = LibraryFiles.isArchiveFileName(file.name)
-            val isArchive = isArchiveByName || (!LibraryFiles.isDocumentFileName(file.name) && LibraryFiles.isZipArchive(file.bytes))
+            val isArchive = isArchiveByName || (LibraryFiles.isZipArchiveToUnpack(file.name) && LibraryFiles.isZipArchive(file.bytes))
             when {
                 !isArchive -> {
                     // Another app's export that is no archive (a JSON document of songs) is the songs it holds, before a
@@ -259,6 +259,19 @@ internal class PrepareImportUseCaseImpl(
     }
 
     /**
+     * The song holding the score of [file], or null where it cannot be read. A Guitar Pro 7 or 8 file is a zip archive, of which
+     * only the score is taken.
+     */
+    private suspend fun scoreSongOf(file: ImportedFile): String? {
+        val bytes = if (LibraryFiles.isZipArchive(file.bytes)) {
+            archiveRepository.entryOf(archive = file.bytes, path = GUITAR_PRO_SCORE_PATH, maxSize = ImportLimits.MAX_IMPORT_SIZE) ?: return null
+        } else {
+            file.bytes
+        }
+        return ScoreSongText.of(bytes, fallbackTitle = file.baseName)
+    }
+
+    /**
      * Whether this is a file an import would read anything from: not hidden, a song, a document or a setlist by its
      * name, and actually read. A bare `.json` does not count, since inside another app's container it is that app's
      * configuration, and neither does an entry handed over unread, or an empty one, which holds nothing to import. A
@@ -293,5 +306,8 @@ internal class PrepareImportUseCaseImpl(
 
         /** ".setlist.json" ends in this, and a plain ".json" is worth trying to parse as a setlist too. */
         const val SETLIST_EXTENSION = "json"
+
+        /** Where a Guitar Pro 7 or 8 file keeps its score. */
+        const val GUITAR_PRO_SCORE_PATH = "Content/score.gpif"
     }
 }

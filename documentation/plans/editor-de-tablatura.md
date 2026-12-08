@@ -127,7 +127,7 @@ mástil.
 | 1. Escribir y guardar | 5.7.0 | Escritor `.gp5`; una pista de guitarra; notas, figuras, silencios, puntillo, compases, tempo, acordes; deshacer; escuchar; guardar | Muy alto |
 | 2. Pistas | 5.8.0 | Varias pistas, bajo, silenciar y solo, mezcla, «Traer del Árbol» | Alto |
 | 3. Pendientes | 5.10.0 | Lo anotado de antes, detallado en «La etapa 3» | Medio a muy alto |
-| 4. Expresión | 5.11.0 | Técnicas, ligaduras, letra, editar una copia de una partitura importada | Alto |
+| 4. Expresión | 5.11.0 | Técnicas, ligaduras, letra | Alto |
 | 5. Extras | 6.0.0 | MIDI, timbres y caja de ritmos | Alto |
 
 Cada etapa se entrega primero en Android y x64, y se prueba antes de seguir. **Rust (32 bits) recomendamos portarlo
@@ -149,11 +149,17 @@ variedad y con nivel. Queda por definir «importar canciones editadas en Cancion
    tocar su diagrama en la hoja del acorde.
 3. **Reproductor externo:** probar los botones con Spotify premium, VLC y Poweramp, y buscar alternativas para
    **Escuchar**. Depende de las pruebas en el teléfono.
-4. **Más formatos Guitar Pro:** leer los de las versiones 6 y 7 (`.gpx`, `.gp`); hacen falta archivos reales de
-   prueba. Los `.gp3` a `.gp5` dentro de un zip ya se importan, en las dos versiones.
-5. **Lo que le falta a Rust:** importar PDF. La importación de Word y la nube quedaron descartadas el 7 de diciembre.
+4. **Más formatos Guitar Pro (hecho, 5.10.3):** se leen `.gpx` (6) y `.gp` (7 y 8) en las dos versiones, y se guardan
+   convertidos a `.gp5`. Quedan afuera la tercera y la cuarta voz, el segundo pentagrama, las cuerdas después de la
+   séptima, los saltos, el doble puntillo y el sonido. Se contrastó con los archivos de prueba de alphaTab, que no van
+   al repositorio.
+5. **Lo que le falta a Rust (hecho, 5.10.3):** importar PDF, y exportar a PDF canciones, partituras y repertorios. La
+   importación de Word y la nube quedaron descartadas el 7 de diciembre.
 6. **Pruebas que fallan en Windows (hecho, 5.10.2):** quedan todas pasando. De paso se corrigió que un paso del pedal
    pudiera saltearse un sistema de tablatura sin mostrarlo entero.
+
+En la 5.10.4 entraron dos pedidos del 8 de diciembre: **Editar** abre las partituras importadas como una copia (estaba
+en la etapa 4), y en Android los diagramas fijos van en una franja arriba.
 
 ## Riesgos
 

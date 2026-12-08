@@ -58,3 +58,48 @@ of the source set of the builds that ship them.
 
 The chord shapes from chords-db and ChordPro were checked and reordered for Campfire; each table's source file names
 where its shapes came from.
+
+## The Rust variant: reading PDF files
+
+The 32 bit Windows build reads a PDF with [pdf-extract](https://github.com/jrmuizel/pdf-extract) and
+[lopdf](https://github.com/J-F-Liu/lopdf), linked into the executable with what they need. Each crate carries its
+license text and its authors' notices.
+
+| Crate | Version | License |
+|---|---|---|
+| [adobe-cmap-parser](https://crates.io/crates/adobe-cmap-parser) | 0.4.1 | MIT |
+| [aes](https://crates.io/crates/aes) | 0.8.4 | MIT OR Apache-2.0 |
+| [block-buffer](https://crates.io/crates/block-buffer) | 0.10.4 | MIT OR Apache-2.0 |
+| [block-padding](https://crates.io/crates/block-padding) | 0.3.3 | MIT OR Apache-2.0 |
+| [cbc](https://crates.io/crates/cbc) | 0.1.2 | MIT OR Apache-2.0 |
+| [cff-parser](https://crates.io/crates/cff-parser) | 0.2.0 | MIT OR Apache-2.0 |
+| [chacha20](https://crates.io/crates/chacha20) | 0.10.2 | MIT OR Apache-2.0 |
+| [cipher](https://crates.io/crates/cipher) | 0.4.4 | MIT OR Apache-2.0 |
+| [core_detect](https://crates.io/crates/core_detect) | 1.0.0 | MIT/Apache-2.0 |
+| [cpufeatures](https://crates.io/crates/cpufeatures) | 0.2.17 | MIT OR Apache-2.0 |
+| [cpufeatures](https://crates.io/crates/cpufeatures) | 0.3.1 | MIT OR Apache-2.0 |
+| [crypto-common](https://crates.io/crates/crypto-common) | 0.1.7 | MIT OR Apache-2.0 |
+| [digest](https://crates.io/crates/digest) | 0.10.7 | MIT OR Apache-2.0 |
+| [ecb](https://crates.io/crates/ecb) | 0.1.2 | MIT |
+| [encoding_rs](https://crates.io/crates/encoding_rs) | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause |
+| [euclid](https://crates.io/crates/euclid) | 0.20.14 | MIT / Apache-2.0 |
+| [generic-array](https://crates.io/crates/generic-array) | 0.14.7 | MIT |
+| [inout](https://crates.io/crates/inout) | 0.1.4 | MIT OR Apache-2.0 |
+| [lopdf](https://crates.io/crates/lopdf) | 0.42.0 | MIT |
+| [md-5](https://crates.io/crates/md-5) | 0.10.6 | MIT OR Apache-2.0 |
+| [multiversion_no_op](https://crates.io/crates/multiversion_no_op) | 1.0.0 | Apache-2.0 OR MIT |
+| [nom](https://crates.io/crates/nom) | 8.0.0 | MIT |
+| [pdf-extract](https://crates.io/crates/pdf-extract) | 0.12.1 | MIT |
+| [pom](https://crates.io/crates/pom) | 1.1.0 | MIT |
+| [postscript](https://crates.io/crates/postscript) | 0.14.1 | Apache-2.0/MIT |
+| [rand](https://crates.io/crates/rand) | 0.10.4 | MIT OR Apache-2.0 |
+| [rand_core](https://crates.io/crates/rand_core) | 0.10.1 | MIT OR Apache-2.0 |
+| [rangemap](https://crates.io/crates/rangemap) | 1.9.0 | MIT/Apache-2.0 |
+| [sha2](https://crates.io/crates/sha2) | 0.10.9 | MIT OR Apache-2.0 |
+| [stringprep](https://crates.io/crates/stringprep) | 0.1.5 | MIT/Apache-2.0 |
+| [tinyvec](https://crates.io/crates/tinyvec) | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
+| [ttf-parser](https://crates.io/crates/ttf-parser) | 0.25.1 | MIT OR Apache-2.0 |
+| [type1-encoding-parser](https://crates.io/crates/type1-encoding-parser) | 0.1.1 | MIT |
+| [typenum](https://crates.io/crates/typenum) | 1.20.1 | MIT OR Apache-2.0 |
+| [unicode-bidi](https://crates.io/crates/unicode-bidi) | 0.3.18 | MIT OR Apache-2.0 |
+| [unicode-normalization](https://crates.io/crates/unicode-normalization) | 0.1.26 | (MIT OR Apache-2.0) AND Unicode-3.0 |

@@ -501,13 +501,13 @@ class CampfireViewModel(
         draftDelayMillis = PREFERENCE_WRITE_DEBOUNCE_MILLIS,
     )
 
-    /** The tablature editor over the song [fileName], whose score it wrote. */
     /** The tablature editor with [score], made by another tool, which it asks about first where it has work that is not saved. */
     internal fun openInTabEditor(score: Score) {
         selectTopLevelDestination(CampfireDestination.TabEditor)
         tabEditor.bring(score)
     }
 
+    /** The tablature editor over the score of the song [fileName], as a copy where the editor did not write it. */
     internal fun openInTabEditor(fileName: String) {
         selectTopLevelDestination(CampfireDestination.TabEditor)
         tabEditor.request(fileName)

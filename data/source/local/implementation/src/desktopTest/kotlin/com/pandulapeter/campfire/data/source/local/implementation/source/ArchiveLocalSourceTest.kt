@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What comes out of an archive, against the archives the desktops actually produce. */
@@ -55,6 +56,20 @@ class ArchiveLocalSourceTest {
         assertEquals(listOf("a.cho", "Exercises.GP5", "old.gp3", "chords.txt"), files.map { it.name })
         assertContentEquals(score, files[1].bytes)
         assertFalse(files[1].isPlainTextByContent)
+    }
+
+    @Test
+    fun `a guitar pro 7 score inside an archive is handed over whole, and its one entry can be read`() = runBlocking {
+        val score = "<GPIF/>".encodeToByteArray()
+        val guitarPro = ZipWriter.write(listOf(ZipEntry("VERSION", "7".encodeToByteArray()), ZipEntry("Content/score.gpif", score)))
+        val archive = ZipWriter.write(listOf(ZipEntry("scores/riff.gp", guitarPro)))
+
+        val files = archiveLocalSource.unpack(archive = archive, maxSize = ImportLimits.MAX_IMPORT_SIZE)
+
+        assertEquals(listOf("riff.gp"), files.map { it.name })
+        assertContentEquals(score, archiveLocalSource.entryOf(files[0].bytes, "Content/score.gpif", ImportLimits.MAX_IMPORT_SIZE))
+        assertNull(archiveLocalSource.entryOf(files[0].bytes, "Content/other", ImportLimits.MAX_IMPORT_SIZE))
+        assertNull(archiveLocalSource.entryOf(score, "Content/score.gpif", ImportLimits.MAX_IMPORT_SIZE))
     }
 
     @Test

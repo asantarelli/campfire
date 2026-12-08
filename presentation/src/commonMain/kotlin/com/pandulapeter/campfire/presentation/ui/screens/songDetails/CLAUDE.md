@@ -93,9 +93,13 @@ only), and nothing on the desktop.
 - `UserPreferences.pinnedChordsPosition` (in the song, top, right; right by default) is provided app-wide
   (`LocalPinnedChordsPosition`) and read by the page, which asks `pinnedChordsOf`: pinned only where the chords are
   collected for the tuning being drawn, there are some, and the diagrams are not the song's definitions alone.
-- A page pins by **padding**, not by a second layout: the top strip adds its height to the page's `topPadding` and the
-  right panel its width (and the step buttons' strip) to the end padding, so rows, viewport and steps already count
-  them out. The Chords section is then left out of the song (`chordDiagrams` null for `SongLyrics`) and
+- **Android pins at the top** (`canPinChordsAtSide`): "right", the default, is shown as the top strip there and is not
+  offered in Settings; the stored preference is left as it is (`pinnedChordsPositionShown`). In a short window (a phone
+  on its side) the same choice is the panel at the side: the strip would leave the pedal too little height to show every
+  line.
+- A page pins without a second layout. **The top strip shortens the scrolling viewport** (padding outside the scroll):
+  as padding inside it, the song would scroll behind the strip and a step could leave lines hidden there. The right
+  panel adds its width (and the step buttons' strip) to the song's end padding. Rows and steps so count both out. The Chords section is then left out of the song (`chordDiagrams` null for `SongLyrics`) and
   `PinnedChordDiagrams` (`ui/chords/`) draws the same cells over the page. It moves with its page in a setlist's pager.
 
 ### The metronome button

@@ -55,7 +55,7 @@ object LibraryFiles {
      * Guitar Pro scores, which are shown rather than imported: they are never part of the library, so they are not
      * [IMPORTABLE_EXTENSIONS], but a selection reads them whole (see [ImportBudget]) for the screen that shows them.
      */
-    val SCORE_EXTENSIONS = listOf(".gp3", ".gp4", ".gp5")
+    val SCORE_EXTENSIONS = listOf(".gp3", ".gp4", ".gp5", ".gpx", ".gp")
 
     /** Read only far enough to report the obsolete binary Word format as an unreadable document. */
     const val LEGACY_DOCUMENT_EXTENSION = ".doc"
@@ -76,6 +76,12 @@ object LibraryFiles {
 
     /** Whether a file called [name] is a Guitar Pro score by its extension. */
     fun isScoreFileName(name: String) = SCORE_EXTENSIONS.any { name.endsWith(it, ignoreCase = true) }
+
+    /**
+     * Whether a file called [name] is unpacked where its bytes turn out to be a zip archive. A document and a score are taken
+     * at their name's word, since a Word file and a Guitar Pro 7 file are zip archives of their own parts.
+     */
+    fun isZipArchiveToUnpack(name: String) = !isDocumentFileName(name) && !isScoreFileName(name)
 
     /** Whether a file called [name] is a document by its extension, the obsolete binary Word format included. */
     fun isDocumentFileName(name: String) = (DOCUMENT_EXTENSIONS + LEGACY_DOCUMENT_EXTENSION).any { name.endsWith(it, ignoreCase = true) }

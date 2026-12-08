@@ -529,7 +529,7 @@
     <string name="settings_song_columns_description">Cuántas columnas usa una canción. Automático deja que lo decida el ancho de la ventana.</string>
     <string name="settings_song_columns_automatic">Auto</string>
     <string name="settings_pinned_chords">Diagramas de acordes fijos</string>
-    <string name="settings_pinned_chords_description">Dónde quedan los diagramas de los acordes de una canción mientras se desplaza: entre sus secciones, o fijos arriba o a la derecha.</string>
+    <string name="settings_pinned_chords_description">Dónde quedan los diagramas de los acordes de una canción mientras se desplaza: entre sus secciones, o fijos en un borde de la pantalla.</string>
     <string name="settings_pinned_chords_in_song">En la canción</string>
     <string name="settings_pinned_chords_top">Arriba</string>
     <string name="settings_pinned_chords_right">A la derecha</string>
@@ -1422,6 +1422,7 @@ Modificaciones de Adrián E. Santarelli (SDigitales)</string>
     <string name="tab_editor_nothing_to_open">Todavía no hay ninguna guardada</string>
     <string name="tab_editor_edit">Editar tablatura</string>
     <string name="tab_editor_saved">Tablatura guardada en la biblioteca</string>
+    <string name="tab_editor_copy">Es una copia: al guardar queda como canción nueva y la importada no cambia</string>
     <string name="tab_editor_discard_title">Descartar cambios</string>
     <string name="tab_editor_discard_text">Esta tablatura tiene cambios sin guardar, que se pierden si seguís.</string>
     <string name="tab_editor_discard">Descartar</string>
@@ -1439,6 +1440,7 @@ Modificaciones de Adrián E. Santarelli (SDigitales)</string>
     <string name="tab_editor_figure_thirty_second">Fusa</string>
     <string name="tab_editor_dot">Puntillo</string>
     <string name="tab_editor_insert">Insertar</string>
+    <string name="tab_editor_repeat">Repetir</string>
     <string name="tab_editor_repeat_open">Empezar repetición acá</string>
     <string name="tab_editor_repeat_open_remove">Quitar el inicio de repetición</string>
     <string name="tab_editor_repeat_close">Terminar repetición acá, %1$d veces</string>

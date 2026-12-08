@@ -72,6 +72,16 @@ pub fn is_zip_archive(prefix: &[u8]) -> bool {
     prefix.starts_with(b"PK\x03\x04") || prefix.starts_with(b"PK\x05\x06")
 }
 
+/// The bytes of the one entry of `archive` at `path`, or `None` where the archive cannot be read, has no such entry, or the entry
+/// is larger than `limit`.
+pub fn entry_of(archive: &[u8], path: &str, limit: u64) -> Option<Vec<u8>> {
+    let mut zip = ZipArchive::new(Cursor::new(archive)).ok()?;
+    let entry = zip.by_name(path).ok()?;
+    let mut bytes = Vec::new();
+    entry.take(limit + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= limit).then_some(bytes)
+}
+
 /// The archive of `files`, each entry named by the key it is given (`songs/x.cho`).
 pub fn pack(files: &[(String, Vec<u8>)]) -> Result<Vec<u8>, ArchiveError> {
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
@@ -125,7 +135,8 @@ fn unpack_into(archive: &[u8], depth: usize, max_total: u64, inflated: &mut u64,
             continue;
         }
         *inflated += bytes.len() as u64;
-        if depth < MAX_DEPTH && (is_archive || is_zip_archive(&bytes)) && !names::is_song_file_name(&name) {
+        // A song and a score are taken at their name's word: a Guitar Pro 7 file is a zip archive of its own parts.
+        if depth < MAX_DEPTH && (is_archive || is_zip_archive(&bytes)) && !names::is_song_file_name(&name) && !names::is_score_file_name(&name) {
             // A nested archive that cannot be read is reported rather than failing the files next to it.
             if unpack_into(&bytes, depth + 1, max_total, inflated, unpacked).is_err() {
                 unpacked.unread.push(name);

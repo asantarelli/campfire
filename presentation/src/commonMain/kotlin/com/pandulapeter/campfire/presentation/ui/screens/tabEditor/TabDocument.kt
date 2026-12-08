@@ -12,6 +12,7 @@ package com.pandulapeter.campfire.presentation.ui.screens.tabEditor
 import com.pandulapeter.campfire.chordpro.ChordProParser
 import com.pandulapeter.campfire.guitarpro.editing.NewScore
 import com.pandulapeter.campfire.guitarpro.editing.ScoreEditing
+import com.pandulapeter.campfire.guitarpro.editing.writable
 import com.pandulapeter.campfire.guitarpro.model.Duration
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.guitarpro.reader.GuitarProReader
@@ -66,7 +67,7 @@ internal fun tabSongText(content: TabContent, previous: String? = null): String 
 
 /**
  * The document a song text holds, as saved as [fileName]; null unless the editor wrote its score and it reads back. An imported
- * score is never opened: writing over one would lose what the editor does not keep.
+ * score is only ever opened as a copy, see [tabCopyOf]: writing over one would lose what the editor does not keep.
  */
 internal fun tabDocumentOf(text: String, fileName: String?): TabDocument? {
     val metadata = ChordProParser.parseMetadata(text)
@@ -85,5 +86,26 @@ internal fun tabDocumentOf(text: String, fileName: String?): TabDocument? {
         title = metadata.title.orEmpty(),
         artist = metadata.artist.orEmpty(),
         fileName = fileName,
+    )
+}
+
+/**
+ * A copy of the imported score a song text holds, saved nowhere yet, so that saving it makes a new song; null for a song the
+ * editor wrote, which [tabDocumentOf] opens, and for one whose score cannot be read.
+ */
+internal fun tabCopyOf(text: String): TabDocument? {
+    val metadata = ChordProParser.parseMetadata(text)
+    if (ScoreSongText.isEditorMade(metadata.custom)) return null
+    val bytes = ScoreSongText.bytesOf(metadata.custom) ?: return null
+    val score = try {
+        GuitarProReader.read(bytes).takeIf { it.headers.isNotEmpty() && it.tracks.isNotEmpty() }?.writable() ?: return null
+    } catch (_: Exception) {
+        return null
+    }
+    val firstWithStrings = score.tracks.indexOfFirst { !it.isPercussion }.coerceAtLeast(0)
+    return TabDocument(
+        editing = ScoreEditing(score).onTrack(firstWithStrings),
+        title = metadata.title.orEmpty(),
+        artist = metadata.artist.orEmpty(),
     )
 }

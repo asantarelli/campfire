@@ -107,7 +107,7 @@ internal fun RowScope.SongDetailsActions(
     currentSong?.takeIf { !isPerformanceModeEnabled }?.let { song ->
         val isInSetlist = song.fileName in songFileNamesInSetlists
         AnimatedVisibility(
-            visible = !isReadOnly && song.isEditableScore && userPreferences?.isTabEditorEnabled != false,
+            visible = !isReadOnly && song.isScore && userPreferences?.isTabEditorEnabled != false,
             enter = fadeIn() + expandHorizontally(),
             exit = fadeOut() + shrinkHorizontally(),
         ) {

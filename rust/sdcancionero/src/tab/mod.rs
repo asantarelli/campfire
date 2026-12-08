@@ -49,6 +49,8 @@ const COMPACT_SHEET_HEIGHT: f32 = 220.0;
 pub enum TabEvent {
     /// A song was written into the library.
     Saved,
+    /// An imported score is in the editor, as a copy.
+    OpenedCopy,
     Failed(String),
 }
 
@@ -110,8 +112,11 @@ impl TabEditor {
     }
 
     fn report(&mut self, result: Result<(), String>) {
+        let has_opened_copy = std::mem::take(&mut self.controller.has_opened_copy);
         if let Err(message) = result {
             self.event = Some(TabEvent::Failed(message));
+        } else if has_opened_copy {
+            self.event = Some(TabEvent::OpenedCopy);
         }
     }
 
@@ -130,7 +135,7 @@ impl TabEditor {
         }
     }
 
-    /// The editor. `openable` is the songs it wrote, each with the title it is listed under.
+    /// The editor. `openable` is the songs that hold a score, each with the title it is listed under.
     pub fn show(&mut self, ui: &mut Ui, settings: &Settings, colors: &SongColors, library: &Library, openable: &[(String, String)]) {
         let template = template_of(settings.instrument);
         self.controller.start(template.clone());

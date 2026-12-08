@@ -28,6 +28,7 @@ use crate::tab::{Replacement, TabEditor, TabEvent};
 use crate::tools::{self, SongMetronome, SongTiming, ToolTab, Tools};
 use crate::tree::Tree;
 
+mod print;
 mod setlists;
 use setlists::{SetlistState, SongsTab};
 use crate::theme::{self, SongColors};
@@ -49,7 +50,7 @@ const DOT_LABELS: [(DotLabels, &str); 4] = [(DotLabels::None, "Nada"), (DotLabel
 /// How long a message in the status line stays up.
 const STATUS_DURATION: Duration = Duration::from_secs(6);
 /// The file types the import takes, which are the ones a drop takes too.
-const IMPORT_EXTENSIONS: [&str; 8] = ["zip", "cho", "chopro", "crd", "txt", "gp3", "gp4", "gp5"];
+const IMPORT_EXTENSIONS: [&str; 11] = ["zip", "cho", "chopro", "crd", "txt", "pdf", "gp3", "gp4", "gp5", "gpx", "gp"];
 
 /// How long the note of a pressed string sounds.
 const NOTE_DURATION: Duration = Duration::from_millis(900);
@@ -72,6 +73,7 @@ enum SongAction {
     Edit(String),
     AddToSetlist(String, String),
     Export(String),
+    ExportPdf(String),
     Duplicate(String),
     Delete(String),
 }
@@ -240,7 +242,7 @@ impl App {
             Ok(score) => {
                 let title = self.songs.iter().find(|entry| entry.file_name == file_name).map(SongEntry::display_title).unwrap_or_default();
                 let mut view = ScoreView::new(score, title, metadata.artist.unwrap_or_default());
-                view.editable = guitarpro::song::is_editor_made(&metadata.custom).then(|| file_name.to_string());
+                view.editable = Some(file_name.to_string());
                 self.score = Some(view);
                 self.screen = Screen::Score;
             }
@@ -427,6 +429,7 @@ impl App {
                 self.reload_songs();
                 self.say("Tablatura guardada en la biblioteca.");
             }
+            Some(TabEvent::OpenedCopy) => self.say("Es una copia: al guardar queda como canción nueva y la importada no cambia."),
             Some(TabEvent::Failed(message)) => self.say(message),
             None => {}
         }
@@ -490,7 +493,7 @@ impl App {
     }
 
     fn import_zip(&mut self) {
-        let Some(path) = rfd::FileDialog::new().set_title("Importar canciones").add_filter("Zip, canciones o partituras", &IMPORT_EXTENSIONS).pick_file() else {
+        let Some(path) = rfd::FileDialog::new().set_title("Importar canciones").add_filter("Zip, canciones, PDF o partituras", &IMPORT_EXTENSIONS).pick_file() else {
             return;
         };
         self.import_path(&path);
@@ -503,7 +506,8 @@ impl App {
             return;
         };
         let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("").to_string();
-        let result = if library::archive::is_zip_archive(&bytes) {
+        // A Guitar Pro 7 file is a zip archive too, and is taken by its name.
+        let result = if library::archive::is_zip_archive(&bytes) && !library::names::is_score_file_name(&name) {
             self.library.import_archive(&bytes, Collision::Number)
         } else {
             let file = library::archive::ImportedFile { name, bytes };
@@ -695,6 +699,10 @@ impl App {
                             action = Some(SongAction::Export(entry.file_name.clone()));
                             ui.close();
                         }
+                        if ui.button(icons::label(icons::EXPORT, "Exportar PDF")).clicked() {
+                            action = Some(SongAction::ExportPdf(entry.file_name.clone()));
+                            ui.close();
+                        }
                         if ui.button(RichText::new(icons::label(icons::TRASH, "Eliminar")).color(egui::Color32::from_rgb(0xE5, 0x57, 0x57))).clicked() {
                             action = Some(SongAction::Delete(entry.file_name.clone()));
                             ui.close();
@@ -728,6 +736,7 @@ impl App {
             Some(SongAction::Edit(file_name)) => self.edit_song(&file_name),
             Some(SongAction::AddToSetlist(file_name, setlist_file)) => self.add_to_setlist(&file_name, &setlist_file),
             Some(SongAction::Export(file_name)) => self.export_song(&file_name),
+            Some(SongAction::ExportPdf(file_name)) => self.export_song_pdf(&file_name, 0),
             Some(SongAction::Duplicate(file_name)) => self.duplicate_song(&file_name),
             Some(SongAction::Delete(file_name)) => self.song_to_delete = Some(file_name),
             None => {}
@@ -890,6 +899,7 @@ impl App {
         let mut leave = false;
         let mut edit = false;
         let mut open_tools = false;
+        let mut export_pdf = false;
         let mut transpose = 0;
         let mut toggle_scroll = false;
         let mut changed_settings = false;
@@ -903,6 +913,9 @@ impl App {
             }
             if ui.button(icons::label(icons::TOOLS, "Herramientas")).clicked() {
                 open_tools = true;
+            }
+            if ui.button(icons::label(icons::EXPORT, "PDF")).on_hover_text("Exportar la canción a PDF, en el tono que se ve").clicked() {
+                export_pdf = true;
             }
             if let (Some((_, index)), Some(state)) = (&self.from_setlist, &self.current_setlist) {
                 let (index, count) = (*index, state.setlist.songs.len());
@@ -1027,6 +1040,11 @@ impl App {
         }
         if let Some(chord) = tapped_chord {
             self.chord_window = Some(chord);
+        }
+        if export_pdf {
+            if let Some((file_name, transposition)) = self.open.as_ref().map(|open| (open.file_name.clone(), open.transposition)) {
+                self.export_song_pdf(&file_name, transposition);
+            }
         }
         if open_tools {
             self.open_tools(ToolTab::Metronome);
@@ -1334,6 +1352,7 @@ impl eframe::App for App {
                 let action = self.score.as_mut().map(|score| score.show(ui, &colors, &self.settings)).unwrap_or(ScoreAction::Close);
                 match action {
                     ScoreAction::None => {}
+                    ScoreAction::ExportPdf => self.export_shown_score_pdf(),
                     ScoreAction::Close => {
                         self.score = None;
                         self.screen = if self.from_setlist.is_some() { Screen::Setlist } else { Screen::Songs };

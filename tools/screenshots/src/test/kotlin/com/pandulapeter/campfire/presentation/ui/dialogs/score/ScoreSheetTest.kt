@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.campfire.data.model.importing.ImportedFile
@@ -34,6 +35,8 @@ import com.pandulapeter.campfire.presentation.resources.import_review_confirm
 import com.pandulapeter.campfire.presentation.resources.songs_kind_chordpro
 import com.pandulapeter.campfire.presentation.resources.songs_kind_guitar_pro
 import com.pandulapeter.campfire.presentation.resources.songs_new_song
+import com.pandulapeter.campfire.presentation.resources.tab_editor_copy
+import com.pandulapeter.campfire.presentation.resources.tab_editor_edit
 import com.pandulapeter.campfire.screenshots.AppTestScope
 import com.pandulapeter.campfire.screenshots.runAppTest
 import kotlin.test.Test
@@ -76,6 +79,15 @@ internal class ScoreSheetTest {
         openView()
         onNodeWithText(string(Res.string.score_note_names)).performClick()
         onNodeWithText(string(Res.string.score_note_names)).assertExists()
+    }
+
+    @Test
+    fun `an imported score is edited as a copy`() = runAppTest(pickedFiles = listOf(score)) {
+        importScore()
+        onNodeWithText(SCORE_TITLE).performClick()
+        onNodeWithContentDescription(string(Res.string.tab_editor_edit)).performClick()
+        waitUntil(timeoutMillis = IMPORT_TIMEOUT_MILLIS) { onAllNodesWithText(string(Res.string.tab_editor_copy)).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("tabSheet").assertExists()
     }
 
     @Test

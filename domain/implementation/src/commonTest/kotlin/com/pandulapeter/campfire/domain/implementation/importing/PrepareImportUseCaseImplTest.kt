@@ -177,9 +177,25 @@ class PrepareImportUseCaseImplTest {
         assertEquals(listOf("gig.setlist.json"), plan.setlists.map { it.sourceFileName })
     }
 
+    @Test
+    fun `a guitar pro 7 file becomes a song that holds its score`() = runTest {
+        // An empty archive's signature: the fake answers for what is inside.
+        val file = ImportedFile("riff.gp", byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 5, 6))
+        val archive = FakeArchiveRepository(entries = mapOf("Content/score.gpif" to GUITAR_PRO_SCORE.encodeToByteArray()))
+
+        val plan = prepare(archive = archive).invoke(listOf(file)) {}
+
+        assertEquals(listOf("Riff"), plan.songs.map { it.title })
+        assertEquals(emptyList(), plan.skippedFileNames)
+    }
+
     private fun song(name: String) = ImportedFile(name, "{title: ${name.substringBeforeLast('.')}}\n".encodeToByteArray())
 
     private companion object {
+        const val GUITAR_PRO_SCORE = """<GPIF><Score><Title>Riff</Title></Score>
+            <MasterTrack><Tracks>0</Tracks></MasterTrack>
+            <Tracks><Track id="0"><Name>Guitar</Name></Track></Tracks>
+            <MasterBars><MasterBar><Time>4/4</Time><Bars>0</Bars></MasterBar></MasterBars></GPIF>"""
         const val SHEET = "G         D\nDown by the river light\nC         G\nWe sang until morning\n"
     }
 

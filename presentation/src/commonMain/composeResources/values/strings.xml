@@ -529,7 +529,7 @@
     <string name="settings_song_columns_description">How many columns a song is set in. Automatic leaves it to the width of the window.</string>
     <string name="settings_song_columns_automatic">Auto</string>
     <string name="settings_pinned_chords">Pinned chord diagrams</string>
-    <string name="settings_pinned_chords_description">Where the diagrams of a song's chords stand while it scrolls: among its sections, or pinned at the top or on the right.</string>
+    <string name="settings_pinned_chords_description">Where the diagrams of a song's chords stand while it scrolls: among its sections, or pinned to an edge of the screen.</string>
     <string name="settings_pinned_chords_in_song">In the song</string>
     <string name="settings_pinned_chords_top">At the top</string>
     <string name="settings_pinned_chords_right">On the right</string>
@@ -1422,6 +1422,7 @@ Modifications by Adrián E. Santarelli (SDigitales)</string>
     <string name="tab_editor_nothing_to_open">Nothing saved yet</string>
     <string name="tab_editor_edit">Edit tablature</string>
     <string name="tab_editor_saved">Tablature saved in the library</string>
+    <string name="tab_editor_copy">This is a copy: saving it makes a new song, and the imported one stays as it is</string>
     <string name="tab_editor_discard_title">Discard changes</string>
     <string name="tab_editor_discard_text">This tablature has changes that are not saved, which are lost if you go on.</string>
     <string name="tab_editor_discard">Discard</string>
@@ -1439,6 +1440,7 @@ Modifications by Adrián E. Santarelli (SDigitales)</string>
     <string name="tab_editor_figure_thirty_second">Thirty-second</string>
     <string name="tab_editor_dot">Dotted</string>
     <string name="tab_editor_insert">Insert</string>
+    <string name="tab_editor_repeat">Repeat</string>
     <string name="tab_editor_repeat_open">Start repeat here</string>
     <string name="tab_editor_repeat_open_remove">Remove repeat start</string>
     <string name="tab_editor_repeat_close">End repeat here, played %1$d times</string>
