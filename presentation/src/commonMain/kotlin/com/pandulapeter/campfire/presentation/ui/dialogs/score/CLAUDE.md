@@ -19,11 +19,10 @@
   `ScoreContent`) so that the songs beside it are a step away. A page beside the one being read is silent and still.
   `ScoreOpener` reads the file out of the song's text; a song
   that says it is a score but holds none that reads is a snackbar (`Message.ScoreUnreadable`), never an empty page. The
-  sheet is read-only, and it is titled with the song's own title and artist. A score the tablature editor wrote
-  (`Song.isEditableScore`) has an edit button there, which opens it in the editor (see `ui/screens/tabEditor`).
+  sheet is read-only, and it is titled with the song's own title and artist. Its edit button opens the score in the
+  tablature editor, one the editor did not write as a copy (see `ui/screens/tabEditor`).
 - A score has no text to type into, so its menu entry is About the song instead of Edit song file: the title and the artist
-  are what the player changes, written into the file's lines like any song's. An imported score is edited in a score
-  editor and imported again.
+  are what the player changes, written into the file's lines like any song's.
 - **A score song prints as a staff and a tablature** (`PrintSong.score`, `PrintLayouter.scoreSong`): its systems run across
   the whole page whatever the columns and are never split, a system that does not fit starts a page of its own, and a page
   of nothing but systems is a page like the others. They are painted by the sheet's own `drawScoreSystem` in black, in

@@ -29,11 +29,13 @@ pub struct Options {
     pub rhythm: bool,
     /// The seven names of the notes from C to B, written inside every notehead where there are some; `None` leaves the heads empty.
     pub note_names: Option<Vec<String>>,
+    /// The texts of the beats in a line under the staves, as the words the editor writes are read, rather than over them.
+    pub text_below: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { width: 80.0, notation: true, tab: true, rhythm: true, note_names: None }
+        Options { width: 80.0, notation: true, tab: true, rhythm: true, note_names: None, text_below: false }
     }
 }
 
@@ -135,7 +137,7 @@ pub fn layout(score: &Score, track_index: usize, options: &Options) -> Layout {
         return Layout::default();
     }
     let keys = keys_of(score, measure_count);
-    let plans: Vec<MeasurePlan> = (0..measure_count).map(|index| plan_measure(track, index)).collect();
+    let plans: Vec<MeasurePlan> = (0..measure_count).map(|index| plan_measure(track, index, options.text_below)).collect();
     let systems = break_into_systems(&plans, &keys, score, options);
     let mut painter = Painter { score, track, options, keys: &keys, plans: &plans, ties: HashMap::new(), pending: HashMap::new(), serial: 0 };
     let mut result = Layout { width: options.width, ..Layout::default() };
@@ -176,7 +178,13 @@ struct MeasurePlan<'a> {
     body: f32,
 }
 
-fn beat_width(beat: &Beat) -> f32 {
+/// What a system takes more under its staves where it has words to write there.
+const TEXT_BAND: f32 = 2.0;
+/// The width a letter of the words under the staves is taken to have, and what is left between the words of two beats.
+const TEXT_LETTER: f32 = 0.55;
+const TEXT_GAP: f32 = 0.8;
+
+fn beat_width(beat: &Beat, text_below: bool) -> f32 {
     let ticks = beat.duration.ticks() as f32;
     let mut width = (4.0 * (ticks / QUARTER_TICKS as f32).powf(0.55)).max(MIN_BEAT);
     if beat.notes.iter().any(|note| note.fret >= 10) {
@@ -185,8 +193,8 @@ fn beat_width(beat: &Beat) -> f32 {
     if let Some(chord) = &beat.chord {
         width = width.max(chord.chars().count() as f32 * 0.8 + 0.6);
     }
-    if let Some(text) = &beat.text {
-        width = width.max(text.chars().count() as f32 * 0.55 + 0.6);
+    if let Some(text) = beat.text.as_ref().filter(|_| !text_below) {
+        width = width.max(text.chars().count() as f32 * TEXT_LETTER + 0.6);
     }
     if beat.notes.iter().any(|note| note.effects.grace.is_some()) {
         width += 1.2;
@@ -198,19 +206,34 @@ fn beat_width(beat: &Beat) -> f32 {
     width
 }
 
-fn plan_measure(track: &Track, index: usize) -> MeasurePlan<'_> {
-    let voice = track.measures.get(index).and_then(|measure| measure.voices.first());
+fn plan_measure(track: &Track, index: usize, text_below: bool) -> MeasurePlan<'_> {
+    let voice: Vec<&Beat> = track.measures.get(index).and_then(|measure| measure.voices.first()).into_iter().flatten().filter(|beat| beat.status != BeatStatus::Empty).collect();
+    let mut widths: Vec<f32> = voice.iter().map(|beat| beat_width(beat, text_below)).collect();
+    if text_below {
+        make_room_for_texts(&voice, &mut widths);
+    }
     let mut beats = Vec::new();
     let mut x = 0.0;
-    if let Some(voice) = voice {
-        for beat in voice.iter().filter(|beat| beat.status != BeatStatus::Empty) {
-            let width = beat_width(beat);
-            beats.push(BeatPlan { beat, x });
-            x += width;
-        }
+    for (beat, width) in voice.into_iter().zip(widths) {
+        beats.push(BeatPlan { beat, x });
+        x += width;
     }
     let body = if beats.is_empty() { 5.0 } else { x };
     MeasurePlan { beats, body }
+}
+
+/// Words under the staves run on under the beats after theirs, so they only widen the measure where they would reach the next words,
+/// or past its end: the beat just before takes what is missing.
+fn make_room_for_texts(beats: &[&Beat], widths: &mut [f32]) {
+    let with_text: Vec<usize> = (0..beats.len()).filter(|&index| beats[index].text.is_some()).collect();
+    for (number, &start) in with_text.iter().enumerate() {
+        let end = with_text.get(number + 1).copied().unwrap_or(beats.len());
+        let room: f32 = widths[start..end].iter().sum();
+        let needed = beats[start].text.as_ref().map_or(0, |text| text.chars().count()) as f32 * TEXT_LETTER + TEXT_GAP;
+        if needed > room {
+            widths[end - 1] += needed - room;
+        }
+    }
 }
 
 // ---- the systems -------------------------------------------------------------------------------------------------------------------
@@ -308,6 +331,8 @@ struct Staves {
     strings: usize,
     system: usize,
     left: f32,
+    /// The line the words under the staves are written on, where the system has any.
+    text_y: f32,
 }
 
 impl Staves {
@@ -358,8 +383,10 @@ impl Painter<'_> {
         let notation_top = top + above;
         let tab_top = if options.notation { notation_top + 4.0 + BETWEEN } else { top + above - 1.0 };
         let tab_bottom = tab_top + (strings as f32 - 1.0) * TAB_GAP;
-        let bottom = if options.tab { tab_bottom + if options.rhythm { RHYTHM } else { 1.5 } } else { notation_top + 4.0 + 3.5 };
-        let staves = Staves { notation_top, tab_top, tab_bottom, strings, system: number, left: 0.0 };
+        let staves_end = if options.tab { tab_bottom + if options.rhythm { RHYTHM } else { 1.5 } } else { notation_top + 4.0 + 3.5 };
+        let has_words = options.text_below && plan.measures.clone().any(|index| plans[index].beats.iter().any(|beat| beat.beat.text.is_some()));
+        let bottom = if has_words { staves_end + TEXT_BAND } else { staves_end };
+        let staves = Staves { notation_top, tab_top, tab_bottom, strings, system: number, left: 0.0, text_y: staves_end + TEXT_BAND / 2.0 };
         let right = options.width;
         let mut draws: Vec<Draw> = Vec::new();
 
@@ -903,7 +930,11 @@ impl Painter<'_> {
                 draws.extend(glyphs::chord_diagram(column.x, first - 11.0, shape.first_fret, &shape.frets));
             }
             if let Some(text) = &column.beat.text {
-                draws.push(Draw::text(column.x - 0.9, text_y, text.clone(), 0.95, Anchor::Left, TextStyle::Italic, Tone::Ink));
+                draws.push(if self.options.text_below {
+                    Draw::text(column.x - 0.6, staves.text_y, text.clone(), 1.0, Anchor::Left, TextStyle::Normal, Tone::Ink)
+                } else {
+                    Draw::text(column.x - 0.9, text_y, text.clone(), 0.95, Anchor::Left, TextStyle::Italic, Tone::Ink)
+                });
             }
             let tempo = column.beat.tempo.or_else(|| if index == 0 && position == 0 { Some(self.score.tempo) } else { None });
             if let Some(tempo) = tempo.filter(|&tempo| tempo > 0) {

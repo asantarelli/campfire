@@ -99,6 +99,9 @@ public class ScoreSynth(
             sampleRate = sampleRate,
             sustainFrames = (note.durationMs * framesPerMs).roundToInt().coerceAtLeast(MIN_SUSTAIN_FRAMES),
             seed = note.pitch * SEED_PRIME + index,
+            gain = note.gain,
+            muting = note.muting,
+            curve = PitchCurve.of(note, sampleRate, framesPerMs),
         )
     }
 

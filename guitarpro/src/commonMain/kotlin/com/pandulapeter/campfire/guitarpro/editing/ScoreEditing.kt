@@ -107,11 +107,12 @@ public data class ScoreEditing(
         else -> this
     }
 
-    /** Puts [fret] on the string of the cursor, in the place of what is there. */
+    /** Puts [fret] on the string of the cursor, played as what is there was. */
     public fun write(fret: Int): ScoreEditing {
         if (fret !in 0..MAX_FRET) return this
-        val note = Note(string = cursor.string, fret = fret, kind = NoteKind.NORMAL, effects = NoteEffects())
         return changeBeat { beat ->
+            val effects = beat.notes.firstOrNull { it.string == cursor.string }?.effects ?: NoteEffects()
+            val note = Note(string = cursor.string, fret = fret, kind = NoteKind.NORMAL, effects = effects)
             beat.copy(status = BeatStatus.NORMAL, notes = (beat.notes.filter { it.string != cursor.string } + note).sortedBy { it.string })
         }
     }
@@ -126,6 +127,9 @@ public data class ScoreEditing(
 
     /** @param name the chord written over the beat, none where it is blank. */
     public fun chord(name: String): ScoreEditing = changeBeat { it.copy(chord = name.trim().ifEmpty { null }, chordShape = null) }
+
+    /** @param text the words sung or said from the beat on, none where it is blank. */
+    public fun text(text: String): ScoreEditing = changeBeat { it.copy(text = text.trim().ifEmpty { null }) }
 
     /** A rest as long as the cursor's beat before it, with the cursor on it, and what follows moved later (`insertedRest`). */
     public fun insert(): ScoreEditing = changeTo(insertedRest(score, track, cursor))
@@ -246,13 +250,13 @@ public data class ScoreEditing(
     private fun changeHeader(change: (MeasureHeader) -> MeasureHeader): ScoreEditing =
         changeTo(score.copy(headers = score.headers.mapIndexed { index, header -> if (index == cursor.measure) change(header) else header }))
 
-    private fun changeBeat(change: (Beat) -> Beat): ScoreEditing {
+    internal fun changeBeat(change: (Beat) -> Beat): ScoreEditing {
         val beats = beatsOf(cursor.measure).mapIndexed { index, beat -> if (index == cursor.beat) change(beat) else beat }
         return changeTo(score.withBeats(cursor.measure, beats))
     }
 
     private fun changeTo(changed: Score, target: EditCursor = cursor, targetTrack: Int = track): ScoreEditing {
-        val timed = changed.timed()
+        val timed = changed.withTiesHeld(targetTrack).timed()
         if (timed == score) return this
         return copy(
             score = timed,

@@ -10,13 +10,12 @@
 package com.pandulapeter.campfire.guitarpro.playback
 
 import com.pandulapeter.campfire.guitarpro.model.BeatStatus
-import com.pandulapeter.campfire.guitarpro.model.NoteKind
 import com.pandulapeter.campfire.guitarpro.model.QUARTER_TICKS
 import com.pandulapeter.campfire.guitarpro.model.Score
 
 /**
- * Turns tracks of a score into notes in time. Bends, slides, vibrato and the rest of the effects are not played, a dead note
- * is silent, a tied note lengthens the one it is tied to, and a note rings for its written length at the tempo it starts in.
+ * Turns tracks of a score into notes in time. A note rings for its written length at the tempo it starts in, and what is done
+ * to it ([RingingNotes]) says how it sounds; trills, grace notes and harmonics are not played.
  */
 public object PlaybackTimeline {
 
@@ -26,9 +25,7 @@ public object PlaybackTimeline {
         val measures = ArrayList<PlayedMeasure>()
         val beats = ArrayList<PlayedBeat>()
         val clicks = ArrayList<PlayedClick>()
-        val notes = ArrayList<Ringing>()
-        // What is ringing on each string of each track, which a tie lengthens.
-        val held = HashMap<Pair<Int, Int>, Ringing>()
+        val notes = RingingNotes()
         var bpm = score.tempo.takeIf { it > 0 } ?: DEFAULT_BPM
         var clock = 0.0
         for ((position, index) in PlayOrder.of(score.headers).withIndex()) {
@@ -52,19 +49,7 @@ public object PlaybackTimeline {
                         val tick = (beat.start - header.start).coerceIn(0, header.length)
                         val start = clock + timing.msAt(tick)
                         val duration = beat.duration.ticks * timing.msPerTick(tick)
-                        for (note in beat.notes) {
-                            val key = number to note.string
-                            val ringing = held[key]
-                            when {
-                                note.kind == NoteKind.DEAD -> held.remove(key)
-                                note.kind == NoteKind.TIE && ringing != null -> ringing.durationMs += duration
-                                else -> {
-                                    val open = track.strings.getOrNull(note.string - 1) ?: continue
-                                    val pitch = open + track.capo + note.fret
-                                    notes += Ringing(start, duration, pitch, note.string, position).also { held[key] = it }
-                                }
-                            }
-                        }
+                        for (note in beat.notes) notes.play(number, track, note, start, duration, position)
                     }
                 }
             }
@@ -72,7 +57,7 @@ public object PlaybackTimeline {
             bpm = timing.bpmAt(header.length)
         }
         return ScorePlayback(
-            notes = notes.sortedBy { it.startMs }.map { PlayedNote(it.startMs, it.durationMs, it.pitch, it.string, it.position) },
+            notes = notes.played(),
             measures = measures,
             beats = beats.sortedWith(compareBy({ it.position }, { it.tick })).distinctBy { it.position to it.tick },
             clicks = clicks,
@@ -95,8 +80,6 @@ public object PlaybackTimeline {
         }
         return result.map { list -> list.sortedBy { it.tick }.distinctBy { it.tick } }
     }
-
-    private class Ringing(val startMs: Double, var durationMs: Double, val pitch: Int, val string: Int, val position: Int)
 
     private class TempoChange(val tick: Int, val bpm: Int)
 

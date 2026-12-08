@@ -37,11 +37,13 @@ internal class SystemPainter(private val context: LayoutContext) {
         val notationTop = top + above
         val tabTop = if (options.showNotation) notationTop + 4f + BETWEEN else top + above - 1f
         val tabBottom = tabTop + (strings - 1f) * TAB_GAP
-        val bottom = when {
+        val under = when {
             options.showTab -> tabBottom + if (options.showRhythm) RHYTHM else 1.5f
             else -> notationTop + 4f + 3.5f
         }
-        val staves = Staves(notationTop, tabTop, tabBottom, strings, number)
+        val hasWords = options.isTextBelow && plan.measures.any { index -> context.plans[index].beats.any { it.beat.text != null } }
+        val bottom = if (hasWords) under + TEXT_BAND else under
+        val staves = Staves(notationTop, tabTop, tabBottom, strings, number, textY = under + TEXT_BAND / 2f)
         val right = options.width
         val draws = mutableListOf<Draw>()
 
@@ -94,11 +96,11 @@ internal class SystemPainter(private val context: LayoutContext) {
         }
         // The staff lines run to the last bar, and the system's start is marked.
         val lineRight = if (isLast) x else max(right, x)
-        val under = mutableListOf<Draw>()
+        val lines = mutableListOf<Draw>()
         if (options.showNotation) {
             for (line in 0 until 5) {
                 val y = notationTop + line
-                under += Draw.Line(0f, y, lineRight, y, Glyphs.LINE)
+                lines += Draw.Line(0f, y, lineRight, y, Glyphs.LINE)
             }
             draws += Glyphs.trebleClef(0.6f).map { it.moved(0f, notationTop) }
             if (key != 0) {
@@ -110,7 +112,7 @@ internal class SystemPainter(private val context: LayoutContext) {
         if (options.showTab) {
             for (string in 1..strings) {
                 val y = staves.stringY(string)
-                under += Draw.Line(0f, y, lineRight, y, Glyphs.LINE)
+                lines += Draw.Line(0f, y, lineRight, y, Glyphs.LINE)
             }
             val spread = (strings - 1f) * TAB_GAP
             for ((position, letter) in listOf("T", "A", "B").withIndex()) {
@@ -118,11 +120,11 @@ internal class SystemPainter(private val context: LayoutContext) {
             }
         }
         val joinBottom = if (options.showTab) tabBottom else notationTop + 4f
-        under += Draw.Line(0f, staves.firstStaff(options), 0f, joinBottom, Glyphs.LINE * 1.5f)
+        lines += Draw.Line(0f, staves.firstStaff(options), 0f, joinBottom, Glyphs.LINE * 1.5f)
         return ScoreSystem(
             top = top,
             height = bottom - top,
-            draws = under + draws,
+            draws = lines + draws,
             spans = spans,
             cursorTop = staves.firstStaff(options) - 0.5f,
             cursorBottom = joinBottom + 0.5f,

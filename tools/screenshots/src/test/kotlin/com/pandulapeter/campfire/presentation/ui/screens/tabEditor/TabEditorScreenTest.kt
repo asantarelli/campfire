@@ -12,6 +12,9 @@ package com.pandulapeter.campfire.presentation.ui.screens.tabEditor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -25,6 +28,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import com.pandulapeter.campfire.data.model.importing.ImportedFile
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.done
 import com.pandulapeter.campfire.presentation.resources.import_files
 import com.pandulapeter.campfire.presentation.resources.import_review_confirm
 import com.pandulapeter.campfire.presentation.resources.instrument_bass
@@ -37,11 +41,14 @@ import com.pandulapeter.campfire.presentation.resources.progression_to_tab_bass
 import com.pandulapeter.campfire.presentation.resources.save
 import com.pandulapeter.campfire.presentation.resources.songs_new_song
 import com.pandulapeter.campfire.presentation.resources.tab_editor_edit
+import com.pandulapeter.campfire.presentation.resources.tab_editor_lyrics
 import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat
 import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_close
 import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open
 import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open_remove
 import com.pandulapeter.campfire.presentation.resources.tab_editor_saved
+import com.pandulapeter.campfire.presentation.resources.tab_editor_technique
+import com.pandulapeter.campfire.presentation.resources.tab_editor_technique_vibrato
 import com.pandulapeter.campfire.screenshots.TestWindow
 import com.pandulapeter.campfire.screenshots.openProgression
 import com.pandulapeter.campfire.screenshots.openTabEditor
@@ -103,6 +110,27 @@ internal class TabEditorScreenTest {
         tap(hasContentDescription(string(Res.string.tab_editor_repeat)) and hasClickAction())
         onNode(hasText(string(Res.string.tab_editor_repeat_open_remove))).assertIsDisplayed()
         tap(hasText(string(Res.string.tab_editor_repeat_close, 2)) and hasClickAction())
+    }
+
+    @Test
+    fun `how a note is played and the words of its beat are set from the technique menu on a phone`() = runAppTest(window = TestWindow.PHONE) {
+        openTabEditor()
+        onNode(hasTestTag("tabNeck")).performTouchInput { click(Offset(x = 100f, y = 30f)) }
+        waitForIdle()
+        val menu = hasText(string(Res.string.tab_editor_technique)) and hasClickAction()
+        val vibrato = hasText(string(Res.string.tab_editor_technique_vibrato)) and hasClickAction()
+        tap(menu)
+        onNode(vibrato).assertIsNotSelected()
+        tap(vibrato)
+        tap(menu)
+        onNode(vibrato).assertIsSelected()
+        tap(hasText(string(Res.string.tab_editor_lyrics)) and hasClickAction())
+        onNode(hasSetTextAction()).performTextInput(TITLE)
+        waitForIdle()
+        tap(hasText(string(Res.string.done)) and hasClickAction())
+        tap(menu)
+        tap(hasText(string(Res.string.tab_editor_lyrics)) and hasClickAction())
+        onNode(hasSetTextAction()).assertTextContains(TITLE)
     }
 
     @Test

@@ -116,7 +116,7 @@ fn sequence(pitches: &[i32], first: usize, tempo: u32, passes: usize) -> Playbac
     let count = pitches.len() * passes;
     let start = |index: usize| index as f64 * beat_ms;
     Playback {
-        notes: (0..count).map(|index| PlayedNote { start_ms: start(index), duration_ms: beat_ms, pitch: pitches[(first + index) % pitches.len()], string: 1 }).collect(),
+        notes: (0..count).map(|index| PlayedNote::plain(start(index), beat_ms, pitches[(first + index) % pitches.len()], 1)).collect(),
         measures: vec![PlayedMeasure { index: 0, start_ms: 0.0, end_ms: start(count), bpm: tempo, length_ticks: 0 }],
         beats: Vec::new(),
         clicks: (0..count).map(|index| PlayedClick { start_ms: start(index), is_accent: index % 4 == 0 }).collect(),

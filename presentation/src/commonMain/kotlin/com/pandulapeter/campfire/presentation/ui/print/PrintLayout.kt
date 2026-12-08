@@ -170,7 +170,7 @@ private class PrintLayouter(
         val heading = printRows.wrapped(title, printRows.titleStyle).toMutableList()
         if (options.showMetadata) entry.artist?.takeIf { it.isNotBlank() }?.let { heading += printRows.wrapped(it) }
         entry.song?.let { playingDetails(entry, it).takeIf(String::isNotBlank)?.let { heading += printRows.wrapped(it, printRows.detailStyle) } }
-        entry.score?.let { return scoreSong(heading, it) }
+        entry.score?.let { return scoreSong(heading, it, entry.isScoreTextBelow) }
         // The heading travels with the first segment that prints anything (a missing song's notice standing in for it),
         // or with the chord diagrams where the song has them: that segment whole where heading and segment fit a column
         // together, otherwise its first two rows, after which it flows on from under its heading. A break before the
@@ -242,12 +242,13 @@ private class PrintLayouter(
      * ask for, since a staff is read along a line and a column would cut it into pieces too short to read. A system is a unit
      * never split; the one that does not fit starts a page of its own, so a score never flows into a second column.
      */
-    private fun scoreSong(heading: List<Row>, score: Score) {
+    private fun scoreSong(heading: List<Row>, score: Score, isTextBelow: Boolean) {
         if (column > 0) page()
         place(heading)
         space(headingGap)
         val space = options.fontSize * SCORE_SPACE
-        val layout = ScoreLayouter.layout(score, score.firstReadableTrack(), LayoutOptions(width = (width - 2 * margin) / space))
+        val scoreOptions = LayoutOptions(width = (width - 2 * margin) / space, isTextBelow = isTextBelow)
+        val layout = ScoreLayouter.layout(score, score.firstReadableTrack(), scoreOptions)
         layout.systems.forEachIndexed { index, system ->
             val systemHeight = ((layout.systems.getOrNull(index + 1)?.top ?: layout.height) - system.top) * space
             if (y + systemHeight > bottom && y > margin) page()

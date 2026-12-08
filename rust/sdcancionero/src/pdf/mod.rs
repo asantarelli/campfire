@@ -29,8 +29,8 @@ pub struct Part {
 pub enum Body {
     /// A chord sheet, already transposed to the key it is to be printed in.
     Sheet(Song),
-    /// A score, and the track of it that is printed.
-    Score(Score, usize),
+    /// A score, the track of it that is printed, and whether its texts are words under the staves.
+    Score { score: Score, track: usize, is_text_below: bool },
 }
 
 /// How chords are named, and whether they are printed at all.
@@ -97,7 +97,7 @@ pub fn of(parts: &[Part], options: &Options) -> Vec<u8> {
         pages.heading(part);
         match &part.body {
             Body::Sheet(song) => sheet::write(&mut pages, song, options),
-            Body::Score(score, track) => score::write(&mut pages, score, *track),
+            Body::Score { score, track, is_text_below } => score::write(&mut pages, score, *track, *is_text_below),
         }
     }
     if pages.pages.is_empty() {

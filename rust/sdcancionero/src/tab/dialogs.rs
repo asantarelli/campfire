@@ -6,13 +6,16 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at
 // https://mozilla.org/MPL/2.0/.
 
-//! The windows of the editor: the title and the artist, the chord of a beat, the name of a track, and the question before changes are
-//! dropped.
+//! The windows of the editor: the title and the artist, the chord and the words of a beat, the name of a track, and the question
+//! before changes are dropped.
 
 use eframe::egui::{self, Align2, Context, Key, Ui};
 use library::Library;
 
 use super::{Dialog, TabEditor};
+
+/// A line of a verse, and short enough for the file to hold it in any alphabet.
+const MAX_WORDS: usize = 80;
 
 fn window(title: &str) -> egui::Window<'_> {
     egui::Window::new(title).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0])
@@ -73,6 +76,16 @@ impl TabEditor {
                     answer = ending(ui, "Listo");
                 });
             }
+            Dialog::Words(words) => {
+                window("Letra").show(context, |ui| {
+                    field(ui, words, "Letra desde esta nota");
+                    if let Some((end, _)) = words.char_indices().nth(MAX_WORDS) {
+                        words.truncate(end);
+                    }
+                    ui.label("Se escribe debajo de la tablatura. Dejala vacía para quitarla.");
+                    answer = ending(ui, "Listo");
+                });
+            }
             Dialog::TrackName(name) => {
                 window("Nombre de la pista").show(context, |ui| {
                     field(ui, name, "");
@@ -92,6 +105,7 @@ impl TabEditor {
                     }
                 }
                 Dialog::Chord(name) => self.controller.edit(|editing| editing.chord(&name)),
+                Dialog::Words(words) => self.controller.edit(|editing| editing.text(&words)),
                 Dialog::TrackName(name) => self.controller.edit(|editing| editing.rename_track(&name)),
             },
         }

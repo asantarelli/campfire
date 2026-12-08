@@ -61,7 +61,7 @@ impl TabEditor {
         let beat_start = shown.editing.beat().start - score.headers[cursor.measure].start;
         let width = ((ui.available_width() - 24.0) / SPACE).max(30.0).round() as u32;
         if !self.laid_out.as_ref().is_some_and(|(known_width, known_track, known, _)| *known_width == width && *known_track == track && known == score) {
-            let options = Options { width: width as f32, notation: false, tab: true, rhythm: true, note_names: None };
+            let options = Options { width: width as f32, notation: false, tab: true, rhythm: true, note_names: None, text_below: true };
             self.laid_out = Some((width, track, score.clone(), layout::layout(score, track, &options)));
         }
         let Some((.., page)) = &self.laid_out else { return };
@@ -187,7 +187,7 @@ mod tests {
     #[test]
     fn a_press_on_the_page_finds_the_beat_and_the_string_nearest_it() {
         let score = new_score("Guitarra", &[64, 59, 55, 50, 45, 40]);
-        let page = layout::layout(&score, 0, &Options { width: 60.0, notation: false, tab: true, rhythm: true, note_names: None });
+        let page = layout::layout(&score, 0, &Options { width: 60.0, notation: false, tab: true, rhythm: true, note_names: None, text_below: true });
         let system = &page.systems[0];
         let mark = system.spans[0].beats[0];
         let target = target_of(system, mark.x + 0.4, system.string_ys[3] + 0.3).unwrap();

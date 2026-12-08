@@ -20,6 +20,13 @@ public data class PlayedNote(
     val string: Int,
     /** The index in [ScorePlayback.measures] it starts in. */
     val position: Int,
+    /** How hard it is struck, 1 for a plain note. */
+    val gain: Float = 1f,
+    val muting: Muting = Muting.NONE,
+    /** How its pitch moves, going evenly from one point to the next and staying after the last; none holds [pitch]. */
+    val slides: List<PitchPoint> = emptyList(),
+    /** Where it wavers. */
+    val vibratos: List<TimeSpan> = emptyList(),
 )
 
 /** One pass over a measure: a measure inside a repeat is played more than once, and each pass has its own times. */

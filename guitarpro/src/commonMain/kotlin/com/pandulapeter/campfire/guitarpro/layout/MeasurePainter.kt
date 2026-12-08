@@ -83,7 +83,11 @@ internal class MeasurePainter(private val context: LayoutContext) {
                 draws += Glyphs.chordDiagram(column.x, first - 11f, it.firstFret, it.frets)
             }
             column.beat.text?.let {
-                draws += textOf(column.x - 0.9f, first - 2.5f, it, 0.95f, Anchor.START, TextStyle.ITALIC, Tone.INK)
+                draws += if (options.isTextBelow) {
+                    textOf(column.x - 0.6f, staves.textY, it, 1f, Anchor.START, TextStyle.NORMAL, Tone.INK)
+                } else {
+                    textOf(column.x - 0.9f, first - 2.5f, it, 0.95f, Anchor.START, TextStyle.ITALIC, Tone.INK)
+                }
             }
             val tempo = column.beat.tempo ?: if (index == 0 && position == 0) context.score.tempo else null
             if (tempo != null && tempo > 0) {

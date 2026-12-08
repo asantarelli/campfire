@@ -19,12 +19,14 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import com.pandulapeter.campfire.guitarpro.editing.NoteTechnique
+import com.pandulapeter.campfire.guitarpro.editing.toggle
 import com.pandulapeter.campfire.presentation.ui.components.saveShortcut
 
 /**
  * The editor from the keyboard: the arrows move, digits write the fret, + and - change the figure to a shorter and a longer one, a
  * point dots it, R makes it a rest, Delete takes the note away, Space plays, and Ctrl / Cmd with Z, Y and S undo, redo and save.
- * A held Ctrl or Cmd otherwise leaves the key to the rest of the app.
+ * A letter switches how the note is played ([TECHNIQUE_KEYS]). A held Ctrl or Cmd otherwise leaves the key to the rest of the app.
  */
 internal fun Modifier.tabEditorKeys(
     controller: TabEditorController,
@@ -47,6 +49,7 @@ private fun tabKeyAction(event: KeyEvent, controller: TabEditorController, onPla
         }
     }
     digitOf(event.key)?.let { digit -> return { controller.typeDigit(digit) } }
+    TECHNIQUE_KEYS[event.key]?.let { technique -> return { controller.edit { it.toggle(technique) } } }
     return when (event.key) {
         Key.DirectionLeft -> ({ controller.edit { it.left() } })
         Key.DirectionRight -> ({ controller.edit { it.right() } })
@@ -62,6 +65,19 @@ private fun tabKeyAction(event: KeyEvent, controller: TabEditorController, onPla
         else -> null
     }
 }
+
+/** The letters Guitar Pro has for them where it has one. */
+private val TECHNIQUE_KEYS = mapOf(
+    Key.L to NoteTechnique.TIE,
+    Key.H to NoteTechnique.HAMMER,
+    Key.S to NoteTechnique.SLIDE,
+    Key.V to NoteTechnique.VIBRATO,
+    Key.P to NoteTechnique.PALM_MUTE,
+    Key.I to NoteTechnique.LET_RING,
+    Key.X to NoteTechnique.DEAD,
+    Key.O to NoteTechnique.GHOST,
+    Key.A to NoteTechnique.ACCENT,
+)
 
 internal fun digitOf(key: Key): Int? = DIGIT_KEYS.indexOfFirst { key in it }.takeIf { it >= 0 }
 

@@ -132,4 +132,21 @@ class ScoreSynthTest {
         render(synth, 4_000 * rate / 1000 + 10)
         assertTrue(synth.isFinished)
     }
+
+    @Test
+    fun `a note that slides ends at the pitch it slides to`() {
+        val slid = note(57).copy(slides = listOf(PitchPoint(200.0, 0.0), PitchPoint(300.0, 5.0)))
+        val samples = render(ScoreSynth(playbackOf(slid), rate), rate)
+        assertEquals(220.0, frequencyOf(samples, 1000), 3.0)
+        assertEquals(293.7, frequencyOf(samples, rate / 2), 4.0)
+    }
+
+    @Test
+    fun `a muted note dies sooner than a plain one`() {
+        fun loudnessLater(muting: Muting): Double {
+            val samples = render(ScoreSynth(playbackOf(note(57).copy(muting = muting)), rate), rate)
+            return (rate / 2 until rate / 2 + 4096).sumOf { abs(samples[it].toDouble()) }
+        }
+        assertTrue(loudnessLater(Muting.PALM) < loudnessLater(Muting.NONE) / 4)
+    }
 }

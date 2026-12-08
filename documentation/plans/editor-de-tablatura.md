@@ -195,3 +195,11 @@ Tomadas el 5 de diciembre de 2026:
 - **Hecho (versión 5.9.0):** la versión Rust (32 bits) del escritor, de la edición y de la pantalla. Los dos escritores
   dan los mismos bytes.
 - **Probada y aprobada** la 5.9.0.
+
+## Avance de la etapa 4
+
+- **Hecho (versión 5.11.0), en las dos versiones:** el menú **Técnica** (ligadura de prolongación, hammer-on y
+  pull-off, slide, vibrato, palm mute, dejar sonar, nota muerta, nota fantasma y acento), cada una con su tecla, y
+  todas suenan. La **letra** se escribe desde la nota marcada y va en un renglón debajo de la tablatura, en pantalla y
+  en el PDF; en el archivo es el texto del pulso. Falta probarla en los equipos.
+

@@ -9,13 +9,15 @@
 //! A track of a score in time, and the sound of it: the order the measures are played in with their repeats and endings written out,
 //! the notes with their pitch and when they start and end, and a synthesizer of plucked strings that plays them as samples.
 //!
-//! Nothing here knows an audio device; whoever has one asks the [`Synth`] for blocks of samples. Bends, slides, vibrato and the other
-//! effects are not played, a dead note is silent, a tied note lengthens the note it is tied to, and a note rings for its written length at
-//! the tempo it starts in.
+//! Nothing here knows an audio device; whoever has one asks the [`Synth`] for blocks of samples. A note rings for its written length at
+//! the tempo it starts in, changed by how it is played (see `ringing`); grace notes, harmonics, trills and tremolo are not played.
 
-use std::collections::HashMap;
+mod plucked;
+mod ringing;
 
-use crate::model::{BeatStatus, MeasureHeader, NoteKind, Score, QUARTER_TICKS};
+use crate::model::{BeatStatus, MeasureHeader, Score, QUARTER_TICKS};
+use plucked::PluckedString;
+use ringing::RingingNotes;
 
 /// A damaged file cannot make the order endless.
 const MAX_MEASURES: usize = 20_000;
@@ -60,6 +62,42 @@ pub struct PlayedNote {
     pub pitch: i32,
     /// The string it is played on, 1 being the highest.
     pub string: u8,
+    /// How hard it is struck, 1 being as usual.
+    pub gain: f32,
+    pub muting: Muting,
+    /// Where its pitch goes while it rings, in time order; none for a note that stays where it was struck.
+    pub slides: Vec<PitchPoint>,
+    /// The stretches of it that waver.
+    pub vibratos: Vec<TimeSpan>,
+}
+
+impl PlayedNote {
+    /// A note struck as usual that stays at its pitch.
+    pub fn plain(start_ms: f64, duration_ms: f64, pitch: i32, string: u8) -> PlayedNote {
+        PlayedNote { start_ms, duration_ms, pitch, string, gain: 1.0, muting: Muting::None, slides: Vec::new(), vibratos: Vec::new() }
+    }
+}
+
+/// How much the hand holds a string while it sounds: not at all, with the palm on the bridge, or so much that it only clicks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Muting {
+    None,
+    Palm,
+    Dead,
+}
+
+/// Where the pitch of a sounding note is `ms` after it starts, in semitones over the one it was struck at.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PitchPoint {
+    pub ms: f64,
+    pub semitones: f64,
+}
+
+/// A stretch of a sounding note, in milliseconds from its start.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TimeSpan {
+    pub from_ms: f64,
+    pub to_ms: f64,
 }
 
 /// One pass over a measure: a measure inside a repeat is played more than once, and each pass has its own times.
@@ -215,11 +253,9 @@ pub fn timeline(score: &Score, track_index: usize) -> Playback {
 pub fn timeline_of(score: &Score, track_index: usize, heard: &[usize]) -> Playback {
     let changes = tempo_changes(score);
     let mut measures: Vec<PlayedMeasure> = Vec::new();
-    let mut notes: Vec<PlayedNote> = Vec::new();
+    let mut ringing = RingingNotes::default();
     let mut beats: Vec<PlayedBeat> = Vec::new();
     let mut clicks: Vec<PlayedClick> = Vec::new();
-    // The note still ringing on each string of each track, which a tie lengthens.
-    let mut held: HashMap<(usize, u8), usize> = HashMap::new();
     let mut bpm = u32::try_from(score.tempo).ok().filter(|tempo| *tempo > 0).unwrap_or(DEFAULT_BPM);
     let mut clock = 0.0;
     for index in play_order(&score.headers) {
@@ -245,39 +281,20 @@ pub fn timeline_of(score: &Score, track_index: usize, heard: &[usize]) -> Playba
                 let start = clock + timing.ms_at(tick);
                 let duration = beat.duration.ticks() as f64 * timing.ms_per_tick_at(tick);
                 for note in &beat.notes {
-                    let key = (number, note.string);
-                    match (note.kind, held.get(&key).copied()) {
-                        (NoteKind::Dead, _) => {
-                            held.remove(&key);
-                        }
-                        (NoteKind::Tie, Some(ringing)) => notes[ringing].duration_ms += duration,
-                        _ => {
-                            let Some(open) = track.strings.get((note.string as usize).wrapping_sub(1)) else { continue };
-                            notes.push(PlayedNote { start_ms: start, duration_ms: duration, pitch: open + track.capo + note.fret, string: note.string });
-                            held.insert(key, notes.len() - 1);
-                        }
-                    }
+                    ringing.play(number, track, note, start, duration);
                 }
             }
         }
         clock = measures.last().map_or(clock, |measure| measure.end_ms);
         bpm = timing.bpm_at(length);
     }
-    notes.sort_by(|a, b| a.start_ms.total_cmp(&b.start_ms));
+    let notes = ringing.played();
     beats.sort_by_key(|beat| (beat.position, beat.tick));
     beats.dedup_by_key(|beat| (beat.position, beat.tick));
     Playback { notes, measures, beats, clicks }
 }
 
-const A4_PITCH: i32 = 69;
-const HALF_LIFE_SECONDS: f64 = 1.5;
-const RELEASE_SECONDS: f64 = 0.04;
-/// The half sample the averaging filter holds each trip round the line.
-const AVERAGING_DELAY: f64 = 0.5;
-const MIN_DELAY: f64 = 2.0;
-const PLUCK_GAIN: f32 = 0.9;
 const MAX_VOICES: usize = 48;
-const MIN_SUSTAIN_FRAMES: u64 = 64;
 const VOICE_GAIN: f32 = 0.35;
 const SOFT_LIMIT: f32 = 1.5;
 const CLICK_SECONDS: f64 = 0.04;
@@ -287,88 +304,6 @@ const ACCENT_HERTZ: f64 = 1_500.0;
 const CLICK_GAIN: f32 = 0.5;
 const MIN_SPEED: f64 = 0.1;
 const MAX_SPEED: f64 = 4.0;
-
-/// One plucked string, by the Karplus-Strong method: a burst of noise goes round a delay line as long as one period of the note, and an
-/// averaging filter takes a little of the high end off each time round. The line is a whole number of samples and an all-pass filter makes
-/// up the fraction, so that a high note is not out of tune.
-struct PluckedString {
-    line: Vec<f32>,
-    index: usize,
-    decay: f32,
-    tuning: f32,
-    previous: f32,
-    all_pass_in: f32,
-    all_pass_out: f32,
-    age: u64,
-    sustain: u64,
-    release: u64,
-}
-
-impl PluckedString {
-    fn new(pitch: i32, sample_rate: f64, sustain: u64, seed: u64) -> PluckedString {
-        let frequency = 440.0 * 2f64.powf((pitch - A4_PITCH) as f64 / 12.0);
-        let delay = (sample_rate / frequency - AVERAGING_DELAY).max(MIN_DELAY);
-        let length = delay.floor() as usize;
-        let fraction = delay - length as f64;
-        let mut random = Noise(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
-        let mut last = 0.0f32;
-        // Smoothed, so that the pluck is a soft one rather than a hiss.
-        let line = (0..length)
-            .map(|_| {
-                last = 0.5 * (last + (random.next() * 2.0 - 1.0));
-                last * PLUCK_GAIN
-            })
-            .collect();
-        PluckedString {
-            line,
-            index: 0,
-            decay: 0.5f64.powf(1.0 / (frequency * HALF_LIFE_SECONDS)) as f32,
-            tuning: ((1.0 - fraction) / (1.0 + fraction)) as f32,
-            previous: 0.0,
-            all_pass_in: 0.0,
-            all_pass_out: 0.0,
-            age: 0,
-            sustain,
-            release: ((sample_rate * RELEASE_SECONDS) as u64).max(1),
-        }
-    }
-
-    fn is_finished(&self) -> bool {
-        self.age >= self.sustain + self.release
-    }
-
-    fn mix_into(&mut self, out: &mut [f32]) {
-        for slot in out.iter_mut() {
-            if self.is_finished() {
-                break;
-            }
-            let sound = self.line[self.index];
-            let averaged = (sound + self.previous) * 0.5 * self.decay;
-            self.previous = sound;
-            let tuned = self.tuning * averaged + self.all_pass_in - self.tuning * self.all_pass_out;
-            self.all_pass_in = averaged;
-            self.all_pass_out = tuned;
-            self.line[self.index] = tuned;
-            self.index = if self.index + 1 == self.line.len() { 0 } else { self.index + 1 };
-            // Let go of the string over a short fade so that the end of a note does not click.
-            let gain = if self.age < self.sustain { 1.0 } else { 1.0 - (self.age - self.sustain) as f32 / self.release as f32 };
-            *slot += sound * gain;
-            self.age += 1;
-        }
-    }
-}
-
-/// A seeded source of noise, so that the same score sounds the same every time.
-struct Noise(u64);
-
-impl Noise {
-    fn next(&mut self) -> f32 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        (self.0 >> 40) as f32 / (1u64 << 24) as f32
-    }
-}
 
 /// Plays a [`Playback`] as mono samples, a block at a time, for whatever audio output there is. Every note is a plucked string started on
 /// its exact frame, so the notes of a chord and the strings still ringing from the beat before all sound together. A speed of 0.5 plays at
@@ -491,8 +426,7 @@ impl Synth {
         if self.voices.len() >= MAX_VOICES {
             self.voices.remove(0);
         }
-        let sustain = ((note.duration_ms * self.frames_per_ms).round() as u64).max(MIN_SUSTAIN_FRAMES);
-        self.voices.push(PluckedString::new(note.pitch, self.sample_rate, sustain, (note.pitch as u64).wrapping_mul(7919).wrapping_add(index as u64)));
+        self.voices.push(PluckedString::new(note, self.sample_rate, self.frames_per_ms, (note.pitch as u64).wrapping_mul(7919).wrapping_add(index as u64)));
     }
 }
 

@@ -37,14 +37,19 @@ internal class ScoreOpener(
     fun open(fileName: String) {
         val song = song(fileName) ?: return
         scope.launch {
-            val bytes = try {
-                getSongContent(fileName)?.let { ScoreSongText.bytesOf(ChordProParser.parseMetadata(it.text).custom) }
+            val metadata = try {
+                getSongContent(fileName)?.let { ChordProParser.parseMetadata(it.text).custom }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
                 null
             }
-            if (bytes == null) messageSink.sendMessage(Message.ScoreUnreadable) else dialogHost.showDialog(DialogType.GuitarProScore(song = song, bytes = bytes))
+            val bytes = metadata?.let(ScoreSongText::bytesOf)
+            if (bytes == null) {
+                messageSink.sendMessage(Message.ScoreUnreadable)
+            } else {
+                dialogHost.showDialog(DialogType.GuitarProScore(song = song, bytes = bytes, isTextBelow = ScoreSongText.isEditorMade(metadata)))
+            }
         }
     }
 }

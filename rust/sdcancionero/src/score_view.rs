@@ -54,6 +54,8 @@ struct Key {
 pub struct ScoreView {
     /// The song file of a score the tablature editor wrote, which it can open again.
     pub editable: Option<String>,
+    /// Whether the texts of the beats are words written under the staves, as in a score of the editor.
+    pub is_text_below: bool,
     /// Where the score is in the repertoire it was opened from, as the index of its song and how many there are.
     pub setlist_position: Option<(usize, usize)>,
     score: Score,
@@ -86,7 +88,7 @@ impl ScoreView {
         let timing = SongTiming { tempo: u32::try_from(score.tempo).ok().filter(|&tempo| tempo > 0), time: score.headers.first().map(|header| (header.numerator as u32, header.denominator as u32)) };
         let metronome = SongMetronome::for_song(&timing);
         let player = ScorePlayer::new(&score, track);
-        ScoreView { editable: None, setlist_position: None, score, title, artist, track, notation: true, tab: true, rhythm: true, note_names: false, is_scrolling: false, scroll_speed: DEFAULT_SCROLL_SPEED, scroll_offset: 0.0, metronome, player, followed_system: None, space: DEFAULT_SPACE, laid_out: None }
+        ScoreView { editable: None, is_text_below: false, setlist_position: None, score, title, artist, track, notation: true, tab: true, rhythm: true, note_names: false, is_scrolling: false, scroll_speed: DEFAULT_SCROLL_SPEED, scroll_offset: 0.0, metronome, player, followed_system: None, space: DEFAULT_SPACE, laid_out: None }
     }
 
     /// What is on the screen, for it to be printed: the score, the track of it being read, its title and its artist.
@@ -174,7 +176,7 @@ impl ScoreView {
         let key = Key { track: self.track, width: width_units.round() as u32, notation: self.notation, tab: self.tab, rhythm: self.rhythm, names: self.note_names && self.notation };
         if self.laid_out.as_ref().map(|(known, _)| *known) != Some(key) {
             let note_names = key.names.then(|| ["C", "D", "E", "F", "G", "A", "B"].iter().map(|letter| shown_note(letter, settings.notation, settings.accidental_signs)).collect());
-            let options = layout::Options { width: key.width as f32, notation: key.notation, tab: key.tab, rhythm: key.rhythm, note_names };
+            let options = layout::Options { width: key.width as f32, notation: key.notation, tab: key.tab, rhythm: key.rhythm, note_names, text_below: self.is_text_below };
             self.laid_out = Some((key, layout::layout(&self.score, self.track, &options)));
         }
         let Some((_, page)) = &self.laid_out else {

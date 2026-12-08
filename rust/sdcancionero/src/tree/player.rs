@@ -53,7 +53,7 @@ fn playback_of(bars: &[Bar], first: usize, passes: usize, tempo: u32, sound: &mu
     for at in 0..count {
         let start = (at * BEATS) as f64;
         for strike in sound(&bars[(first + at) % bars.len()]) {
-            notes.extend(strike.pitches.iter().map(|&pitch| PlayedNote { start_ms: (start + strike.beat) * beat, duration_ms: strike.length * beat, pitch, string: 1 }));
+            notes.extend(strike.pitches.iter().map(|&pitch| PlayedNote::plain((start + strike.beat) * beat, strike.length * beat, pitch, 1)));
         }
     }
     notes.sort_by(|a, b| a.start_ms.total_cmp(&b.start_ms));
@@ -158,7 +158,7 @@ impl Player {
         if self.run.is_some() || !self.ensure_output() {
             return;
         }
-        let notes = pitches.iter().enumerate().map(|(index, &pitch)| PlayedNote { start_ms: index as f64 * AUDITION_ROLL_MS, duration_ms: AUDITION_MS, pitch, string: 1 }).collect();
+        let notes = pitches.iter().enumerate().map(|(index, &pitch)| PlayedNote::plain(index as f64 * AUDITION_ROLL_MS, AUDITION_MS, pitch, 1)).collect();
         let playback = Playback { notes, measures: vec![PlayedMeasure { index: 0, start_ms: 0.0, end_ms: AUDITION_MS, bpm: 60, length_ticks: 0 }], beats: Vec::new(), clicks: Vec::new() };
         if let Some(output) = &self.output {
             output.play_score(Synth::new(&playback, output.sample_rate(), 1.0));

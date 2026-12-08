@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -75,23 +76,28 @@ internal fun TabSheet(
     // A phone's page takes a smaller staff, so that a measure of short notes fits across it.
     val staffSpace = if (maxWidth < NARROW_SHEET_WIDTH) NARROW_TAB_SPACE else TAB_SPACE
     val layout = remember(score, trackIndex, maxWidth) {
-        val options = LayoutOptions(width = ScoreSizes.systemWidth(maxWidth.value, staffSpace), showNotation = false)
+        val options = LayoutOptions(width = ScoreSizes.systemWidth(maxWidth.value, staffSpace), showNotation = false, isTextBelow = true)
         ScoreLayouter.layout(score = score, trackIndex = trackIndex, options = options)
     }
     val listState = rememberLazyListState()
     val shownMeasure = heardMeasure ?: cursor.measure
     val line = layout.systems.indexOfFirst { system -> system.spans.any { it.index == shownMeasure } }
-    LaunchedEffect(line) {
+    // The words are the last thing on a line: where the page is shorter than a line with them, it is moved up until they show.
+    val hasWords = layout.systems.getOrNull(line)?.spans.orEmpty().any { span -> score.hasWords(trackIndex, span.index) }
+    val lineHeight = layout.systems.getOrNull(line)?.height ?: 0f
+    val hidden = if (hasWords) (lineHeight * staffSpace).dp + SHEET_PADDING - maxHeight else 0.dp
+    val hiddenPixels = with(LocalDensity.current) { hidden.roundToPx() }.coerceAtLeast(0)
+    LaunchedEffect(line, hiddenPixels) {
         val visible = listState.layoutInfo.visibleItemsInfo.filter {
             it.offset >= 0 && it.offset + it.size <= listState.layoutInfo.viewportEndOffset
         }
-        if (line >= 0 && visible.none { it.index == line }) listState.animateScrollToItem(line)
+        if (line >= 0 && (hiddenPixels > 0 || visible.none { it.index == line })) listState.animateScrollToItem(line, hiddenPixels)
     }
     val select by rememberUpdatedState(onSelected)
     LazyColumn(
         modifier = Modifier.fadingTopEdge(listState, colors.background),
         state = listState,
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = PaddingValues(vertical = SHEET_PADDING),
     ) {
         itemsIndexed(layout.systems) { index, system ->
             val pitch = (layout.systems.getOrNull(index + 1)?.top ?: layout.height) - system.top
@@ -121,6 +127,9 @@ internal fun TabSheet(
     }
 }
 
+private fun Score.hasWords(track: Int, measure: Int) =
+    tracks.getOrNull(track)?.measures?.getOrNull(measure)?.voices?.firstOrNull().orEmpty().any { it.text != null }
+
 /** A band over the beat being written, and a frame around its place on the string being written. */
 private fun DrawScope.drawEditCursor(system: ScoreSystem, cursor: EditCursor, space: Float, color: Color) {
     val mark = system.spans.firstOrNull { it.index == cursor.measure }?.beats?.getOrNull(cursor.beat) ?: return
@@ -146,6 +155,7 @@ private fun DrawScope.drawEditCursor(system: ScoreSystem, cursor: EditCursor, sp
 private const val TAB_SPACE = 12
 private const val NARROW_TAB_SPACE = 10
 private val NARROW_SHEET_WIDTH = 480.dp
+private val SHEET_PADDING = 8.dp
 private const val MARK_HALF_WIDTH = 1.1f
 private const val MARK_HALF_HEIGHT = 0.8f
 private const val BAND_ALPHA = 0.14f

@@ -18,4 +18,5 @@ internal data class ScoreView(
     val space: Int,
     /** The names written inside the noteheads, from C to B, or null for none. */
     val noteNames: List<String>? = null,
+    val isTextBelow: Boolean = false,
 )

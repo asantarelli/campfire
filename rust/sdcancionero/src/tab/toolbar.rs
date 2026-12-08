@@ -9,7 +9,7 @@
 //! The controls of the editor: the score and its file, the figure and the measure, the tracks, and what plays.
 
 use eframe::egui::{self, RichText, Ui};
-use guitarpro::editing::{ScoreEditing, CAPOS, DENOMINATORS, MAX_TRACKS, TEMPOS};
+use guitarpro::editing::{NoteTechnique, ScoreEditing, CAPOS, DENOMINATORS, MAX_TRACKS, TEMPOS};
 use library::Library;
 
 use super::controller::{Replacement, Template, BASS_STRINGS, FIGURE_VALUES};
@@ -22,6 +22,21 @@ use crate::tools::{shown_note, ROOTS};
 const REPEAT_CHOICES: [i32; 3] = [2, 3, 4];
 const GUITAR_STRINGS: [i32; 6] = [64, 59, 55, 50, 45, 40];
 const TIME_SIGNATURES: [(u8, u8); 8] = [(2, 4), (3, 4), (4, 4), (5, 4), (6, 8), (7, 8), (9, 8), (12, 8)];
+
+/// A technique as the menu names it, and the key that switches it.
+fn technique_label(technique: NoteTechnique) -> (&'static str, &'static str) {
+    match technique {
+        NoteTechnique::Tie => ("Ligadura de prolongación", "L"),
+        NoteTechnique::Hammer => ("Ligado (hammer-on / pull-off)", "H"),
+        NoteTechnique::Slide => ("Slide", "S"),
+        NoteTechnique::Vibrato => ("Vibrato", "V"),
+        NoteTechnique::PalmMute => ("Palm mute", "P"),
+        NoteTechnique::LetRing => ("Dejar sonar", "I"),
+        NoteTechnique::Dead => ("Nota muerta", "X"),
+        NoteTechnique::Ghost => ("Nota fantasma", "O"),
+        NoteTechnique::Accent => ("Acento", "A"),
+    }
+}
 
 fn figure_name(value: u8) -> &'static str {
     match value {
@@ -86,6 +101,8 @@ impl TabEditor {
         let beat = shown.editing.beat();
         let duration = beat.duration;
         let chord = beat.chord.clone();
+        let words = beat.text.clone();
+        let techniques = NoteTechnique::ALL.map(|technique| (technique, shown.editing.has(technique), shown.editing.can_apply(technique)));
         let (measure, count) = (shown.editing.cursor().measure, shown.editing.score().headers.len());
         let header = &shown.editing.score().headers[measure];
         let (opens_repeat, closes_repeat) = (header.is_repeat_open, header.repeat_close as i32);
@@ -112,8 +129,22 @@ impl TabEditor {
             if ui.button("Insertar").on_hover_text("Un lugar nuevo acá, corriendo lo que sigue (tecla Insert)").clicked() {
                 self.controller.edit(ScoreEditing::insert);
             }
+            ui.menu_button("Técnica", |ui| {
+                for (technique, is_on, can_apply) in techniques {
+                    let (name, key) = technique_label(technique);
+                    ui.add_enabled_ui(can_apply, |ui| {
+                        if ui.selectable_label(is_on, name).on_hover_text(key).clicked() {
+                            self.controller.edit(|editing| editing.toggle(technique));
+                            ui.close();
+                        }
+                    });
+                }
+            });
             if ui.button(chord.as_deref().map_or_else(|| "Acorde".to_string(), |chord| format!("Acorde: {chord}"))).clicked() {
                 self.dialog = Some(Dialog::Chord(chord.clone().unwrap_or_default()));
+            }
+            if ui.selectable_label(words.is_some(), "Letra").on_hover_text("Lo que se canta desde esta nota").clicked() {
+                self.dialog = Some(Dialog::Words(words.clone().unwrap_or_default()));
             }
             if ui.button("Borrar la nota").on_hover_text("Supr").clicked() {
                 self.controller.edit(ScoreEditing::erase);

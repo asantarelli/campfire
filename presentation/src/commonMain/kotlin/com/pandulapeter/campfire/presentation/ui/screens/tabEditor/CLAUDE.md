@@ -43,13 +43,18 @@ asked, the sections marked) and the editor takes it as a new, unsaved score, ask
 ## The screen
 
 - `TabEditorController` holds the document and lives in the view model, so leaving the tool loses nothing.
+- How the note under the cursor is played is one **Technique** menu (`TabTechniqueMenu`). On a narrow page erasing, the
+  chord and the lyrics are in it too, since buttons of their own would make a third row of tools.
+- The lyrics are the words from the beat of the cursor, shown under the tablature. Wherever an editor's score is read or
+  printed they stay under it; an imported score keeps its texts over the staff.
 - A new score is written in quarters. A press on the neck writes the note on that string and fret, or takes away the one
   already there; a press on the tablature moves the cursor.
 - A page without the height to leave the tablature a line between the header, tools, neck and play bar scrolls whole
   (the smallest phone, a phone on its side). A narrow one keeps two rows of tools and one of playing, the rest in menus.
   A wide window keeps the track's settings beside the page; otherwise they are a sheet.
 - The keyboard writes while no sheet is up (`TabEditorKeys`): arrows, digits (two quick ones make one fret), `+`/`-` for
-  the figure, `.` dot, `R` rest, Insert, Delete, Space, Ctrl+Z/Y, and the save shortcut.
+  the figure, `.` dot, `R` rest, Insert, Delete, Space, Ctrl+Z/Y, the save shortcut, and a letter for each technique:
+  `L` tie, `H` hammer-on or pull-off, `S` slide, `V` vibrato, `P` palm mute, `I` let ring, `X` dead, `O` ghost, `A` accent.
 - Repeats have a button of their own, never inside the measure menu where they were not found: a chip beside it, and the
   repeat sign in the header of a narrow page, where a third row of tools would push the neck down. A narrow sheet takes a smaller staff (`NARROW_TAB_SPACE`), so that it fits a phone.
 - Playing is `ui/score`'s player; a bar practiced over and over is `measureLoop`.

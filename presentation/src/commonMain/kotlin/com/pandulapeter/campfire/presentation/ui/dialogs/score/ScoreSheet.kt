@@ -75,6 +75,7 @@ internal fun ScoreSheet(
             is ScoreReading.Read -> ScoreContent(
                 viewModel = viewModel,
                 score = reading.score,
+                isTextBelow = dialog.isTextBelow,
                 contentPadding = contentPadding,
                 listState = rememberLazyListState(),
                 background = sheetContainerColor(),

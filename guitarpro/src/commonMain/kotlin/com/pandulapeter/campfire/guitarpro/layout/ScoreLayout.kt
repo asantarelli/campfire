@@ -28,6 +28,8 @@ public data class LayoutOptions(
      * the player reads them by. Null leaves the heads empty.
      */
     val noteNames: List<String>? = null,
+    /** The texts of the beats in a line under the staves, as the words the editor writes are read, rather than over them. */
+    val isTextBelow: Boolean = false,
 )
 
 /** The page: its systems from the top, and how big it is, in staff spaces. */
@@ -91,7 +93,7 @@ public object ScoreLayouter {
         val measureCount = minOf(track.measures.size, score.headers.size)
         if (measureCount == 0 || (!options.showNotation && !options.showTab)) return ScoreLayout()
         val keys = keysOf(score, measureCount)
-        val plans = (0 until measureCount).map { planMeasure(track, it) }
+        val plans = (0 until measureCount).map { planMeasure(track, it, options.isTextBelow) }
         val systems = breakIntoSystems(plans, keys, score, options)
         val painter = SystemPainter(LayoutContext(score, track, options, keys, plans))
         var top = 0f

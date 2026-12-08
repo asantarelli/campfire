@@ -146,6 +146,7 @@ private fun TabEditorPage(
             controller = controller,
             isNarrow = isNarrow,
             onChord = { viewModel.dialogHost.showDialog(DialogType.TabChord) },
+            onWords = { viewModel.dialogHost.showDialog(DialogType.TabText) },
         )
         TabSheet(
             modifier = if (isScrolling) Modifier.height(SCROLLED_SHEET_HEIGHT) else Modifier.weight(1f),

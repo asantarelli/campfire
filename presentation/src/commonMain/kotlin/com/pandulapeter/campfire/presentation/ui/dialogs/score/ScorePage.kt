@@ -66,6 +66,7 @@ internal fun ColumnScope.ScorePage(
                         showTab = shown.showTab,
                         showRhythm = shown.showRhythm,
                         noteNames = shown.noteNames,
+                        isTextBelow = shown.isTextBelow,
                     ),
                 )
             }

@@ -18,11 +18,11 @@ use guitarpro::model::Score;
 const SPACE: f32 = 5.5;
 const PAPER: Rgb = (0xFF, 0xFF, 0xFF);
 
-pub(super) fn write(pages: &mut Pages, score: &Score, track: usize) {
+pub(super) fn write(pages: &mut Pages, score: &Score, track: usize, is_text_below: bool) {
     if track >= score.tracks.len() {
         return;
     }
-    let laid_out = layout::layout(score, track, &Options { width: CONTENT_WIDTH / SPACE, ..Options::default() });
+    let laid_out = layout::layout(score, track, &Options { width: CONTENT_WIDTH / SPACE, text_below: is_text_below, ..Options::default() });
     for system in &laid_out.systems {
         pages.make_room(system.height * SPACE);
         let top = pages.y - system.top * SPACE;

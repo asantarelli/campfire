@@ -46,7 +46,7 @@ fn every_song_starts_a_page_and_a_long_one_goes_on_to_more() {
 fn a_score_prints_as_drawn_lines() {
     let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../guitarpro/tests/fixtures/song.gp5")).unwrap();
     let score = guitarpro::read(&bytes).unwrap();
-    let file = of(&[Part { title: "Partitura".to_string(), details: String::new(), body: Body::Score(score, 0) }], &options());
+    let file = of(&[Part { title: "Partitura".to_string(), details: String::new(), body: Body::Score { score, track: 0, is_text_below: false } }], &options());
     assert!(text_of(&file).matches(" S\n").count() > 20);
 }
 

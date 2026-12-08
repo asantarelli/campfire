@@ -25,7 +25,8 @@ así que se puede pasar de una a otra con un zip.
   el sonido, y la pasa al editor. Basado en el de Wiki Musical, de SkofGzz, usado con su permiso.
 - **Editor de tablatura:** hasta ocho pistas (guitarra o bajo) escritas sobre el mástil o desde el teclado, con acordes,
   silencios, insertar corriendo lo que sigue, repeticiones, deshacer, silenciar y solo, la pasa desde el árbol de progresión y la guarda en la biblioteca como `.gp5`.
-  Las partituras importadas se abren como una copia: la original no se toca.
+  Técnicas (ligaduras, hammer-on y pull-off, slide, vibrato, palm mute, dejar sonar, notas muertas y fantasma, acentos), que
+  también suenan, y la letra debajo de la tablatura. Las partituras importadas se abren como una copia: la original no se toca.
 - **Partituras Guitar Pro:** muestra el pentagrama y la tablatura de las canciones que llevan un archivo adentro, y las
   reproduce. Importa archivos `.gp3`, `.gp4`, `.gp5`, `.gpx` (Guitar Pro 6) y `.gp` (7 y 8); los dos últimos se guardan
   convertidos al formato de Guitar Pro 5.

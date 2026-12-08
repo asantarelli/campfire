@@ -29,6 +29,8 @@ internal class Staves(
     val tabBottom: Float,
     val strings: Int,
     val system: Int,
+    /** The line the words under the staves are written on, where the system has any. */
+    val textY: Float = 0f,
 ) {
 
     fun stringY(string: Int): Float = tabTop + (string - 1f) * TAB_GAP

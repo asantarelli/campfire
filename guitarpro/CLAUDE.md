@@ -55,6 +55,9 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 - `insert` (`BeatInsertion.kt`) moves only the written track: a beat pushed across a bar line is cut and tied, the silence the
   score ends in is taken before a measure is added, and the other tracks and the headers (markers, repeats) stay put.
 - `repeatClose` of a header is how many times in all the repeat is played.
+- How a note is played (`NoteTechnique`) is switched on the note under the cursor, and writing another fret keeps it. A tie
+  holds the fret of the note just before on its string and follows it; with nothing there any more it is a note of its own.
+- The words written from a beat are its text (`text`). The lyrics block of the format is neither read nor written.
 - `measureLoop` is one measure repeated as a score of its own, which practicing a bar plays.
 - Their Rust twins are `rust/guitarpro`'s `writer.rs` and `editing.rs`. The two writers answer the same bytes for a score, which
   the Rust tests check against files the Kotlin one wrote (`rust/guitarpro/tests/fixtures`).
@@ -73,10 +76,13 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 ## `playback/`
 
 - `PlaybackTimeline.build(score, track)` is one track in time (or the `heard` ones mixed, the cursor following `track`),
-  repeats and endings written out (`PlayOrder`): notes at the pitch of the string, the capo and the fret; a tie lengthens
-  the note before it; a dead note, a rest and percussion are silent; bends, slides and the other effects are not played.
-  Tempo belongs to the score, so a change on any track applies, inside the measure it is in and to every measure after
-  it.
+  repeats and endings written out (`PlayOrder`): notes at the pitch of the string, the capo and the fret; a rest and
+  percussion are silent. Tempo belongs to the score, so a change on any track applies, inside the measure it is in and to
+  every measure after it.
+- **A written note is not always a struck one** (`RingingNotes`): a tie, a hammer-on and a legato slide go on with the
+  string already ringing, only from the beat right before. A shift slide glides and is struck again; bends, vibrato and
+  slides in or out move the pitch (`PitchCurve`); palm mute and a dead note damp the string; ghost notes and accents
+  change how hard it is struck; let ring lets it sound on. Grace notes, harmonics, trills and tremolo are not played.
 - `ScoreSynth` plays it as mono samples a block at a time with plucked strings (`PluckedString`, Karplus-Strong): seeded
   noise, so every platform gets the same samples however the blocks are cut. Speed changes time, never pitch. Platform
   outputs (`ScoreSoundOutput` in `:presentation`) only move the samples to the device.
@@ -101,3 +107,5 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
 - A measure wider than the page is squeezed into it, to half at most (`MIN_STRETCH`).
 - Measures are stretched alike to the width of the system; the last system is stretched by 1.4 at most, so a short last line
   does not spread across the page.
+- The text of a beat is over the staff, where a file's own notes are read, unless `LayoutOptions.isTextBelow`: the words the
+  editor writes go on a line of their own under the system, running on under the beats after theirs.

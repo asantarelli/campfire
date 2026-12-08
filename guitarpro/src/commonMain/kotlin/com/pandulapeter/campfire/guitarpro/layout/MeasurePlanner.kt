@@ -62,13 +62,20 @@ internal class MeasurePlan(val beats: List<BeatPlan>, val body: Float)
 /** The measures a system holds. */
 internal class SystemPlan(val measures: IntRange)
 
-private fun beatWidth(beat: Beat): Float {
+/** What a system takes more under its staves where it has words to write there. */
+internal const val TEXT_BAND = 2f
+
+/** The width a letter of the words under the staves is taken to have, and what is left between the words of two beats. */
+private const val TEXT_LETTER = 0.55f
+private const val TEXT_GAP = 0.8f
+
+private fun beatWidth(beat: Beat, isTextBelow: Boolean): Float {
     var width = max(4f * (beat.duration.ticks.toFloat() / QUARTER_TICKS).pow(0.55f), MIN_BEAT)
     if (beat.notes.any { it.fret >= 10 }) {
         width = max(width, MIN_BEAT + 0.4f)
     }
     beat.chord?.let { width = max(width, it.length * 0.8f + 0.6f) }
-    beat.text?.let { width = max(width, it.length * 0.55f + 0.6f) }
+    if (!isTextBelow) beat.text?.let { width = max(width, it.length * TEXT_LETTER + 0.6f) }
     if (beat.notes.any { it.effects.grace != null }) {
         width += 1.2f
     }
@@ -79,16 +86,31 @@ private fun beatWidth(beat: Beat): Float {
     return width
 }
 
-internal fun planMeasure(track: Track, index: Int): MeasurePlan {
-    val voice = track.measures.getOrNull(index)?.voices?.firstOrNull().orEmpty()
+internal fun planMeasure(track: Track, index: Int, isTextBelow: Boolean): MeasurePlan {
+    val voice = track.measures.getOrNull(index)?.voices?.firstOrNull().orEmpty().filter { it.status != BeatStatus.EMPTY }
+    val widths = voice.map { beatWidth(it, isTextBelow) }.toMutableList()
+    if (isTextBelow) makeRoomForTexts(voice, widths)
     val beats = mutableListOf<BeatPlan>()
     var x = 0f
-    for (beat in voice.filter { it.status != BeatStatus.EMPTY }) {
-        val width = beatWidth(beat)
-        beats += BeatPlan(beat, x, width)
-        x += width
+    voice.forEachIndexed { position, beat ->
+        beats += BeatPlan(beat, x, widths[position])
+        x += widths[position]
     }
     return MeasurePlan(beats, if (beats.isEmpty()) 5f else x)
+}
+
+/**
+ * Words under the staves run on under the beats after theirs, so they only widen the measure where they would reach the next
+ * words, or past its end: the beat just before takes what is missing.
+ */
+private fun makeRoomForTexts(beats: List<Beat>, widths: MutableList<Float>) {
+    val withText = beats.indices.filter { beats[it].text != null }
+    withText.forEachIndexed { number, start ->
+        val end = withText.getOrNull(number + 1) ?: beats.size
+        val room = (start until end).sumOf { widths[it].toDouble() }.toFloat()
+        val needed = beats[start].text.orEmpty().length * TEXT_LETTER + TEXT_GAP
+        if (needed > room) widths[end - 1] += needed - room
+    }
 }
 
 /** What stands at the start of a system before its first measure: the clef, the key and, on the first one, the time signature. */

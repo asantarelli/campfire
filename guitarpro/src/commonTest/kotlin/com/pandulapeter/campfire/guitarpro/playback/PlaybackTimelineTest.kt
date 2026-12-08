@@ -17,6 +17,7 @@ import com.pandulapeter.campfire.guitarpro.model.MeasureHeader
 import com.pandulapeter.campfire.guitarpro.model.Note
 import com.pandulapeter.campfire.guitarpro.model.NoteEffects
 import com.pandulapeter.campfire.guitarpro.model.NoteKind
+import com.pandulapeter.campfire.guitarpro.model.Slide
 import com.pandulapeter.campfire.guitarpro.model.QUARTER_TICKS
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.guitarpro.model.Track
@@ -32,7 +33,8 @@ class PlaybackTimelineTest {
 
     private fun headers(vararg shape: MeasureHeader) = shape.toList()
 
-    private fun note(string: Int = 1, fret: Int = 0, kind: NoteKind = NoteKind.NORMAL) = Note(string, fret, kind, NoteEffects())
+    private fun note(string: Int = 1, fret: Int = 0, kind: NoteKind = NoteKind.NORMAL, effects: NoteEffects = NoteEffects()) =
+        Note(string, fret, kind, effects)
 
     private fun beat(start: Int, vararg notes: Note, tempo: Int? = null, value: Int = 4) =
         Beat(start, Duration(value), if (notes.isEmpty()) BeatStatus.REST else BeatStatus.NORMAL, notes.toList(), tempo = tempo)
@@ -119,10 +121,46 @@ class PlaybackTimelineTest {
     }
 
     @Test
-    fun `a rest and a dead note are silent`() {
-        val silent = Measure(listOf(listOf(beat(0), beat(QUARTER_TICKS, note(kind = NoteKind.DEAD)))))
-        assertTrue(PlaybackTimeline.build(scoreOf(headers(header(0)), listOf(silent)), 0).notes.isEmpty())
+    fun `a rest is silent and a dead note is a short muted click`() {
+        val played = notesOf(beat(0), beat(QUARTER_TICKS, note(kind = NoteKind.DEAD))).single()
+        assertEquals(Muting.DEAD, played.muting)
+        assertTrue(played.durationMs < 100.0)
     }
+
+    @Test
+    fun `a hammer-on goes on with the string it starts on instead of striking the next note`() {
+        val played = notesOf(beat(0, note(fret = 5, effects = NoteEffects(hammer = true))), beat(QUARTER_TICKS, note(fret = 7))).single()
+        assertEquals(1000.0, played.durationMs, 0.001)
+        assertEquals(0.0, played.slides.first().semitones, 0.001)
+        assertEquals(2.0, played.slides.last().semitones, 0.001)
+        assertTrue(played.slides.last().ms >= 500.0)
+    }
+
+    @Test
+    fun `a shift slide ends the note on the way to the next, which is struck`() {
+        val notes = notesOf(beat(0, note(fret = 5, effects = NoteEffects(slide = Slide.SHIFT))), beat(QUARTER_TICKS, note(fret = 8)))
+        assertEquals(listOf(69, 72), notes.map { it.pitch })
+        assertEquals(500.0, notes.first().slides.last().ms, 0.001)
+        assertEquals(3.0, notes.first().slides.last().semitones, 0.001)
+    }
+
+    @Test
+    fun `a rest between two notes keeps the first from joining the second`() {
+        val notes = notesOf(beat(0, note(effects = NoteEffects(hammer = true))), beat(QUARTER_TICKS), beat(2 * QUARTER_TICKS, note(fret = 2)))
+        assertEquals(2, notes.size)
+    }
+
+    @Test
+    fun `palm mute, a ghost note, an accent, let ring and vibrato change how a note sounds`() {
+        fun played(effects: NoteEffects) = notesOf(beat(0, note(effects = effects))).single()
+        assertEquals(Muting.PALM, played(NoteEffects(palmMute = true)).muting)
+        assertTrue(played(NoteEffects(ghost = true)).gain < 1f)
+        assertTrue(played(NoteEffects(accent = true)).gain > 1f)
+        assertTrue(played(NoteEffects(letRing = true)).durationMs > 500.0)
+        assertEquals(500.0, played(NoteEffects(vibrato = true)).vibratos.single().toMs, 0.001)
+    }
+
+    private fun notesOf(vararg beats: Beat) = PlaybackTimeline.build(scoreOf(headers(header(0)), listOf(Measure(listOf(beats.toList())))), 0).notes
 
     @Test
     fun `a repeated measure is played again further along in time`() {

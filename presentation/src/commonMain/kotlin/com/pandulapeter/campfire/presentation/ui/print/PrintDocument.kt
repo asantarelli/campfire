@@ -63,6 +63,8 @@ internal data class PrintSong(
     val chords: List<PrintChord> = emptyList(),
     /** The Guitar Pro score the song holds, which is printed as a staff and a tablature in place of its blocks; null for a chord sheet. */
     val score: Score? = null,
+    /** Whether the texts of the score's beats are words written under its staves. */
+    val isScoreTextBelow: Boolean = false,
 )
 
 /**

@@ -6,8 +6,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at
 // https://mozilla.org/MPL/2.0/.
 
-use guitarpro::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Track, QUARTER_TICKS};
-use guitarpro::playback::{play_order, timeline, Synth};
+use guitarpro::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Slide, Track, QUARTER_TICKS};
+use guitarpro::playback::{play_order, timeline, Muting, PitchPoint, PlayedMeasure, PlayedNote, Playback, Synth};
 
 const RATE: u32 = 48_000;
 
@@ -92,14 +92,80 @@ fn the_tempo_a_measure_changes_to_is_kept_for_the_measures_after_it() {
     assert_eq!(playback.measures[1].bpm, 60);
 }
 
+/// The notes of one measure of quarters, each beat of one note or none.
+fn notes_of(notes: Vec<Option<Note>>) -> Vec<PlayedNote> {
+    let beats = notes.into_iter().enumerate().map(|(i, note)| beat(i as u32 * QUARTER_TICKS, note.into_iter().collect(), None)).collect();
+    timeline(&score(vec![plain(0)], vec![Measure { voices: vec![beats] }], 0), 0).notes
+}
+
+fn played(fret: i32, effects: NoteEffects) -> Option<Note> {
+    Some(Note { effects, ..note(1, fret, NoteKind::Normal) })
+}
+
 #[test]
-fn a_tied_note_lengthens_the_note_before_it_and_a_rest_and_a_dead_note_are_silent() {
+fn a_hammer_on_goes_on_with_the_string_and_a_shift_slide_glides_and_strikes_again() {
+    let hammered = notes_of(vec![played(5, NoteEffects { hammer: true, ..NoteEffects::default() }), played(7, NoteEffects::default())]);
+    assert_eq!(hammered.len(), 1);
+    assert!((hammered[0].duration_ms - 1000.0).abs() < 0.001);
+    assert!((hammered[0].slides.last().expect("a glide").semitones - 2.0).abs() < 0.001);
+    let shifted = notes_of(vec![played(5, NoteEffects { slide: Some(Slide::Shift), ..NoteEffects::default() }), played(8, NoteEffects::default())]);
+    assert_eq!(shifted.len(), 2);
+    assert!((shifted[0].slides.last().expect("a glide").semitones - 3.0).abs() < 0.001);
+    assert!(shifted[1].slides.is_empty());
+}
+
+#[test]
+fn a_rest_lets_the_string_go_so_a_hammer_on_does_not_cross_it() {
+    let apart = notes_of(vec![played(5, NoteEffects { hammer: true, ..NoteEffects::default() }), None, played(7, NoteEffects::default())]);
+    assert_eq!(apart.len(), 2);
+    assert!(apart[0].slides.is_empty());
+}
+
+#[test]
+fn how_a_note_is_played_changes_how_hard_it_is_struck_how_it_is_held_and_how_long_it_rings() {
+    let effects = [
+        NoteEffects { palm_mute: true, ..NoteEffects::default() },
+        NoteEffects { ghost: true, ..NoteEffects::default() },
+        NoteEffects { accent: true, vibrato: true, ..NoteEffects::default() },
+        NoteEffects { let_ring: true, ..NoteEffects::default() },
+    ];
+    let notes = notes_of(effects.into_iter().map(|effects| played(3, effects)).collect());
+    assert_eq!(notes[0].muting, Muting::Palm);
+    assert!(notes[1].gain < 1.0);
+    assert!(notes[2].gain > 1.0);
+    assert_eq!(notes[2].vibratos.len(), 1);
+    assert!(notes[3].duration_ms > 500.0);
+}
+
+#[test]
+fn a_string_that_slides_ends_at_the_pitch_it_slides_to_and_a_muted_one_dies_sooner() {
+    let mut note = PlayedNote::plain(0.0, 1000.0, 64, 1);
+    note.slides = vec![PitchPoint { ms: 100.0, semitones: 0.0 }, PitchPoint { ms: 200.0, semitones: 5.0 }];
+    let heard = render_one(note);
+    let expected = 440.0 * 2f64.powf((69 - 69) as f64 / 12.0);
+    assert!((frequency_of(&heard, 14_400) / expected - 1.0).abs() < 0.02);
+    let loudness = |samples: &[f32]| samples[24_000..28_000].iter().map(|sample| sample.abs()).sum::<f32>();
+    let mut muted = PlayedNote::plain(0.0, 1000.0, 64, 1);
+    muted.muting = Muting::Palm;
+    assert!(loudness(&render_one(muted)) < loudness(&render_one(PlayedNote::plain(0.0, 1000.0, 64, 1))) / 4.0);
+}
+
+fn render_one(note: PlayedNote) -> Vec<f32> {
+    let measure = PlayedMeasure { index: 0, start_ms: 0.0, end_ms: 1000.0, bpm: 60, length_ticks: 3840 };
+    let playback = Playback { notes: vec![note], measures: vec![measure], beats: Vec::new(), clicks: Vec::new() };
+    render(&mut Synth::new(&playback, RATE, 1.0), 40_000)
+}
+
+#[test]
+fn a_tied_note_lengthens_the_note_before_it_and_a_rest_is_silent_where_a_dead_note_only_clicks() {
     let tied = Measure { voices: vec![vec![beat(0, vec![note(1, 5, NoteKind::Normal)], None), beat(QUARTER_TICKS, vec![note(1, 5, NoteKind::Tie)], None)]] };
     let playback = timeline(&score(vec![plain(0)], vec![tied], 0), 0);
     assert_eq!(playback.notes.len(), 1);
     assert!((playback.notes[0].duration_ms - 1000.0).abs() < 0.001);
-    let silent = Measure { voices: vec![vec![beat(0, vec![], None), beat(QUARTER_TICKS, vec![note(1, 0, NoteKind::Dead)], None)]] };
-    assert!(timeline(&score(vec![plain(0)], vec![silent], 0), 0).notes.is_empty());
+    let dead = notes_of(vec![None, Some(note(1, 0, NoteKind::Dead))]);
+    assert_eq!(dead.len(), 1);
+    assert_eq!(dead[0].muting, Muting::Dead);
+    assert!(dead[0].duration_ms < 100.0);
 }
 
 #[test]
@@ -214,7 +280,7 @@ fn a_metronome_counting_the_score_clicks_on_every_beat_of_every_pass_at_the_temp
 
 #[test]
 fn a_click_sounds_on_the_beats_only_while_it_is_switched_on() {
-    use guitarpro::playback::{PlayedClick, PlayedMeasure, Playback};
+    use guitarpro::playback::PlayedClick;
     let playback = Playback {
         notes: vec![],
         measures: vec![PlayedMeasure { index: 0, start_ms: 0.0, end_ms: 1000.0, bpm: 120, length_ticks: 3840 }],

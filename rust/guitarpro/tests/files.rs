@@ -194,3 +194,22 @@ fn a_cursor_is_put_on_the_notes_of_the_beat_it_is_at_and_moves_from_one_to_the_n
     assert!(span.x_at(middle) > span.beats[0].x && span.x_at(middle) < span.beats[1].x);
     assert!(span.x_at(span.length as f64) <= span.right + 0.001);
 }
+
+#[test]
+fn the_words_of_a_beat_are_under_the_strings_where_asked_for_and_over_them_otherwise() {
+    use guitarpro::draw::Draw;
+    use guitarpro::editing::{new_score, ScoreEditing};
+    use guitarpro::layout::{layout, Options};
+    let mut editing = ScoreEditing::new(new_score("Guitar", &[64, 59, 55, 50, 45, 40]));
+    editing.write(3);
+    editing.text("Hay una casa");
+    let system = |text_below: bool| layout(editing.score(), 0, &Options { notation: false, text_below, ..Options::default() }).systems.remove(0);
+    let words_y = |system: &guitarpro::layout::System| system.draws.iter().find_map(|mark| match mark {
+        Draw::Text { y, text, .. } if text == "Hay una casa" => Some(*y),
+        _ => None,
+    });
+    let (below, above) = (system(true), system(false));
+    assert!(words_y(&below).expect("the words") > *below.string_ys.last().expect("a string"));
+    assert!(words_y(&above).expect("the words") < above.string_ys[0]);
+    assert!(below.height > above.height);
+}

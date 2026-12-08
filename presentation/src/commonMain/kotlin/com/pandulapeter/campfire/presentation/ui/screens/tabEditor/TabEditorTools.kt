@@ -43,6 +43,7 @@ import com.pandulapeter.campfire.presentation.resources.tab_editor_figure_sixtee
 import com.pandulapeter.campfire.presentation.resources.tab_editor_figure_thirty_second
 import com.pandulapeter.campfire.presentation.resources.tab_editor_figure_whole
 import com.pandulapeter.campfire.presentation.resources.tab_editor_insert
+import com.pandulapeter.campfire.presentation.resources.tab_editor_lyrics
 import com.pandulapeter.campfire.presentation.resources.tab_editor_measure
 import com.pandulapeter.campfire.presentation.resources.tab_editor_next
 import com.pandulapeter.campfire.presentation.resources.tab_editor_previous
@@ -62,6 +63,7 @@ internal fun TabEditorTools(
     controller: TabEditorController,
     isNarrow: Boolean,
     onChord: () -> Unit,
+    onWords: () -> Unit,
 ) = FlowRow(
     modifier = modifier.fillMaxWidth(),
     // Closer together on a narrow page, where the second row would otherwise break into a third.
@@ -91,9 +93,15 @@ internal fun TabEditorTools(
     IconButton(onClick = { controller.edit { it.insert() } }) {
         Icon(painter = painterResource(Res.drawable.ic_add), contentDescription = stringResource(Res.string.tab_editor_insert))
     }
-    ToolChip(label = editing.beat.chord ?: stringResource(Res.string.tab_editor_chord), isSelected = editing.beat.chord != null, onClick = onChord)
-    IconButton(onClick = { controller.edit { it.erase() } }, enabled = editing.beat.notes.any { it.string == editing.cursor.string }) {
-        Icon(painter = painterResource(Res.drawable.ic_delete), contentDescription = stringResource(Res.string.tab_editor_erase))
+    // A narrow page has the chord, the words and the erasing of a note in the technique menu, where buttons of their own would
+    // take a third row.
+    TabTechniqueMenu(editing, controller, onChord = onChord.takeIf { isNarrow }, onWords = onWords.takeIf { isNarrow })
+    if (!isNarrow) {
+        ToolChip(label = editing.beat.chord ?: stringResource(Res.string.tab_editor_chord), isSelected = editing.beat.chord != null, onClick = onChord)
+        ToolChip(label = stringResource(Res.string.tab_editor_lyrics), isSelected = editing.beat.text != null, onClick = onWords)
+        IconButton(onClick = { controller.edit { it.erase() } }, enabled = editing.beat.notes.any { it.string == editing.cursor.string }) {
+            Icon(painter = painterResource(Res.drawable.ic_delete), contentDescription = stringResource(Res.string.tab_editor_erase))
+        }
     }
     MeasureMenu(editing, controller, isNarrow)
     // A narrow page has it in the header, where it costs the sheet and the neck no third row of tools.

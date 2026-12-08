@@ -6,8 +6,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at
 // https://mozilla.org/MPL/2.0/.
 
-use guitarpro::editing::{measure_loop, new_score, EditCursor, ScoreEditing, MAX_TRACKS};
-use guitarpro::model::{BeatStatus, Duration};
+use guitarpro::editing::{measure_loop, new_score, EditCursor, NoteTechnique, ScoreEditing, MAX_TRACKS};
+use guitarpro::model::{BeatStatus, Duration, NoteKind};
 use guitarpro::playback::{timeline, timeline_of};
 
 const GUITAR: [i32; 6] = [64, 59, 55, 50, 45, 40];
@@ -168,4 +168,54 @@ fn a_repeat_is_opened_and_closed_on_measures() {
     assert_eq!(editing.score().headers[1].repeat_close, 3);
     editing.repeat_close(0);
     assert_eq!(editing.score().headers[1].repeat_close, -1);
+}
+
+#[test]
+fn a_technique_takes_a_note_and_a_tie_writes_the_note_it_holds_and_follows_its_fret() {
+    let mut editing = ScoreEditing::new(new_score("Guitar", &GUITAR));
+    assert!(!editing.can_apply(NoteTechnique::Vibrato));
+    editing.write(5);
+    assert!(!editing.can_apply(NoteTechnique::Tie));
+    editing.toggle(NoteTechnique::Vibrato);
+    assert!(editing.has(NoteTechnique::Vibrato));
+    editing.right();
+    editing.toggle(NoteTechnique::Tie);
+    assert_eq!(editing.note().map(|note| (note.kind, note.fret)), Some((NoteKind::Tie, 5)));
+    editing.left();
+    editing.write(7);
+    assert!(editing.has(NoteTechnique::Vibrato));
+    editing.right();
+    assert_eq!(editing.note().map(|note| (note.kind, note.fret)), Some((NoteKind::Tie, 7)));
+    editing.left();
+    editing.erase();
+    editing.right();
+    assert_eq!(editing.note().map(|note| note.kind), Some(NoteKind::Normal));
+}
+
+#[test]
+fn a_slide_and_a_hammer_on_and_let_ring_and_palm_mute_take_each_others_place() {
+    let mut editing = ScoreEditing::new(new_score("Guitar", &GUITAR));
+    editing.write(3);
+    editing.toggle(NoteTechnique::Hammer);
+    editing.toggle(NoteTechnique::Slide);
+    assert!(editing.has(NoteTechnique::Slide) && !editing.has(NoteTechnique::Hammer));
+    editing.toggle(NoteTechnique::LetRing);
+    editing.toggle(NoteTechnique::PalmMute);
+    assert!(editing.has(NoteTechnique::PalmMute) && !editing.has(NoteTechnique::LetRing));
+}
+
+#[test]
+fn every_technique_and_the_words_are_in_the_file_written() {
+    let mut editing = ScoreEditing::new(new_score("Guitar", &GUITAR));
+    editing.text("  Hay una casa  ");
+    for (index, technique) in NoteTechnique::ALL.into_iter().enumerate().skip(1) {
+        editing.write(index as i32);
+        editing.toggle(technique);
+        editing.right();
+    }
+    editing.toggle(NoteTechnique::Tie);
+    let file = guitarpro::writer::write(editing.score()).expect("a file");
+    let read = guitarpro::read(&file).expect("the file written");
+    assert_eq!(read.tracks[0].measures.iter().map(|measure| &measure.voices[0]).collect::<Vec<_>>(), editing.score().tracks[0].measures.iter().map(|measure| &measure.voices[0]).collect::<Vec<_>>());
+    assert_eq!(read.tracks[0].measures[0].voices[0][0].text.as_deref(), Some("Hay una casa"));
 }

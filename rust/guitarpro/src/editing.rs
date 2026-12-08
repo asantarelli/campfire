@@ -14,9 +14,12 @@
 //! **Every measure stays full**: a figure made shorter leaves rests after it, one made longer takes the place of the beats that follow,
 //! and one the measure has no room for is refused. Only the first voice is written in.
 
+mod techniques;
+
 use std::ops::RangeInclusive;
 
 use crate::model::{Beat, BeatStatus, Duration, Measure, MeasureHeader, Note, NoteEffects, NoteKind, Score, Track, QUARTER_TICKS};
+pub use techniques::NoteTechnique;
 
 pub const MAX_FRET: i32 = 24;
 pub const MAX_NUMERATOR: u8 = 16;
@@ -420,9 +423,10 @@ impl ScoreEditing {
         }
         let string = self.cursor.string;
         self.change_beat(|beat| {
+            let effects = beat.notes.iter().find(|note| note.string == string).map(|note| note.effects.clone()).unwrap_or_default();
             beat.status = BeatStatus::Normal;
             beat.notes.retain(|note| note.string != string);
-            beat.notes.push(Note { string, fret, kind: NoteKind::Normal, effects: NoteEffects::default() });
+            beat.notes.push(Note { string, fret, kind: NoteKind::Normal, effects });
             beat.notes.sort_by_key(|note| note.string);
         });
     }
@@ -452,6 +456,12 @@ impl ScoreEditing {
             beat.chord = name;
             beat.chord_shape = None;
         });
+    }
+
+    /// `text` is what is written from the beat on, as the words of a song; none where it is blank.
+    pub fn text(&mut self, text: &str) {
+        let text = Some(text.trim().to_string()).filter(|text| !text.is_empty());
+        self.change_beat(|beat| beat.text = text);
     }
 
     /// The beat as long as `duration`, where the measure has room for it.
@@ -627,7 +637,8 @@ impl ScoreEditing {
         self.change_to(changed, self.cursor, self.track);
     }
 
-    fn change_to(&mut self, changed: Score, target: EditCursor, track: usize) {
+    fn change_to(&mut self, mut changed: Score, target: EditCursor, track: usize) {
+        techniques::hold_ties(&mut changed, track);
         let timed = with_timing(changed);
         if timed == self.score {
             return;

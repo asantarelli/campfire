@@ -32,11 +32,13 @@ import com.pandulapeter.campfire.presentation.ui.chords.shownChordName
  *
  * @param background The color right behind the score, which the page fades into and the tablature's numbers mask their lines with.
  * @param isShown Whether this is the score being read: a page composed beside it is silent and still.
+ * @param isTextBelow Whether the texts of its beats are words written under the staves.
  */
 @Composable
 internal fun ColumnScope.ScoreContent(
     viewModel: CampfireViewModel,
     score: Score,
+    isTextBelow: Boolean,
     contentPadding: PaddingValues,
     listState: LazyListState,
     background: Color,
@@ -92,6 +94,7 @@ internal fun ColumnScope.ScoreContent(
             showRhythm = showRhythm,
             space = space,
             noteNames = noteNames.takeIf { showNoteNames && showNotation },
+            isTextBelow = isTextBelow,
         ),
         contentPadding = contentPadding,
         listState = listState,

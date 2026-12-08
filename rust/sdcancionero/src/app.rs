@@ -243,6 +243,7 @@ impl App {
                 let title = self.songs.iter().find(|entry| entry.file_name == file_name).map(SongEntry::display_title).unwrap_or_default();
                 let mut view = ScoreView::new(score, title, metadata.artist.unwrap_or_default());
                 view.editable = Some(file_name.to_string());
+                view.is_text_below = guitarpro::song::is_editor_made(&metadata.custom);
                 self.score = Some(view);
                 self.screen = Screen::Score;
             }

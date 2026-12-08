@@ -21,7 +21,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use eframe::egui::{self, Key, Modifiers, ScrollArea, Ui};
-use guitarpro::editing::{measure_loop, ScoreEditing};
+use guitarpro::editing::{measure_loop, NoteTechnique, ScoreEditing};
 use guitarpro::layout::Layout;
 use guitarpro::model::Score;
 use guitarpro::playback::timeline_of;
@@ -43,6 +43,17 @@ const SIDE_PANEL_WIDTH: f32 = 270.0;
 /// The least height that leaves the tablature a line between the tools and the neck; a lower editor scrolls whole.
 const PINNED_FROM: f32 = 420.0;
 const COMPACT_SHEET_HEIGHT: f32 = 220.0;
+const TECHNIQUE_KEYS: [(Key, NoteTechnique); 9] = [
+    (Key::L, NoteTechnique::Tie),
+    (Key::H, NoteTechnique::Hammer),
+    (Key::S, NoteTechnique::Slide),
+    (Key::V, NoteTechnique::Vibrato),
+    (Key::P, NoteTechnique::PalmMute),
+    (Key::I, NoteTechnique::LetRing),
+    (Key::X, NoteTechnique::Dead),
+    (Key::O, NoteTechnique::Ghost),
+    (Key::A, NoteTechnique::Accent),
+];
 
 /// What the editor asks of the window around it.
 #[derive(Debug, PartialEq)]
@@ -68,6 +79,8 @@ enum Dialog {
     /// The title and the artist, and whether the score is saved once they are given.
     Details { title: String, artist: String, saves: bool },
     Chord(String),
+    /// The words written under the tablature from the beat of the cursor on.
+    Words(String),
     TrackName(String),
 }
 
@@ -218,7 +231,8 @@ impl TabEditor {
     }
 
     /// The editor from the keyboard: the arrows move, digits write the fret, + and - change the figure to a shorter and a longer one,
-    /// a point dots it, R makes it a rest, Delete takes the note away, Space plays, and Ctrl with Z, Y and S undo, redo and save.
+    /// a point dots it, R makes it a rest, Delete takes the note away, Space plays, Ctrl with Z, Y and S undo, redo and save, and a
+    /// letter switches each technique (`TECHNIQUE_KEYS`).
     fn keys(&mut self, ui: &mut Ui, library: &Library) {
         if self.dialog.is_some() || self.controller.pending.is_some() || ui.ctx().egui_wants_keyboard_input() {
             return;
@@ -254,6 +268,11 @@ impl TabEditor {
         ] {
             if pressed(ui, Modifiers::NONE, key) {
                 self.controller.edit(step);
+            }
+        }
+        for (key, technique) in TECHNIQUE_KEYS {
+            if pressed(ui, Modifiers::NONE, key) {
+                self.controller.edit(|editing| editing.toggle(technique));
             }
         }
         if pressed(ui, Modifiers::NONE, Key::Plus) || pressed(ui, Modifiers::NONE, Key::Equals) {

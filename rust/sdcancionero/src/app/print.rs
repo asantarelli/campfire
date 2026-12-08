@@ -24,7 +24,8 @@ impl App {
             let bytes = guitarpro::song::bytes_of(&song.metadata.custom)?;
             let score = guitarpro::read(&bytes).ok()?;
             let track = pdf::readable_track(&score);
-            return Some(Part { title, details: artist.unwrap_or_default(), body: Body::Score(score, track) });
+            let is_text_below = guitarpro::song::is_editor_made(&song.metadata.custom);
+            return Some(Part { title, details: artist.unwrap_or_default(), body: Body::Score { score, track, is_text_below } });
         }
         let shown = transposer::transpose_song(&song, song.metadata.transpose + transposition, self.settings.prefer_flats);
         let key = shown.metadata.key.clone().map(|key| format!("Tono: {key}"));
@@ -45,7 +46,7 @@ impl App {
             return;
         };
         let (score, track, title, artist) = view.shown();
-        let part = Part { title: title.to_string(), details: artist.to_string(), body: Body::Score(score.clone(), track) };
+        let part = Part { title: title.to_string(), details: artist.to_string(), body: Body::Score { score: score.clone(), track, is_text_below: view.is_text_below } };
         let name = library::names::normalized_name(title);
         self.save_pdf(&[part], &name);
     }

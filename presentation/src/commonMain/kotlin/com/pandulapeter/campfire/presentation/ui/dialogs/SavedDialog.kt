@@ -43,6 +43,9 @@ internal sealed interface SavedDialog {
     data object TabChord : SavedDialog
 
     @Serializable
+    data object TabText : SavedDialog
+
+    @Serializable
     data object TabTrackName : SavedDialog
 
     @Serializable
@@ -91,6 +94,7 @@ internal fun DialogType.toSavedDialog(): SavedDialog? = when (this) {
     DialogType.NewSetlist -> SavedDialog.NewSetlist
     is DialogType.TabDetails -> SavedDialog.TabDetails(isSaving)
     DialogType.TabChord -> SavedDialog.TabChord
+    DialogType.TabText -> SavedDialog.TabText
     DialogType.TabTrackName -> SavedDialog.TabTrackName
     is DialogType.EditSetlist -> SavedDialog.EditSetlist(setlist.fileName)
     is DialogType.DuplicateSetlist -> SavedDialog.DuplicateSetlist(setlist.fileName)

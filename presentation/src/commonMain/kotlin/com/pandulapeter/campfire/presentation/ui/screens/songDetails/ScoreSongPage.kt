@@ -53,7 +53,8 @@ internal fun ScoreSongPage(
     listState: LazyListState,
     contentPadding: PaddingValues,
 ) {
-    val bytes = remember(text) { text?.let { ScoreSongText.bytesOf(ChordProParser.parseMetadata(it).custom) } }
+    val metadata = remember(text) { text?.let { ChordProParser.parseMetadata(it).custom } }
+    val bytes = remember(metadata) { metadata?.let(ScoreSongText::bytesOf) }
     val reading = remember(bytes) { bytes?.let(::readScore) }
     val layoutDirection = LocalLayoutDirection.current
     // The buttons of the player the musician plays along with stand at the end of the screen, which the score then leaves to them.
@@ -67,6 +68,7 @@ internal fun ScoreSongPage(
             ScoreContent(
                 viewModel = viewModel,
                 score = reading.score,
+                isTextBelow = metadata?.let(ScoreSongText::isEditorMade) == true,
                 contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
                 listState = listState,
                 background = MaterialTheme.colorScheme.surface,

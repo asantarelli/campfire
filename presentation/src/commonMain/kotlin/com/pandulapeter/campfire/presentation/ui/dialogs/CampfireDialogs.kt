@@ -15,6 +15,7 @@ import com.pandulapeter.campfire.presentation.resources.tab_editor_discard_text
 import com.pandulapeter.campfire.presentation.resources.tab_editor_discard_title
 import com.pandulapeter.campfire.presentation.ui.dialogs.progression.RandomSongSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.tabEditor.TabChordSheet
+import com.pandulapeter.campfire.presentation.ui.dialogs.tabEditor.TabTextSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.tabEditor.TabDetailsSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.tabEditor.TabTrackSheet
 import com.pandulapeter.campfire.presentation.ui.songInfo.SongInfoSheet
@@ -244,6 +245,7 @@ private fun CampfireDialog(
         DialogType.RandomSong -> RandomSongSheet(viewModel = viewModel, dialog = DialogType.RandomSong)
         is DialogType.TabDetails -> TabDetailsSheet(viewModel = viewModel, dialog = dialog)
         DialogType.TabChord -> TabChordSheet(viewModel = viewModel)
+        DialogType.TabText -> TabTextSheet(viewModel = viewModel)
         DialogType.TabTrack -> TabTrackSheet(viewModel = viewModel)
         DialogType.TabTrackName -> TabTrackNameSheet(viewModel = viewModel)
         is DialogType.TabDiscard -> ConfirmationDialog(
