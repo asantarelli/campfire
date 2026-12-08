@@ -82,6 +82,8 @@ pub struct Tools {
     scale_index: usize,
     /// Whether the dots of the neck say the degree of their note rather than its name.
     scale_degrees: bool,
+    /// The note whose places are picked out of the neck, as the root, the scale and its place in it.
+    scale_note: Option<(usize, usize, usize)>,
     trainer: crate::trainer::Trainer,
     academy: crate::academy::Academy,
     tree: Tree,
@@ -206,6 +208,7 @@ impl Tools {
             scale_root: 0,
             scale_index: 0,
             scale_degrees: false,
+            scale_note: None,
             trainer: crate::trainer::Trainer::default(),
             academy: crate::academy::Academy::default(),
         }
@@ -576,7 +579,18 @@ impl Tools {
                 } else {
                     scales::note_names(root, scale).unwrap_or_default().iter().map(|note| shown_note(note, settings.notation, settings.accidental_signs)).collect()
                 };
-                egui::ScrollArea::horizontal().id_salt("neck").show(ui, |ui| fretboard(ui, &neck, &labels, colors));
+                // A note picked in another key or scale means nothing in this one.
+                let highlighted = self.scale_note.filter(|&(root, scale, _)| root == self.scale_root && scale == self.scale_index).map(|(_, _, degree)| degree);
+                let clicked = egui::ScrollArea::horizontal().id_salt("neck").show(ui, |ui| fretboard(ui, &neck, &labels, colors, highlighted)).inner;
+                if let Some(degree) = clicked {
+                    self.scale_note = (highlighted != Some(degree)).then_some((self.scale_root, self.scale_index, degree));
+                }
+                let places = |degree: usize| neck.iter().flatten().flatten().filter(|note| note.degree == degree).count();
+                let hint = match highlighted {
+                    Some(degree) => format!("{}: lugares en el mástil: {}", labels.get(degree).cloned().unwrap_or_default(), places(degree)),
+                    None => "Seleccioná una nota para ver todos sus lugares en el mástil.".to_string(),
+                };
+                ui.label(RichText::new(hint).color(colors.muted));
             }
             for (title, with_seventh) in [("Acordes de esta escala", false), ("Acordes de séptima", true)] {
                 let Some(chords) = scales::scale_chords(root, scale, with_seventh) else {
@@ -690,9 +704,13 @@ impl Neck {
     }
 }
 
-/// A neck seen from the front, the high string on top: a dot where a note of the scale is, the root in orange.
-pub(crate) fn fretboard(ui: &mut Ui, neck: &[Vec<Option<scales::FretNote>>], labels: &[String], colors: &SongColors) {
+/// A neck seen from the front, the high string on top: a dot where a note of the scale is, the root in orange. With a note
+/// of the scale picked out (`highlighted`, by its place in it) the others are faded. Answers the note of a dot pressed.
+pub(crate) fn fretboard(ui: &mut Ui, neck: &[Vec<Option<scales::FretNote>>], labels: &[String], colors: &SongColors, highlighted: Option<usize>) -> Option<usize> {
     let drawn = Neck::show(ui, neck.len(), colors);
+    let response = ui.interact(drawn.rect, ui.scope_id().with("neck_press"), Sense::click());
+    let pressed = response.clicked().then(|| response.interact_pointer_pos()).flatten();
+    let mut clicked = None;
     let painter = ui.painter();
     for (row, string) in neck.iter().rev().enumerate() {
         for (fret, note) in string.iter().enumerate() {
@@ -700,14 +718,19 @@ pub(crate) fn fretboard(ui: &mut Ui, neck: &[Vec<Option<scales::FretNote>>], lab
                 continue;
             };
             let center = drawn.dot(row, fret as u8);
+            if pressed.is_some_and(|press| press.distance(center) <= STRING_GAP / 2.0) {
+                clicked = Some(note.degree);
+            }
+            let is_faded = highlighted.is_some_and(|degree| degree != note.degree);
             let color = if note.is_root { theme::ORANGE } else { theme::PURPLE };
-            painter.circle_filled(center, 12.0, color);
-            if let Some(label) = labels.get(note.degree) {
+            painter.circle_filled(center, 12.0, if is_faded { color.gamma_multiply(0.16) } else { color });
+            if let Some(label) = labels.get(note.degree).filter(|_| !is_faded) {
                 let size = if label.chars().count() > 2 { 9.5 } else { 12.0 };
                 painter.text(center, Align2::CENTER_CENTER, label, FontId::new(size, theme::bold()), Color32::WHITE);
             }
         }
     }
+    clicked
 }
 
 /// A needle on a scale of fifty cents either way of the note, green where it is in tune.

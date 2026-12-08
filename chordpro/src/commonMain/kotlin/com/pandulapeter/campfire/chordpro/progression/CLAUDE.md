@@ -15,6 +15,8 @@ branches come from SkofGzz's Wiki Musical, used with their permission.
 - **The condition of that permission: its default progression, the one that opens on D minor, never appears.**
   `Progression.EMPTY` holds no chord, no template draws that loop (i, i over its flat seventh, the diminished on the flat
   sixth, V7) in any key (a test holds them to it), and none of the file's demo song or phrases is copied.
+- A random song's level (`ProgressionLevel`) rewrites the chords of the same templates, it picks no other ones. A beginner's has
+  major, minor and seventh chords only. The level touches the random song alone, never the tree's branches.
 - A closed section takes no further chord; cutting it opens it again. A silence has no branches of its own.
 - `ProgressionChordPro` writes a bar per bracket, so the song it makes plays and transposes like any other.
 - **On a fretted instrument a rhythm is played on the chord's shape** (`ProgressionTab`): what is drawn, written and

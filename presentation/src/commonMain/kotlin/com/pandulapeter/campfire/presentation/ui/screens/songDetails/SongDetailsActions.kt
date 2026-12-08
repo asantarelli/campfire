@@ -9,6 +9,11 @@
  */
 package com.pandulapeter.campfire.presentation.ui.screens.songDetails
 
+import org.jetbrains.compose.resources.painterResource
+import com.pandulapeter.campfire.presentation.resources.tab_editor_edit
+import com.pandulapeter.campfire.presentation.resources.ic_edit
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandHorizontally
@@ -67,8 +72,11 @@ internal fun RowScope.SongDetailsActions(
     // controls to go back into the menu as the bar narrows. Both are there, one leaving as the other arrives,
     // so that a window resized across the width that decides it hands the stepper over the way the song's
     // actions move in and out of their menu.
+    // A score has a size of its own, set above it, and is edited in the tablature editor where that one wrote it.
+    val isScore = currentSong?.isScore == true
+    val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
     AnimatedVisibility(
-        visible = showsFontScaleInBar,
+        visible = showsFontScaleInBar && !isScore,
         enter = fadeIn() + expandHorizontally(),
         exit = fadeOut() + shrinkHorizontally(),
     ) {
@@ -83,7 +91,7 @@ internal fun RowScope.SongDetailsActions(
     // A song read from an archived setlist keeps its own menu, so there the song's Edit and Export take these in
     // rather than a second overflow button standing next to this one.
     AnimatedVisibility(
-        visible = isPerformanceModeEnabled && !showsFontScaleInBar,
+        visible = isPerformanceModeEnabled && !showsFontScaleInBar && !isScore,
         enter = fadeIn() + expandHorizontally(),
         exit = fadeOut() + shrinkHorizontally(),
     ) {
@@ -98,6 +106,15 @@ internal fun RowScope.SongDetailsActions(
     }
     currentSong?.takeIf { !isPerformanceModeEnabled }?.let { song ->
         val isInSetlist = song.fileName in songFileNamesInSetlists
+        AnimatedVisibility(
+            visible = !isReadOnly && song.isEditableScore && userPreferences?.isTabEditorEnabled != false,
+            enter = fadeIn() + expandHorizontally(),
+            exit = fadeOut() + shrinkHorizontally(),
+        ) {
+            IconButton(onClick = { viewModel.openInTabEditor(song.fileName) }) {
+                Icon(painter = painterResource(Res.drawable.ic_edit), contentDescription = stringResource(Res.string.tab_editor_edit))
+            }
+        }
         AnimatedVisibility(
             visible = showsListenInBar,
             enter = fadeIn() + expandHorizontally(),
@@ -146,7 +163,7 @@ internal fun RowScope.SongDetailsActions(
             },
             // The transposition, the capo and the tempo are set in the song's own first section now; what
             // is left for the menu is the text size, which belongs to the reader rather than to the song.
-            menuFooter = if (showsFontScaleInBar) {
+            menuFooter = if (showsFontScaleInBar || isScore) {
                 null
             } else {
                 {

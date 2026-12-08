@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pandulapeter.campfire.chordpro.progression.ProgressionForm
+import com.pandulapeter.campfire.chordpro.progression.ProgressionLevel
 import com.pandulapeter.campfire.chordpro.progression.ProgressionStyle
 import com.pandulapeter.campfire.data.model.preferences.UserPreferences
 import com.pandulapeter.campfire.presentation.localization.stringResource
@@ -44,6 +45,10 @@ import com.pandulapeter.campfire.presentation.resources.progression_form_essenti
 import com.pandulapeter.campfire.presentation.resources.progression_form_full
 import com.pandulapeter.campfire.presentation.resources.progression_generate
 import com.pandulapeter.campfire.presentation.resources.progression_key
+import com.pandulapeter.campfire.presentation.resources.progression_level
+import com.pandulapeter.campfire.presentation.resources.progression_level_advanced
+import com.pandulapeter.campfire.presentation.resources.progression_level_beginner
+import com.pandulapeter.campfire.presentation.resources.progression_level_intermediate
 import com.pandulapeter.campfire.presentation.resources.progression_random_title
 import com.pandulapeter.campfire.presentation.resources.progression_structure
 import com.pandulapeter.campfire.presentation.resources.progression_style
@@ -62,7 +67,7 @@ import com.pandulapeter.campfire.presentation.ui.practice.TempoStepper
 import com.pandulapeter.campfire.presentation.ui.screens.progression.RandomOptions
 import com.pandulapeter.campfire.presentation.ui.screens.progression.label
 
-/** The options of a random song: its style, its key, its tempo and how long it is, each of which may be left to chance. */
+/** The options of a random song: its level, its style, its key, its tempo and how long it is, each of which may be left to chance. */
 @Composable
 internal fun RandomSongSheet(
     viewModel: CampfireViewModel,
@@ -96,6 +101,16 @@ internal fun RandomSongSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Heading(stringResource(Res.string.progression_level))
+            ChoiceChips(
+                labels = listOf(
+                    stringResource(Res.string.progression_level_beginner),
+                    stringResource(Res.string.progression_level_intermediate),
+                    stringResource(Res.string.progression_level_advanced),
+                ),
+                selected = options.level.ordinal,
+                onSelected = { options = options.copy(level = ProgressionLevel.entries[it]) },
+            )
             Heading(stringResource(Res.string.progression_style))
             ChoiceChips(
                 labels = listOf(stringResource(Res.string.progression_any_style)) + ProgressionStyle.entries.map { stringResource(it.label) },

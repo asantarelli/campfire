@@ -129,3 +129,43 @@ fn a_measure_practiced_is_a_score_of_its_own_played_over() {
     assert_eq!(looped.headers.len(), 1);
     assert_eq!(timeline(&looped, 0).measures.len(), 4);
 }
+
+fn four_notes() -> ScoreEditing {
+    let mut editing = ScoreEditing::new(new_score("Guitarra", &[64, 59, 55, 50, 45, 40]));
+    editing.lasting(Duration::new(4));
+    for fret in 1..=4 {
+        editing.write(fret);
+        if fret < 4 {
+            editing.right();
+        }
+    }
+    editing.at(EditCursor { measure: 0, beat: 0, string: 1 });
+    editing
+}
+
+fn frets(editing: &ScoreEditing, measure: usize) -> Vec<Option<i32>> {
+    editing.score().tracks[0].measures[measure].voices[0].iter().map(|beat| beat.notes.first().map(|note| note.fret)).collect()
+}
+
+#[test]
+fn an_insertion_leaves_a_rest_at_the_cursor_and_moves_what_follows_into_a_new_measure() {
+    let mut editing = four_notes();
+    editing.insert();
+    assert_eq!(frets(&editing, 0), vec![None, Some(1), Some(2), Some(3)]);
+    assert_eq!(frets(&editing, 1)[0], Some(4));
+    assert_eq!(editing.score().headers.len(), 2);
+}
+
+#[test]
+fn a_repeat_is_opened_and_closed_on_measures() {
+    let mut editing = four_notes();
+    editing.add_measure();
+    editing.at(EditCursor { measure: 0, beat: 0, string: 1 });
+    editing.toggle_repeat_open();
+    editing.at(EditCursor { measure: 1, beat: 0, string: 1 });
+    editing.repeat_close(3);
+    assert!(editing.score().headers[0].is_repeat_open);
+    assert_eq!(editing.score().headers[1].repeat_close, 3);
+    editing.repeat_close(0);
+    assert_eq!(editing.score().headers[1].repeat_close, -1);
+}

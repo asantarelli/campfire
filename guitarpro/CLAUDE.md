@@ -41,6 +41,9 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
   doubling and removing them goes through every track. A score built by hand is timed with `withTiming`.
 - A track tuned as a bass (highest string at or under C3) is written with a bass sound on its channels.
 - `right()` gives the figure of the written beat it leaves to a longer silence with nothing written after it.
+- `insert` (`BeatInsertion.kt`) moves only the written track: a beat pushed across a bar line is cut and tied, the silence the
+  score ends in is taken before a measure is added, and the other tracks and the headers (markers, repeats) stay put.
+- `repeatClose` of a header is how many times in all the repeat is played.
 - `measureLoop` is one measure repeated as a score of its own, which practicing a bar plays.
 - Their Rust twins are `rust/guitarpro`'s `writer.rs` and `editing.rs`. The two writers answer the same bytes for a score, which
   the Rust tests check against files the Kotlin one wrote (`rust/guitarpro/tests/fixtures`).
@@ -83,5 +86,7 @@ dependencies at all**, explicit API mode, stateless `object`s called by `:presen
   empty): the reader keeps both (`Beat.chordShape`), and a system that has a diagram takes a band more above its staff
   (`DIAGRAM_BAND`). Frets are kept as the neck counts them, or from the diagram's first fret; `chordDiagram` tells which.
 - A tie, a slur and a slide join notes of different measures, so one `TabPainter` lives for the whole track.
+- A tablature set with no staff draws the rests across its strings.
+- A measure wider than the page is squeezed into it, to half at most (`MIN_STRETCH`).
 - Measures are stretched alike to the width of the system; the last system is stretched by 1.4 at most, so a short last line
   does not spread across the page.

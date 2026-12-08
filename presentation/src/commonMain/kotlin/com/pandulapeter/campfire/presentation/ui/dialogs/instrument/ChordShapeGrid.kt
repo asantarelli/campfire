@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.campfire.presentation.ui.dialogs.instrument
 
+import com.pandulapeter.campfire.presentation.ui.chords.pitches
+import com.pandulapeter.campfire.presentation.ui.practice.rememberSequencePlayer
 import com.pandulapeter.campfire.presentation.ui.dialogs.rememberChordShapes
 import com.pandulapeter.campfire.presentation.ui.dialogs.forms.label
 import com.pandulapeter.campfire.presentation.ui.dialogs.sheet.sheetContainerColor
@@ -101,6 +103,8 @@ internal fun ChordShapeGrid(
     // The app's own first shape is never stored as the player's: picking it takes the chord's entry out, so that the app's
     // default is what plays there, rather than a copy of it that nothing would ever update.
     val defaultShape = shapes?.firstOrNull()
+    // Null where the platform has no sound of its own, and the diagrams are then only picked.
+    val player = rememberSequencePlayer()
     val gridState = rememberLazyGridState()
     LazyVerticalGrid(
         modifier = modifier
@@ -141,11 +145,13 @@ internal fun ChordShapeGrid(
                     tuning = tuning,
                     shape = shape,
                     isSelected = index == selectedIndex,
-                    onClick = if (isDefined) {
+                    isPicked = !isDefined,
+                    onClick = if (isDefined && player == null) {
                         null
                     } else {
                         {
-                            if (index != selectedIndex) {
+                            player?.strum(shape.pitches(tuning))
+                            if (!isDefined && index != selectedIndex) {
                                 selectedIndex = index
                                 onShapeSelected(shape.takeUnless { defaultShape?.sameShapeAs(it) == true })
                             }
@@ -212,6 +218,7 @@ private fun ChordShapeOption(
     tuning: ChordTuning,
     shape: ChordVoicing,
     isSelected: Boolean,
+    isPicked: Boolean,
     onClick: (() -> Unit)?,
 ) {
     val containerColor by animateColorAsState(
@@ -233,6 +240,16 @@ private fun ChordShapeOption(
     if (onClick == null) {
         Surface(
             modifier = modifier,
+            shape = MaterialTheme.shapes.medium,
+            color = containerColor,
+            border = BorderStroke(OPTION_BORDER_WIDTH, borderColor),
+            content = content,
+        )
+    } else if (!isPicked) {
+        // A definition of the song is the one shape there is: it is heard, not picked.
+        Surface(
+            modifier = modifier,
+            onClick = onClick,
             shape = MaterialTheme.shapes.medium,
             color = containerColor,
             border = BorderStroke(OPTION_BORDER_WIDTH, borderColor),

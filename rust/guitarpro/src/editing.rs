@@ -24,6 +24,7 @@ pub const MAX_TRACKS: usize = 8;
 pub const DENOMINATORS: [u8; 4] = [2, 4, 8, 16];
 pub const TEMPOS: RangeInclusive<i32> = 30..=300;
 pub const CAPOS: RangeInclusive<i32> = 0..=12;
+pub const REPEAT_TIMES: std::ops::RangeInclusive<i32> = 2..=8;
 pub const STRING_COUNTS: RangeInclusive<usize> = 1..=7;
 pub const DEFAULT_TEMPO: i32 = 90;
 const HISTORY_SIZE: usize = 100;
@@ -100,6 +101,85 @@ fn resized(beats: &[Beat], index: usize, duration: Duration) -> Option<Vec<Beat>
     result.extend(rests_of(spare as u32));
     result.extend_from_slice(&beats[next.min(beats.len())..]);
     Some(result)
+}
+
+/// `score` with a rest as long as the beat at `cursor` put before it in the track at `track`, and what that track plays from there on
+/// moved later by as much. A beat that comes to lie across a bar line is cut there, its notes tied over it, and measures are added to
+/// the score where the last one has no room. The other tracks stay as they are. `None` where a beat cannot be cut in figures.
+fn inserted_rest(score: &Score, track: usize, cursor: EditCursor) -> Option<Score> {
+    let mut changed = score.clone();
+    let here = &changed.tracks[track].measures[cursor.measure].voices[0];
+    let mut moving = vec![rest_of(here[cursor.beat].duration)];
+    moving.extend_from_slice(&here[cursor.beat..]);
+    let mut kept = here[..cursor.beat].to_vec();
+    for measure in &changed.tracks[track].measures[cursor.measure + 1..] {
+        moving.extend_from_slice(&measure.voices[0]);
+    }
+    // The silence the score ends in is room, not something to move: without this every insertion would lengthen the score.
+    while moving.len() > 1 && moving.last().is_some_and(is_silence) {
+        moving.pop();
+    }
+    let mut queue: std::collections::VecDeque<Beat> = moving.into();
+    let mut measure = cursor.measure;
+    while !queue.is_empty() || measure < changed.headers.len() {
+        if measure == changed.headers.len() {
+            let mut added = changed.headers[measure - 1].clone();
+            added.is_repeat_open = false;
+            added.repeat_close = -1;
+            added.repeat_alternative = 0;
+            added.marker = None;
+            added.key_change = None;
+            added.has_double_bar = false;
+            for held in &mut changed.tracks {
+                held.measures.push(silent_measure(added.length()));
+            }
+            changed.headers.push(added);
+        }
+        let length = changed.headers[measure].length();
+        let mut filled: u32 = kept.iter().map(|beat| beat.duration.ticks()).sum();
+        let mut beats = std::mem::take(&mut kept);
+        while filled < length {
+            let Some(beat) = queue.pop_front() else { break };
+            let room = length - filled;
+            if beat.duration.ticks() <= room {
+                filled += beat.duration.ticks();
+                beats.push(beat);
+            } else {
+                let head = cut(&beat, room, false)?;
+                let tail = cut(&beat, beat.duration.ticks() - room, true)?;
+                beats.extend(head);
+                for part in tail.into_iter().rev() {
+                    queue.push_front(part);
+                }
+                filled = length;
+            }
+        }
+        beats.extend(rests_of(length - filled));
+        changed.tracks[track].measures[measure].voices[0] = beats;
+        measure += 1;
+    }
+    Some(changed)
+}
+
+fn is_silence(beat: &Beat) -> bool {
+    beat.status != BeatStatus::Normal && beat.chord.is_none() && beat.text.is_none() && beat.tempo.is_none()
+}
+
+/// The beats that last `ticks` of `beat`: its first part, or with `is_tail` what follows it, whose notes are tied to what came before
+/// and which names no chord again. `None` where no figures add up to that.
+fn cut(beat: &Beat, ticks: u32, is_tail: bool) -> Option<Vec<Beat>> {
+    let figures: Vec<_> = rests_of(ticks).into_iter().map(|rest| rest.duration).collect();
+    if figures.iter().map(|duration| duration.ticks()).sum::<u32>() != ticks {
+        return None;
+    }
+    let parts = figures.into_iter().enumerate().map(|(index, duration)| {
+        if !is_tail && index == 0 {
+            return Beat { duration, ..beat.clone() };
+        }
+        let notes = beat.notes.iter().map(|note| Note { kind: if note.kind == NoteKind::Dead { note.kind } else { NoteKind::Tie }, effects: NoteEffects::default(), ..note.clone() }).collect();
+        Beat { status: beat.status, notes, ..rest_of(duration) }
+    });
+    Some(parts.collect())
 }
 
 /// The score with every measure and every beat starting where the durations before it end, as one that is read.
@@ -363,6 +443,23 @@ impl ScoreEditing {
     }
 
     /// A silent measure after the cursor's, in its signature, with the cursor on it.
+    /// A rest as long as the cursor's beat before it, with the cursor on it, and what follows moved later (`inserted_rest`).
+    pub fn insert(&mut self) {
+        if let Some(changed) = inserted_rest(&self.score, self.track, self.cursor) {
+            self.change_to(changed, self.cursor, self.track);
+        }
+    }
+
+    /// A repeat that starts at the cursor's measure, or none where one did.
+    pub fn toggle_repeat_open(&mut self) {
+        self.change_header(|header| header.is_repeat_open = !header.is_repeat_open);
+    }
+
+    /// A repeat that ends with the cursor's measure and is played `times` in all, or none under two.
+    pub fn repeat_close(&mut self, times: i32) {
+        self.change_header(|header| header.repeat_close = if times < *REPEAT_TIMES.start() { -1 } else { times.min(*REPEAT_TIMES.end()) } as _);
+    }
+
     pub fn add_measure(&mut self) {
         let length = self.score.headers[self.cursor.measure].length();
         self.insert_measure(|_| silent_measure(length));
@@ -491,6 +588,12 @@ impl ScoreEditing {
             track.measures.insert(at, measure);
         }
         self.change_to(changed, EditCursor { measure: at, beat: 0, ..self.cursor }, self.track);
+    }
+
+    fn change_header(&mut self, change: impl FnOnce(&mut MeasureHeader)) {
+        let mut changed = self.score.clone();
+        change(&mut changed.headers[self.cursor.measure]);
+        self.change_to(changed, self.cursor, self.track);
     }
 
     fn change_beat(&mut self, change: impl FnOnce(&mut Beat)) {

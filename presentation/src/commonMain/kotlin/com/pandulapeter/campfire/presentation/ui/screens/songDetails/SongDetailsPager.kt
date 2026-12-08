@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SmallFloatingActionButton
@@ -106,7 +107,7 @@ internal fun SongDetailsPager(
     hasNextSongToStepTo: Boolean,
     stepBack: (from: Int?) -> Unit,
     stepForward: (from: Int?) -> Unit,
-    onCurrentPage: (ScrollState, SongStepper) -> Unit,
+    onCurrentPage: (ScrollState, SongStepper, scoreList: LazyListState?) -> Unit,
 ) = if (songs.isEmpty()) {
     // The library has not been read yet (or the screen is on its way out, see SongDetailsScreen), so there is nothing to
     // page through; a pager with no pages would leave the screen blank under an app bar with no title in it.
@@ -121,6 +122,8 @@ internal fun SongDetailsPager(
         .stepOnTap(
             pagerState = pagerState,
             isMovingFreely = {
+                // A tap on a score is not a reach for its next line: it has controls and a bar of its own.
+                songs.getOrNull(pagerState.currentPage)?.isScore == true ||
                 currentPageScrollState()?.isScrollInProgress == true && currentPageStepper()?.isStepping != true ||
                     pagerState.isScrollInProgress && !pageStepper.isStepping
             },
@@ -172,14 +175,16 @@ internal fun SongDetailsPager(
             .fillMaxHeight(),
         stepper = currentPageStepper(),
     )
+    // A score has no step buttons over it: its page is stepped by keys and pedals, and the pager's bar goes to the songs beside it.
+    val isScorePage = songs.getOrNull(pagerState.currentPage)?.isScore == true
     StepButtons(
         isSteppedByRow = currentPageStepper()?.isSteppedByRow == true,
         isPagingBack = currentPageStepper()?.isPagingBack == true,
         isPagingForward = currentPageStepper()?.isPagingForward == true,
-        canStepBackInSong = canStepBackInSong,
-        canStepForwardInSong = canStepForwardInSong,
-        hasPreviousSong = hasPreviousSongToStepTo,
-        hasNextSong = hasNextSongToStepTo,
+        canStepBackInSong = canStepBackInSong && !isScorePage,
+        canStepForwardInSong = canStepForwardInSong && !isScorePage,
+        hasPreviousSong = hasPreviousSongToStepTo && !isScorePage,
+        hasNextSong = hasNextSongToStepTo && !isScorePage,
         contentPadding = PaddingValues(
             top = stepButtonsTop,
             end = stepButtonsEnd,
@@ -190,7 +195,8 @@ internal fun SongDetailsPager(
     )
     AutoScrollControls(
         viewModel = viewModel,
-        scrollState = currentPageScrollState(),
+        // A score scrolls itself, from its own bar.
+        scrollState = currentPageScrollState().takeUnless { isScorePage },
         end = stepButtonsEnd,
         bottom = stepButtonsBottom + STEP_BUTTON_SIZE + STEP_BUTTON_GAP,
     )

@@ -613,6 +613,18 @@ Please do not delete them.
     }
 
     #[test]
+    fn a_tablature_of_the_editor_travels_in_the_zip_untouched() {
+        let (_one, source) = library();
+        // The marks that let the editor open it again, and the score itself, are ordinary lines of the song.
+        let song = "{title: Riff}\n{meta: score guitarpro}\n{meta: score-editor 1}\n{meta: score-data AAECAwQF}\n";
+        source.write_song("riff.cho", song).unwrap();
+        let archive = source.export_archive().unwrap().expect("something to export");
+        let (_two, target) = library();
+        target.import_archive(&archive, Collision::Number).unwrap();
+        assert_eq!(target.read_song("riff.cho").unwrap().as_deref(), Some(song));
+    }
+
+    #[test]
     fn an_empty_library_exports_nothing() {
         let (_guard, library) = library();
         assert!(library.export_archive().unwrap().is_none());

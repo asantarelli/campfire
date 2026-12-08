@@ -143,6 +143,7 @@ internal fun nextStepTarget(scroll: Int, rows: SongRows, viewportHeight: Int, wi
         val further = nextStepTargetOnce(target, rows, viewportHeight, window, maxValue)
             ?: return if (maxValue - window.end <= scroll + POSITION_TOLERANCE) null else target
         if (further > scroll + window.visibleHeight(viewportHeight)) break
+        if (keepingPiecesBelow(scroll, further, rows, viewportHeight, window) < further) break
         target = further
     }
     return target
@@ -190,7 +191,37 @@ private fun nextStepTargetOnce(scroll: Int, rows: SongRows, viewportHeight: Int,
         if (candidate > scroll + pageHeight / 3 && candidate <= page && (stanzaStart == null || candidate > stanzaStart)) stanzaStart = candidate
     }
     page = stanzaStart ?: lineStart ?: page
-    return minOf(page, limit)
+    return keepingPiecesBelow(scroll, minOf(page, limit), rows, viewportHeight, window)
+}
+
+/**
+ * [target] brought back to the start of any piece of a single column ([SongRows.lineTops]) that a step down from [scroll]
+ * to it would pass over before the piece has been on screen whole: one that fits the screen, reaches below it at
+ * [scroll], and starts above [target]. That is a block nearly as tall as a page, a staff of tablature at a large text
+ * size, which starts too high on the screen to be where a page would otherwise begin.
+ */
+private fun keepingPiecesBelow(scroll: Int, target: Int, rows: SongRows, viewportHeight: Int, window: ReadingWindow): Int {
+    if (!rows.hasLines) return target
+    var kept = target
+    for (index in rows.lineTops.indices) {
+        // The piece is on screen whole anywhere between these two.
+        val first = rows.lineBottoms[index] - (viewportHeight - window.bottom)
+        val last = rows.lineTops[index] - window.top
+        if (first in (scroll + 1)..last && last > scroll + POSITION_TOLERANCE && last < kept) kept = last
+    }
+    return kept
+}
+
+/** [keepingPiecesBelow] the other way: no piece that reaches above the screen at [scroll] is stepped back past. */
+private fun keepingPiecesAbove(scroll: Int, target: Int, rows: SongRows, viewportHeight: Int, window: ReadingWindow): Int {
+    if (!rows.hasLines) return target
+    var kept = target
+    for (index in rows.lineTops.indices) {
+        val first = rows.lineBottoms[index] - (viewportHeight - window.bottom)
+        val last = rows.lineTops[index] - window.top
+        if (first <= last && last < scroll - POSITION_TOLERANCE && first > kept) kept = last
+    }
+    return kept
 }
 
 /**
@@ -206,6 +237,7 @@ internal fun previousStepTarget(scroll: Int, rows: SongRows, viewportHeight: Int
         // Only the very top of the song hands off backwards, so a step that finds nothing further keeps the one it has.
         val further = previousStepTargetOnce(target, rows, viewportHeight, window, maxValue) ?: break
         if (further < scroll - window.visibleHeight(viewportHeight)) break
+        if (keepingPiecesAbove(scroll, further, rows, viewportHeight, window) > further) break
         target = further
     }
     return target
@@ -240,7 +272,7 @@ private fun previousStepTargetOnce(scroll: Int, rows: SongRows, viewportHeight: 
         val bottom = if (stop >= 0) rows.bottoms.getOrNull(stop) else null
         if (bottom != null) target = minOf(target, maxOf(previous, bottom - (viewportHeight - window.bottom)))
     }
-    return target.coerceIn(0, maxValue)
+    return keepingPiecesAbove(scroll, target, rows, viewportHeight, window).coerceIn(0, maxValue)
 }
 
 /** Whether [offset] is where a stop of [rows] is rested on, the top of the song counting as one. */

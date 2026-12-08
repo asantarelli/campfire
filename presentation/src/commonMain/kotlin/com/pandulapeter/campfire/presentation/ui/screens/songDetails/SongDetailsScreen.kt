@@ -12,7 +12,6 @@ package com.pandulapeter.campfire.presentation.ui.screens.songDetails
 import com.pandulapeter.campfire.presentation.ui.screens.songDetails.stepping.PageStepper
 import com.pandulapeter.campfire.presentation.ui.screens.songDetails.stepping.SongStepper
 import com.pandulapeter.campfire.presentation.ui.songView.firstSection.SongPlayingControls
-import com.pandulapeter.campfire.presentation.ui.songView.model.ChordDiagrams
 import com.pandulapeter.campfire.presentation.ui.songView.grid.pageCount
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -27,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.TopAppBarDefaults
@@ -53,12 +53,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pandulapeter.campfire.data.model.song.Song
 import com.pandulapeter.campfire.data.model.preferences.UserPreferences
 import com.pandulapeter.campfire.metronome.api.model.MetronomePlayback
-import com.pandulapeter.campfire.presentation.mapper.toChordNotation
 import com.pandulapeter.campfire.presentation.ui.dialogs.DialogType
-import com.pandulapeter.campfire.presentation.ui.instrument.chordTuning
-import com.pandulapeter.campfire.presentation.ui.instrument.instrumentTuning
 import com.pandulapeter.campfire.presentation.ui.dialogs.SongEditTarget
-import com.pandulapeter.campfire.presentation.ui.instrument.storedChordShapes
 import com.pandulapeter.campfire.presentation.ui.metronome.SongTiming
 import com.pandulapeter.campfire.presentation.ui.CampfireViewModel
 import com.pandulapeter.campfire.presentation.ui.components.SHORT_WINDOW_HEIGHT
@@ -186,6 +182,8 @@ internal fun SongDetailsScreen(
     // The step buttons, and the keys that press them, step between the sections or the rows of the song being read, for
     // the same reason.
     var currentPageStepper by remember { mutableStateOf<SongStepper?>(null) }
+    // A score is a list rather than a scroll with rows, and is stepped a screen at a time.
+    var currentScoreList by remember { mutableStateOf<LazyListState?>(null) }
     // The scroll of every page that is composed, the ones beside the current page included, so that a step back from
     // the top of a song can put the one before it at its end before the pager gets there.
     val pageScrollStates = remember { mutableStateMapOf<Int, ScrollState>() }
@@ -193,12 +191,15 @@ internal fun SongDetailsScreen(
     // pager bar's buttons. Both are decided again at the time of the press.
     val hasPreviousSongToStepTo = canPage && pagerState.targetPage > 0
     val hasNextSongToStepTo = canPage && pagerState.targetPage < songs.lastIndex
-    val canStepBackInSong = currentPageStepper?.canStepBack == true
-    val canStepForwardInSong = currentPageStepper?.canStepForward == true
+    val canStepBackInSong = currentScoreList?.canScrollBackward ?: (currentPageStepper?.canStepBack == true)
+    val canStepForwardInSong = currentScoreList?.canScrollForward ?: (currentPageStepper?.canStepForward == true)
     // A tap the song was dragged under steps from where the drag began (from), the rest from where the song is.
     fun stepBack(from: Int? = null) {
         val stepper = currentPageStepper
-        if (stepper?.canStep(-1, from) == true) {
+        val scoreList = currentScoreList
+        if (scoreList?.canScrollBackward == true) {
+            coroutineScope.launch { scoreList.stepScore(-1) }
+        } else if (stepper?.canStep(-1, from) == true) {
             coroutineScope.launch { stepper.step(-1, from) }
         } else if (pagerState.targetPage > 0) {
             // Going back from the top of a song is going back to the last lines of the one before it, and landing on its
@@ -210,7 +211,8 @@ internal fun SongDetailsScreen(
     }
     fun stepForward(from: Int? = null) {
         val stepper = currentPageStepper
-        if (stepper?.canStep(1, from) == true) coroutineScope.launch { stepper.step(1, from) } else if (pagerState.targetPage < songs.lastIndex) pageStepper.step(1)
+        val scoreList = currentScoreList
+        if (scoreList?.canScrollForward == true) coroutineScope.launch { scoreList.stepScore(1) } else if (stepper?.canStep(1, from) == true) coroutineScope.launch { stepper.step(1, from) } else if (pagerState.targetPage < songs.lastIndex) pageStepper.step(1)
     }
     val stepBackAction: (from: Int?) -> Unit = ::stepBack
     val stepForwardAction: (from: Int?) -> Unit = ::stepForward
@@ -308,7 +310,8 @@ internal fun SongDetailsScreen(
             hasNextSongToStepTo = hasNextSongToStepTo,
             stepBack = stepBackAction,
             stepForward = stepForwardAction,
-            onCurrentPage = { scrollState, stepper ->
+            onCurrentPage = { scrollState, stepper, scoreList ->
+                currentScoreList = scoreList
                 currentPageScrollState = scrollState
                 currentPageStepper = stepper
             },
@@ -346,38 +349,6 @@ private fun LoadSongTexts(
         listOfNotNull(songs.getOrNull(currentPage - 1), songs.getOrNull(currentPage + 1))
             .filter { it.fileName !in songTexts && it.fileName !in failedSongFileNames }
             .forEach { viewModel.songTextStore.loadSongContent(it.fileName) }
-    }
-}
-
-/**
- * What the Chords section of every page is drawn with, null where the diagrams are off. One for the whole pager, since
- * nothing in it belongs to one song: the instrument, the tuning, the player's shapes and whether the section is folded
- * are the same wherever a song is read. An instrument without shapes still gets one, with no tuning to draw in, so that
- * the first section keeps the chips that change it.
- */
-@Composable
-private fun rememberChordDiagrams(
-    viewModel: CampfireViewModel,
-    userPreferences: UserPreferences?,
-    shouldShowChords: Boolean,
-): ChordDiagrams? {
-    val preferences = userPreferences?.takeIf { shouldShowChords && it.areChordDiagramsEnabled } ?: return null
-    val chordTuning = preferences.chordTuning()
-    val storedChordShapes = chordTuning?.let { preferences.storedChordShapes(it) }.orEmpty()
-    val instrument = preferences.instrument
-    val instrumentTuning = preferences.instrumentTuning
-    val isChordSectionFolded = preferences.isChordSectionFolded
-    val notation = preferences.chordSpelling.notation.toChordNotation()
-    return remember(chordTuning, storedChordShapes, instrument, instrumentTuning, isChordSectionFolded, notation) {
-        ChordDiagrams(
-            tuning = chordTuning,
-            instrument = instrument,
-            instrumentTuning = instrumentTuning,
-            storedShapes = storedChordShapes,
-            isFolded = isChordSectionFolded,
-            onFoldToggled = viewModel.preferencesController::toggleChordSectionFold,
-            notation = notation,
-        )
     }
 }
 

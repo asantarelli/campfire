@@ -25,6 +25,13 @@ pedal), at any text size on any screen. `LayoutBudget` is its only exception.
 - Once every song it names is gone from a read library, the screen closes itself.
 - The pager bar numbers by place in the setlist, missing entries included; pages are only the songs that exist.
 
+### A score among the songs
+
+- A song that holds a score (`Song.isScore`) is a page of the pager too (`ScoreSongPage`, see `ui/dialogs/score`). It has no
+  step buttons, no auto scroll button, no step on a tap and no text size in the bar, all of which its own controls and the
+  pager bar stand in for; Up, Down and the page keys scroll it a screen at a time before they go on to the next song.
+  Where the editor wrote it, the bar edits it there.
+
 ### The steppers
 
 - Steppers are shorter than Material buttons and lower `LocalMinimumInteractiveComponentSize` to match (touch still gets

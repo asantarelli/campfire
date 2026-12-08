@@ -13,6 +13,7 @@ import com.pandulapeter.campfire.guitarpro.model.Beat
 import com.pandulapeter.campfire.guitarpro.model.BeatStatus
 import com.pandulapeter.campfire.guitarpro.model.Duration
 import com.pandulapeter.campfire.guitarpro.model.Measure
+import com.pandulapeter.campfire.guitarpro.model.MeasureHeader
 import com.pandulapeter.campfire.guitarpro.model.Note
 import com.pandulapeter.campfire.guitarpro.model.NoteEffects
 import com.pandulapeter.campfire.guitarpro.model.NoteKind
@@ -126,6 +127,16 @@ public data class ScoreEditing(
     /** @param name the chord written over the beat, none where it is blank. */
     public fun chord(name: String): ScoreEditing = changeBeat { it.copy(chord = name.trim().ifEmpty { null }, chordShape = null) }
 
+    /** A rest as long as the cursor's beat before it, with the cursor on it, and what follows moved later (`insertedRest`). */
+    public fun insert(): ScoreEditing = changeTo(insertedRest(score, track, cursor))
+
+    /** A repeat that starts at the cursor's measure, or none where one did. */
+    public fun toggleRepeatOpen(): ScoreEditing = changeHeader { it.copy(isRepeatOpen = !it.isRepeatOpen) }
+
+    /** A repeat that ends with the cursor's measure and is played [times] in all, or none under two. */
+    public fun repeatClose(times: Int): ScoreEditing =
+        changeHeader { it.copy(repeatClose = if (times < REPEAT_TIMES.first) -1 else times.coerceAtMost(REPEAT_TIMES.last)) }
+
     /** The beat as long as [duration], where the measure has room for it. */
     public fun lasting(duration: Duration): ScoreEditing {
         val beats = lasting(beatsOf(cursor.measure), cursor.beat, duration) ?: return this
@@ -232,6 +243,9 @@ public data class ScoreEditing(
         return changeTo(changed, cursor.copy(measure = at, beat = 0))
     }
 
+    private fun changeHeader(change: (MeasureHeader) -> MeasureHeader): ScoreEditing =
+        changeTo(score.copy(headers = score.headers.mapIndexed { index, header -> if (index == cursor.measure) change(header) else header }))
+
     private fun changeBeat(change: (Beat) -> Beat): ScoreEditing {
         val beats = beatsOf(cursor.measure).mapIndexed { index, beat -> if (index == cursor.beat) change(beat) else beat }
         return changeTo(score.withBeats(cursor.measure, beats))
@@ -273,6 +287,7 @@ public data class ScoreEditing(
         public val DENOMINATORS: List<Int> = listOf(2, 4, 8, 16)
         public val TEMPOS: IntRange = 30..300
         public val CAPOS: IntRange = 0..12
+        public val REPEAT_TIMES: IntRange = 2..8
         public val STRING_COUNTS: IntRange = 1..7
         private const val HISTORY_SIZE = 100
     }

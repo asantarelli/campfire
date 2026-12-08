@@ -25,6 +25,8 @@ pub enum ScoreAction {
     Close,
     /// The score is one the tablature editor wrote, and was asked to be changed there.
     Edit(String),
+    /// The song this many places on in the repertoire the score was opened from.
+    Step(i32),
 }
 
 /// How big a staff space is on the screen, in pixels.
@@ -50,6 +52,8 @@ struct Key {
 pub struct ScoreView {
     /// The song file of a score the tablature editor wrote, which it can open again.
     pub editable: Option<String>,
+    /// Where the score is in the repertoire it was opened from, as the index of its song and how many there are.
+    pub setlist_position: Option<(usize, usize)>,
     score: Score,
     title: String,
     artist: String,
@@ -80,7 +84,7 @@ impl ScoreView {
         let timing = SongTiming { tempo: u32::try_from(score.tempo).ok().filter(|&tempo| tempo > 0), time: score.headers.first().map(|header| (header.numerator as u32, header.denominator as u32)) };
         let metronome = SongMetronome::for_song(&timing);
         let player = ScorePlayer::new(&score, track);
-        ScoreView { editable: None, score, title, artist, track, notation: true, tab: true, rhythm: true, note_names: false, is_scrolling: false, scroll_speed: DEFAULT_SCROLL_SPEED, scroll_offset: 0.0, metronome, player, followed_system: None, space: DEFAULT_SPACE, laid_out: None }
+        ScoreView { editable: None, setlist_position: None, score, title, artist, track, notation: true, tab: true, rhythm: true, note_names: false, is_scrolling: false, scroll_speed: DEFAULT_SCROLL_SPEED, scroll_offset: 0.0, metronome, player, followed_system: None, space: DEFAULT_SPACE, laid_out: None }
     }
 
     /// The toolbar and the score. Answers what the window should do next.
@@ -88,8 +92,18 @@ impl ScoreView {
         let mut action = ScoreAction::None;
         let track_before = self.track;
         ui.horizontal_wrapped(|ui| {
-            if ui.button("← Canciones").clicked() {
+            let back = if self.setlist_position.is_some() { "← Repertorio" } else { "← Canciones" };
+            if ui.button(back).clicked() {
                 action = ScoreAction::Close;
+            }
+            if let Some((index, count)) = self.setlist_position {
+                if ui.add_enabled(index > 0, egui::Button::new("‹ Anterior")).clicked() {
+                    action = ScoreAction::Step(-1);
+                }
+                ui.label(format!("{}/{}", index + 1, count));
+                if ui.add_enabled(index + 1 < count, egui::Button::new("Siguiente ›")).clicked() {
+                    action = ScoreAction::Step(1);
+                }
             }
             if let Some(file_name) = &self.editable {
                 if ui.button("Editar tablatura").clicked() {

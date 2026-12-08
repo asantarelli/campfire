@@ -383,6 +383,10 @@
     <string name="progression_any_style">Any style</string>
     <string name="progression_any_key">Random key</string>
     <string name="progression_chosen_key">Choose the key</string>
+    <string name="progression_level">Level</string>
+    <string name="progression_level_beginner">Beginner</string>
+    <string name="progression_level_intermediate">Intermediate</string>
+    <string name="progression_level_advanced">Advanced</string>
     <string name="progression_style">Style</string>
     <string name="progression_key">Key</string>
     <string name="progression_tempo">Tempo</string>
@@ -821,6 +825,8 @@ Modifications by Adrián E. Santarelli (SDigitales)</string>
     <string name="scales_diagram">%1$s: %2$s</string>
     <string name="scales_labels_degrees">Degrees</string>
     <string name="scales_labels_notes">Notes</string>
+    <string name="scales_note_hint">Select a note to see every place it is on the neck.</string>
+    <string name="scales_note_positions">%1$s: places on the neck: %2$d</string>
     <string name="scales_labels_show_notes">Show note names</string>
     <string name="scales_labels_show_degrees">Show degrees</string>
     <!-- The steps between a scale's notes, e.g. "W W H W W W H": a whole step, a half step, and three semitones. A language may
@@ -1432,6 +1438,11 @@ Modifications by Adrián E. Santarelli (SDigitales)</string>
     <string name="tab_editor_figure_sixteenth">Sixteenth</string>
     <string name="tab_editor_figure_thirty_second">Thirty-second</string>
     <string name="tab_editor_dot">Dotted</string>
+    <string name="tab_editor_insert">Insert</string>
+    <string name="tab_editor_repeat_open">Start repeat here</string>
+    <string name="tab_editor_repeat_open_remove">Remove repeat start</string>
+    <string name="tab_editor_repeat_close">End repeat here, played %1$d times</string>
+    <string name="tab_editor_repeat_close_remove">Remove repeat end</string>
     <string name="tab_editor_rest">Rest</string>
     <string name="tab_editor_erase">Remove the note</string>
     <string name="tab_editor_chord">Chord</string>

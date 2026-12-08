@@ -243,6 +243,7 @@ impl TabEditor {
             (Key::ArrowUp, ScoreEditing::up),
             (Key::ArrowDown, ScoreEditing::down),
             (Key::R, ScoreEditing::rest),
+            (Key::Insert, ScoreEditing::insert),
             (Key::Delete, ScoreEditing::erase),
             (Key::Backspace, ScoreEditing::erase),
         ] {

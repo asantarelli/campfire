@@ -10,6 +10,7 @@
 package com.pandulapeter.campfire.presentation.ui.screens.progression
 
 import com.pandulapeter.campfire.chordpro.progression.ProgressionForm
+import com.pandulapeter.campfire.chordpro.progression.ProgressionLevel
 import com.pandulapeter.campfire.chordpro.progression.ProgressionStyle
 
 /**
@@ -23,4 +24,5 @@ internal data class RandomOptions(
     val keyIndex: Int? = null,
     val tempo: Int? = null,
     val form: ProgressionForm = ProgressionForm.FULL,
+    val level: ProgressionLevel = ProgressionLevel.INTERMEDIATE,
 )

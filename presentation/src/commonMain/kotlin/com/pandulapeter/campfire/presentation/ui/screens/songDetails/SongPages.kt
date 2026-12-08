@@ -19,6 +19,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
@@ -60,7 +62,7 @@ import com.pandulapeter.campfire.presentation.ui.tabs.rememberTabReading
  * @param pageScrollStates The scroll of every page that is composed, by page, which a step back from the top of a song
  *   puts at the end of the one before it.
  * @param onCurrentPage Handed the scroll and the stepper of the page being read, which the keys and the step buttons
- *   drive.
+ *   drive, and the list of its score where it is one ([ScoreSongPage]).
  */
 @Composable
 internal fun SongPages(
@@ -83,7 +85,7 @@ internal fun SongPages(
     pageContentPadding: PaddingValues,
     chordDiagrams: ChordDiagrams?,
     isViewportSettled: () -> Boolean,
-    onCurrentPage: (ScrollState, SongStepper) -> Unit,
+    onCurrentPage: (ScrollState, SongStepper, scoreList: LazyListState?) -> Unit,
 ) {
     val songTexts by viewModel.songTextStore.songTexts.collectAsStateWithLifecycle()
     val failedSongFileNames by viewModel.songTextStore.failedSongFileNames.collectAsStateWithLifecycle()
@@ -118,7 +120,19 @@ internal fun SongPages(
         DisposableEffect(song.fileName) {
             onDispose { songTimings.remove(song.fileName) }
         }
-        if (page == pagerState.currentPage) SideEffect { onCurrentPage(scrollState, stepper) }
+        val scoreList = rememberLazyListState()
+        if (page == pagerState.currentPage) SideEffect { onCurrentPage(scrollState, stepper, scoreList.takeIf { song.isScore }) }
+        if (song.isScore) {
+            ScoreSongPage(
+                viewModel = viewModel,
+                text = songTexts[song.fileName],
+                hasFailed = song.fileName in failedSongFileNames,
+                isShown = page == pagerState.currentPage,
+                listState = scoreList,
+                contentPadding = pageContentPadding,
+            )
+            return@HorizontalPager
+        }
         // Only the song being read follows a pinch, and the viewport's height, frame by frame; the pages beside it are
         // composed and laid out too, and take the scale once it has settled, or as soon as the pager starts moving, and
         // the height the viewport last rested at. A swipe makes its page the target, which follows at once.

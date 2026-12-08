@@ -369,11 +369,12 @@ internal class Navigator(
 
     /**
      * Refused while the songs are switched off, which an import's snackbar or screen can still offer to open one in. A song
-     * that holds a Guitar Pro score has no page to read: its score is shown on a sheet over what is on screen instead.
+     * that holds a Guitar Pro score is shown on a sheet over what is on screen, except in a setlist, where it is a page of the
+     * pager like the other songs, so that the one after it is a step away.
      */
     private fun openSongDetails(destination: CampfireDestination.SongDetails) {
         val song = destination.songFileNames.getOrNull(destination.initialIndex)
-        if (song != null && isScore(song)) {
+        if (song != null && isScore(song) && destination.setlistFileName == null) {
             if (isEnabled(destination)) openScore(song)
         } else if (backStack.lastOrNull() !is CampfireDestination.SongDetails && isEnabled(destination)) {
             updateBackStack { add(destination) }

@@ -121,6 +121,8 @@ const TIME_SIGNATURE: f32 = 2.8;
 const MIN_BEAT: f32 = 2.4;
 /// What a measure takes beside its beats: a little room after its bar line, and before the next.
 const MEASURE_PADDING: f32 = 1.5;
+/// The most a measure is squeezed, past which its numbers would run into each other.
+const MIN_STRETCH: f32 = 0.5;
 /// The middle line of the staff as a position in steps (B4).
 const MIDDLE_LINE: i32 = 34;
 
@@ -365,7 +367,14 @@ impl Painter<'_> {
         let fixed: f32 = prefix + plan.measures.clone().map(|index| measure_extra(score, index)).sum::<f32>();
         let bodies: f32 = plan.measures.clone().map(|index| plans[index].body).sum();
         let stretch = if bodies <= 0.0 { 1.0 } else { (right - fixed) / bodies };
-        let stretch = if is_last { stretch.clamp(1.0, 1.4) } else { stretch.max(1.0) };
+        // Under one only where a single measure is wider than the page, which is squeezed into it rather than cut off.
+        let stretch = if stretch < 1.0 {
+            stretch.max(MIN_STRETCH)
+        } else if is_last {
+            stretch.min(1.4)
+        } else {
+            stretch
+        };
 
         let mut x = prefix;
         let mut spans: Vec<MeasureSpan> = Vec::new();
@@ -726,6 +735,15 @@ impl Painter<'_> {
             self.serial += 1;
             let serial = self.serial;
             self.pending.retain(|_, pending| pending.2 + 1 >= serial);
+            // The staff draws the rests where there is one; on the tablature alone they are set across its strings.
+            if !self.options.notation && beat.status == BeatStatus::Rest {
+                // The rest's own shape is four spaces tall, as a staff of five lines is.
+                let top = (staves.tab_top + staves.tab_bottom) / 2.0 - 2.0;
+                draws.extend(glyphs::rest(column.x, beat.duration.value).into_iter().map(|draw| draw.moved(0.0, top)));
+                if beat.duration.is_dotted {
+                    draws.push(Draw::dot(column.x + 0.9, top + 1.4, 0.17));
+                }
+            }
             for note in &beat.notes {
                 let string = note.string;
                 if string as usize > staves.strings {

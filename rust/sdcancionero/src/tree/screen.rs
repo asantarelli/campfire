@@ -503,6 +503,13 @@ impl Tree {
         let mut is_asked = false;
         egui::Window::new("Canción al azar").open(&mut is_open).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
             egui::Grid::new("tree_random").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
+                ui.label("Nivel");
+                egui::ComboBox::from_id_salt("tree_level").selected_text(self.random.level.name()).width(220.0).show_ui(ui, |ui| {
+                    for level in chordpro::progression::Level::ALL {
+                        ui.selectable_value(&mut self.random.level, level, level.name());
+                    }
+                });
+                ui.end_row();
                 ui.label("Estilo");
                 let style_name = |style: Option<Style>| style.map_or("Cualquier estilo", Style::name);
                 egui::ComboBox::from_id_salt("tree_style").selected_text(style_name(self.random.style)).width(220.0).show_ui(ui, |ui| {

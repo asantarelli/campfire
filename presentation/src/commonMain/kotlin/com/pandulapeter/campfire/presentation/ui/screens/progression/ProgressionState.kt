@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pandulapeter.campfire.chordpro.progression.Progression
 import com.pandulapeter.campfire.chordpro.progression.ProgressionForm
+import com.pandulapeter.campfire.chordpro.progression.ProgressionLevel
 import com.pandulapeter.campfire.chordpro.progression.ProgressionSection
 import com.pandulapeter.campfire.chordpro.progression.ProgressionStyle
 import com.pandulapeter.campfire.chordpro.progression.ProgressionTemplates
@@ -53,8 +54,19 @@ internal class ProgressionState {
     fun generate(options: RandomOptions, random: Random = Random.Default) {
         randomOptions = options
         val style = options.style ?: ProgressionStyle.entries.random(random)
-        val root = options.keyIndex ?: NATURAL_ROOTS.random(random)
-        replace(ProgressionTemplates.song(style, root, options.form, random), section = 0)
+        // A beginner's key left to chance is one whose chords are mostly open ones.
+        val roots = when {
+            options.level != ProgressionLevel.BEGINNER -> NATURAL_ROOTS
+            style.isMinor -> EASY_MINOR_ROOTS
+            else -> EASY_MAJOR_ROOTS
+        }
+        val root = options.keyIndex ?: roots.random(random)
+        var song = ProgressionTemplates.song(style, root, options.form, random, options.level)
+        // Drawing the song already there up again would look like nothing happened.
+        repeat(ATTEMPTS) {
+            if (song == progression) song = ProgressionTemplates.song(style, root, options.form, random, options.level)
+        }
+        replace(song, section = 0)
         tempo = options.tempo ?: style.tempo
         keyIndex = root
         isMinorStart = style.isMinor
@@ -117,5 +129,10 @@ internal class ProgressionState {
 
         /** The keys a random one is picked from: those of C, D, E, F, G, A and B. */
         val NATURAL_ROOTS = listOf(0, 2, 4, 5, 7, 9, 11)
+
+        /** A, E and D minor; C, G and D major. */
+        private val EASY_MINOR_ROOTS = listOf(9, 4, 2)
+        private val EASY_MAJOR_ROOTS = listOf(0, 7, 2)
+        private const val ATTEMPTS = 5
     }
 }

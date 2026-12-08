@@ -18,6 +18,8 @@ use crate::settings::Settings;
 use crate::theme::SongColors;
 use crate::tools::{shown_note, ROOTS};
 
+/// The numbers of times a repeat is offered to be played.
+const REPEAT_CHOICES: [i32; 3] = [2, 3, 4];
 const GUITAR_STRINGS: [i32; 6] = [64, 59, 55, 50, 45, 40];
 const TIME_SIGNATURES: [(u8, u8); 8] = [(2, 4), (3, 4), (4, 4), (5, 4), (6, 8), (7, 8), (9, 8), (12, 8)];
 
@@ -85,6 +87,8 @@ impl TabEditor {
         let duration = beat.duration;
         let chord = beat.chord.clone();
         let (measure, count) = (shown.editing.cursor().measure, shown.editing.score().headers.len());
+        let header = &shown.editing.score().headers[measure];
+        let (opens_repeat, closes_repeat) = (header.is_repeat_open, header.repeat_close as i32);
         ui.horizontal_wrapped(|ui| {
             if ui.button("◀").on_hover_text("Nota anterior").clicked() {
                 self.controller.edit(ScoreEditing::left);
@@ -105,6 +109,9 @@ impl TabEditor {
             if ui.button("Silencio").on_hover_text("R").clicked() {
                 self.controller.edit(ScoreEditing::rest);
             }
+            if ui.button("Insertar").on_hover_text("Un lugar nuevo acá, corriendo lo que sigue (tecla Insert)").clicked() {
+                self.controller.edit(ScoreEditing::insert);
+            }
             if ui.button(chord.as_deref().map_or_else(|| "Acorde".to_string(), |chord| format!("Acorde: {chord}"))).clicked() {
                 self.dialog = Some(Dialog::Chord(chord.clone().unwrap_or_default()));
             }
@@ -117,6 +124,21 @@ impl TabEditor {
                         self.controller.edit(change);
                         ui.close();
                     }
+                }
+                ui.separator();
+                if ui.button(if opens_repeat { "Quitar el inicio de repetición" } else { "Empezar repetición acá" }).clicked() {
+                    self.controller.edit(ScoreEditing::toggle_repeat_open);
+                    ui.close();
+                }
+                for times in REPEAT_CHOICES {
+                    if ui.add_enabled(closes_repeat != times, egui::Button::new(format!("Terminar repetición acá, {times} veces"))).clicked() {
+                        self.controller.edit(|editing| editing.repeat_close(times));
+                        ui.close();
+                    }
+                }
+                if closes_repeat > -1 && ui.button("Quitar el final de repetición").clicked() {
+                    self.controller.edit(|editing| editing.repeat_close(0));
+                    ui.close();
                 }
             });
         });

@@ -17,7 +17,7 @@ mod player;
 mod screen;
 mod shapes;
 
-use chordpro::progression::{Form, Progression, Section, SectionKind, Style, MAX_SECTIONS};
+use chordpro::progression::{Form, Level, Progression, Section, SectionKind, Style, MAX_SECTIONS};
 use chordpro::training::Rng;
 
 use player::Player;
@@ -27,6 +27,10 @@ const HISTORY_SIZE: usize = 50;
 const DEFAULT_TEMPO: u32 = 90;
 /// The keys a random one is picked from: those of C, D, E, F, G, A and B.
 const NATURAL_ROOTS: [i32; 7] = [0, 2, 4, 5, 7, 9, 11];
+/// A, E and D minor; C, G and D major.
+const EASY_MINOR_ROOTS: [i32; 3] = [9, 4, 2];
+const EASY_MAJOR_ROOTS: [i32; 3] = [0, 7, 2];
+const ATTEMPTS: usize = 5;
 
 /// What a random song is asked to be; what is left open is picked as it is drawn up.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -34,11 +38,12 @@ struct RandomOptions {
     style: Option<Style>,
     key: Option<i32>,
     form: Form,
+    level: Level,
 }
 
 impl Default for RandomOptions {
     fn default() -> Self {
-        RandomOptions { style: None, key: None, form: Form::Full }
+        RandomOptions { style: None, key: None, form: Form::Full, level: Level::Intermediate }
     }
 }
 
@@ -181,8 +186,21 @@ impl Tree {
     fn generate(&mut self, rng: &mut Rng) {
         let options = self.random;
         let style = options.style.unwrap_or_else(|| Style::ALL[rng.below(Style::ALL.len())]);
-        let key = options.key.unwrap_or_else(|| NATURAL_ROOTS[rng.below(NATURAL_ROOTS.len())]);
-        self.replace(chordpro::progression::song(style, key, options.form, rng), 0);
+        // A beginner's key left to chance is one whose chords are mostly open ones.
+        let roots: &[i32] = match options.level {
+            Level::Beginner if style.is_minor() => &EASY_MINOR_ROOTS,
+            Level::Beginner => &EASY_MAJOR_ROOTS,
+            _ => &NATURAL_ROOTS,
+        };
+        let key = options.key.unwrap_or_else(|| roots[rng.below(roots.len())]);
+        let mut song = chordpro::progression::song(style, key, options.form, options.level, rng);
+        // Drawing the song already there up again would look like nothing happened.
+        for _ in 0..ATTEMPTS {
+            if song == self.progression {
+                song = chordpro::progression::song(style, key, options.form, options.level, rng);
+            }
+        }
+        self.replace(song, 0);
         self.tempo = style.tempo();
         self.key = key as usize;
         self.is_minor_start = style.is_minor();

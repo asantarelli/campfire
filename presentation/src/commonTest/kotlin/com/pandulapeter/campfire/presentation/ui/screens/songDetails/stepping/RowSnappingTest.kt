@@ -319,6 +319,22 @@ class RowSnappingTest {
     }
 
     @Test
+    fun `a block nearly as tall as a page is brought on screen whole in both directions`() {
+        // A staff of tablature of 480 in a screen of 560, which starts too high on the screen for a page to begin at it.
+        val staff = SongRows(
+            stepOffsets = listOf(0, 2000),
+            stepSections = listOf(0, 1),
+            lineTops = listOf(0, 190, 670),
+            lineBottoms = listOf(190, 670, 1100),
+            lineSections = listOf(0, 0, 0),
+            stanzaTops = listOf(0),
+        )
+        val window = ReadingWindow(overlap = 120)
+        assertEquals(190, nextStepTarget(scroll = 0, rows = staff, viewportHeight = 560, window = window, maxValue = 1500))
+        assertEquals(190, previousStepTarget(scroll = 622, rows = staff, viewportHeight = 560, window = window, maxValue = 1500))
+    }
+
+    @Test
     fun `a page begins with the start of a stanza rather than a line where one is within reach`() {
         // The same section, whose second stanza starts at its second line: the page stops short of the fourth line to begin there.
         val section = SongRows(

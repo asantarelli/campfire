@@ -139,16 +139,21 @@ después, con cada etapa.
 Lo que fue quedando anotado de entregas anteriores, y que entra antes de seguir con el editor. Cada punto se verifica
 al empezarlo, y se entrega en el orden de la lista, en versiones 5.10.x.
 
-1. **Partituras Guitar Pro, arreglos:** exportar a PDF una canción con partitura sale vacío; en un repertorio, una
-   partitura abre como hoja de acordes.
-2. **Ideas cortas:** tocar una nota y ver todas sus posiciones en el mástil; escuchar un acorde al tocar su diagrama en
-   la versión Kotlin (Rust ya lo tiene).
+Antes de la lista entraron los pedidos del 7 de diciembre, hechos en la 5.10.0: silencios dibujados en la tablatura,
+insertar corriendo lo que sigue, repeticiones, la tablatura a lo ancho en el teléfono, y en el Árbol un Azar con más
+variedad y con nivel. Queda por definir «importar canciones editadas en Cancionero».
+
+1. **Partituras Guitar Pro, arreglos (hecho):** el PDF de una canción con partitura ya sale con el pentagrama y la
+   tablatura; en un repertorio, la partitura es una página más desde la 5.10.1.
+2. **Ideas cortas (hecho):** tocar una nota de una escala y ver todos sus lugares en el mástil; escuchar un acorde al
+   tocar su diagrama en la hoja del acorde.
 3. **Reproductor externo:** probar los botones con Spotify premium, VLC y Poweramp, y buscar alternativas para
    **Escuchar**. Depende de las pruebas en el teléfono.
-4. **Más formatos Guitar Pro:** leer los de las versiones 6 y 7 (`.gpx`, `.gp`) y los que vienen dentro de un zip.
-5. **Lo que le falta a Rust:** numeración Nashville y romana, transposición de tablaturas, importar PDF y Word, y
-   sincronización con la nube, que es lo más grande y se decide aparte.
-6. **Pruebas que fallan en Windows** desde antes: tres unitarias y siete de interfaz.
+4. **Más formatos Guitar Pro:** leer los de las versiones 6 y 7 (`.gpx`, `.gp`); hacen falta archivos reales de
+   prueba. Los `.gp3` a `.gp5` dentro de un zip ya se importan, en las dos versiones.
+5. **Lo que le falta a Rust:** importar PDF. La importación de Word y la nube quedaron descartadas el 7 de diciembre.
+6. **Pruebas que fallan en Windows (hecho, 5.10.2):** quedan todas pasando. De paso se corrigió que un paso del pedal
+   pudiera saltearse un sistema de tablatura sin mostrarlo entero.
 
 ## Riesgos
 

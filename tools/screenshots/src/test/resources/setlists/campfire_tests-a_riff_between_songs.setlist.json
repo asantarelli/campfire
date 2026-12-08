@@ -1,0 +1,20 @@
+{
+    "title": "A Riff Between Songs",
+    "description": "A tablature of the editor with a song on either side of it.",
+    "date": "2026-10-07",
+    "isArchived": false,
+    "songs": [
+        {
+            "file": "traditional_american-house_of_the_rising_sun.cho",
+            "transposition": 0
+        },
+        {
+            "file": "campfire_tests-a_riff.cho",
+            "transposition": 0
+        },
+        {
+            "file": "campfire_tests-the_long_road_north.cho",
+            "transposition": 0
+        }
+    ]
+}

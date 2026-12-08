@@ -20,7 +20,7 @@ mod text;
 
 pub use rhythm::{Rhythm, RhythmStrike, BEATS};
 pub use tab::{bar_of, columns, sounds, PluckingFinger, StrumDirection, TabColumn, TabNote, TabStrike, SLOTS};
-pub use templates::{song, Form, Style};
+pub use templates::{song, Form, Level, Style};
 pub use text::song_text;
 
 use crate::chord;
@@ -292,7 +292,8 @@ mod tests {
 
     /// Enough songs of every style that every verse and chorus of its templates is among them.
     fn every_template_song(root: i32) -> Vec<Progression> {
-        Style::ALL.iter().flat_map(|&style| (1..=60u64).map(move |seed| song(style, root, Form::Full, &mut Rng::new(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15))))).collect()
+        let styled = Style::ALL.iter().flat_map(|&style| Level::ALL.iter().map(move |&level| (style, level)));
+        styled.flat_map(|(style, level)| (1..=60u64).map(move |seed| song(style, root, Form::Full, level, &mut Rng::new(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15))))).collect()
     }
 
     #[test]
@@ -356,18 +357,18 @@ mod tests {
     #[test]
     fn a_full_song_has_two_different_verses_and_an_essential_one_a_verse_and_a_chorus() {
         for seed in 1..40 {
-            let full = song(Style::Jazz, 0, Form::Full, &mut Rng::new(seed));
+            let full = song(Style::Jazz, 0, Form::Full, Level::Intermediate, &mut Rng::new(seed));
             let kinds: Vec<SectionKind> = full.sections.iter().map(|section| section.kind).collect();
             assert_eq!(kinds, [SectionKind::Intro, SectionKind::Verse, SectionKind::Chorus, SectionKind::Verse]);
             assert_ne!(full.sections[1].steps, full.sections[3].steps);
         }
-        let essential = song(Style::Jazz, 0, Form::Essential, &mut Rng::new(1));
+        let essential = song(Style::Jazz, 0, Form::Essential, Level::Intermediate, &mut Rng::new(1));
         assert_eq!(essential.sections.iter().map(|section| section.kind).collect::<Vec<_>>(), [SectionKind::Verse, SectionKind::Chorus]);
     }
 
     #[test]
     fn a_section_is_copied_after_itself_and_its_first_chord_is_never_silenced() {
-        let mut progression = song(Style::Rock, 0, Form::Essential, &mut Rng::new(1));
+        let mut progression = song(Style::Rock, 0, Form::Essential, Level::Intermediate, &mut Rng::new(1));
         progression.duplicate(0);
         assert_eq!(progression.sections[0], progression.sections[1]);
         let mut section = progression.sections[0].clone();
@@ -388,11 +389,23 @@ mod tests {
 
     #[test]
     fn the_song_it_makes_is_read_back_with_a_section_per_loop() {
-        let progression = song(Style::Rock, 0, Form::Essential, &mut Rng::new(1));
+        let progression = song(Style::Rock, 0, Form::Essential, Level::Intermediate, &mut Rng::new(1));
         let text = song_text(&progression, true, 90, None, &|_| None, &|index| format!("Parte {}", index + 1));
         let read = parser::parse(&text, ChordNotation::Standard);
         assert_eq!(read.blocks.iter().filter(|block| matches!(block, Block::Section(_))).count(), 2);
         assert_eq!(read.metadata.key, progression.sections[0].tonic().map(|tonic| tonic.name(true)));
         assert!(text.contains("{start_of_chorus: Parte 2 (x2)}"), "{text}");
+    }
+
+    #[test]
+    fn a_beginners_song_has_only_major_minor_and_seventh_chords_with_no_bass_of_their_own() {
+        for seed in 1..60u64 {
+            for style in Style::ALL {
+                let progression = song(style, 9, Form::Full, Level::Beginner, &mut Rng::new(seed));
+                for chord in progression.sections.iter().flat_map(|section| section.steps.iter().filter_map(|step| step.chord)) {
+                    assert!(["", "m", "7"].contains(&chord.quality) && chord.bass.is_none());
+                }
+            }
+        }
     }
 }

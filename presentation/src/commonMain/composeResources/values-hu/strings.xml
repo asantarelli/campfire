@@ -383,6 +383,10 @@
     <string name="progression_any_style">Bármilyen stílus</string>
     <string name="progression_any_key">Véletlen hangnem</string>
     <string name="progression_chosen_key">Hangnem választása</string>
+    <string name="progression_level">Szint</string>
+    <string name="progression_level_beginner">Kezdő</string>
+    <string name="progression_level_intermediate">Haladó</string>
+    <string name="progression_level_advanced">Profi</string>
     <string name="progression_style">Stílus</string>
     <string name="progression_key">Hangnem</string>
     <string name="progression_tempo">Tempó</string>
@@ -820,6 +824,8 @@ A módosításokat készítette: Adrián E. Santarelli (SDigitales)</string>
     <string name="scales_diagram">%1$s: %2$s</string>
     <string name="scales_labels_degrees">Fokok</string>
     <string name="scales_labels_notes">Hangok</string>
+    <string name="scales_note_hint">Válassz ki egy hangot, és megjelenik minden helye a nyakon.</string>
+    <string name="scales_note_positions">%1$s: helyek a nyakon: %2$d</string>
     <string name="scales_labels_show_notes">Hangnevek mutatása</string>
     <string name="scales_labels_show_degrees">Fokok mutatása</string>
     <!-- The steps between a scale's notes, e.g. "W W H W W W H": a whole step, a half step, and three semitones. A language may
@@ -1431,6 +1437,11 @@ A módosításokat készítette: Adrián E. Santarelli (SDigitales)</string>
     <string name="tab_editor_figure_sixteenth">Tizenhatod</string>
     <string name="tab_editor_figure_thirty_second">Harminckettőd</string>
     <string name="tab_editor_dot">Pontozott</string>
+    <string name="tab_editor_insert">Beszúrás</string>
+    <string name="tab_editor_repeat_open">Ismétlés kezdete itt</string>
+    <string name="tab_editor_repeat_open_remove">Ismétlés kezdetének törlése</string>
+    <string name="tab_editor_repeat_close">Ismétlés vége itt, %1$d alkalommal</string>
+    <string name="tab_editor_repeat_close_remove">Ismétlés végének törlése</string>
     <string name="tab_editor_rest">Szünet</string>
     <string name="tab_editor_erase">Hang törlése</string>
     <string name="tab_editor_chord">Akkord</string>

@@ -88,6 +88,8 @@ is gone.
 
 - Shapes are searched before the sheet opens, so it slides up whole; a stored shape the app doesn't list goes first.
 - A tap writes the player's choice at once; picking the app's first shape removes the entry. No reset button.
+- A tap also strums the shape (`SequencePlayer.strum`, where the platform has score sound); a song's definition is heard
+  too, though it is not picked.
 - A chord the song defines shows its definition alone, not pickable.
 - Both chord sheets end in the scales built on the chord's root that hold its tones (`ScaleChipRow`), root
   as the chord spells it, while Scales is on; a chip opens the scale sheet over the chord's.

@@ -47,6 +47,9 @@ internal const val MEASURE_PADDING = 1.5f
 /** The middle line of the staff as a position in steps (B4). */
 internal const val MIDDLE_LINE = 34
 
+/** The most a measure is squeezed, past which its numbers would run into each other. */
+internal const val MIN_STRETCH = 0.5f
+
 /** The least a beat takes. */
 private const val MIN_BEAT = 2.4f
 

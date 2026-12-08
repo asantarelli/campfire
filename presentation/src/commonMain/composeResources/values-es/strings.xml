@@ -383,6 +383,10 @@
     <string name="progression_any_style">Cualquier estilo</string>
     <string name="progression_any_key">Tonalidad al azar</string>
     <string name="progression_chosen_key">Elegir tonalidad</string>
+    <string name="progression_level">Nivel</string>
+    <string name="progression_level_beginner">Principiante</string>
+    <string name="progression_level_intermediate">Intermedio</string>
+    <string name="progression_level_advanced">Avanzado</string>
     <string name="progression_style">Estilo</string>
     <string name="progression_key">Tonalidad</string>
     <string name="progression_tempo">Tempo</string>
@@ -821,6 +825,8 @@ Modificaciones de Adrián E. Santarelli (SDigitales)</string>
     <string name="scales_diagram">%1$s: %2$s</string>
     <string name="scales_labels_degrees">Grados</string>
     <string name="scales_labels_notes">Notas</string>
+    <string name="scales_note_hint">Seleccioná una nota para ver todos sus lugares en el mástil.</string>
+    <string name="scales_note_positions">%1$s: lugares en el mástil: %2$d</string>
     <string name="scales_labels_show_notes">Mostrar los nombres de las notas</string>
     <string name="scales_labels_show_degrees">Mostrar los grados</string>
     <!-- The steps between a scale's notes, e.g. "W W H W W W H": a whole step, a half step, and three semitones. A language may
@@ -1432,6 +1438,11 @@ Modificaciones de Adrián E. Santarelli (SDigitales)</string>
     <string name="tab_editor_figure_sixteenth">Semicorchea</string>
     <string name="tab_editor_figure_thirty_second">Fusa</string>
     <string name="tab_editor_dot">Puntillo</string>
+    <string name="tab_editor_insert">Insertar</string>
+    <string name="tab_editor_repeat_open">Empezar repetición acá</string>
+    <string name="tab_editor_repeat_open_remove">Quitar el inicio de repetición</string>
+    <string name="tab_editor_repeat_close">Terminar repetición acá, %1$d veces</string>
+    <string name="tab_editor_repeat_close_remove">Quitar el final de repetición</string>
     <string name="tab_editor_rest">Silencio</string>
     <string name="tab_editor_erase">Borrar la nota</string>
     <string name="tab_editor_chord">Acorde</string>

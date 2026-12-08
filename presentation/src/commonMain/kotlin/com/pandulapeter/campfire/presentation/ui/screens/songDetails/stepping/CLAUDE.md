@@ -38,7 +38,8 @@ The song details screen's pedal stepping and snapping, over the `SongRows` the l
   replacing the fling.
 - **A fling goes no further than one step** (`oneStepCappedTarget`); a drag goes anywhere. Only where the song is read in pages: a single column is one continuous
   column (no pages, no padding under a row, no dots), flung as far as the finger takes it, and a step there begins at the
-  start of a stanza (`stanzaTops`) within a page.
+  start of a stanza (`stanzaTops`) within a page. Neither way is a piece that fits the screen stepped past before it has
+  been on it whole: a staff of tablature nearly as tall as a page gets a step of its own.
 - Focus: the buttons take none; the screen retakes lost focus while uncovered, or the next arrow is spent on a focus
   search.
 - **A held step key is one step until released** (window focus loss counts as a release): key repeats would chain pages.

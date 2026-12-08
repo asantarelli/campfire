@@ -21,10 +21,10 @@ así que se puede pasar de una a otra con un zip.
   con su diapasón y los acordes que apila cada una.
 - **Academia de práctica:** ejercicios de digitación, escalas y arpegios nota por nota sobre el mástil, a tempo con sonido
   o siguiendo por el micrófono lo que se toca.
-- **Árbol de progresión:** arma una canción acorde por acorde, o al azar, con cada acorde dibujado, su ritmo, la tablatura y
+- **Árbol de progresión:** arma una canción acorde por acorde, o al azar en tres niveles, con cada acorde dibujado, su ritmo, la tablatura y
   el sonido, y la pasa al editor. Basado en el de Wiki Musical, de SkofGzz, usado con su permiso.
 - **Editor de tablatura:** hasta ocho pistas (guitarra o bajo) escritas sobre el mástil o desde el teclado, con acordes,
-  silencios, deshacer, silenciar y solo, la pasa desde el árbol de progresión y la guarda en la biblioteca como `.gp5`.
+  silencios, insertar corriendo lo que sigue, repeticiones, deshacer, silenciar y solo, la pasa desde el árbol de progresión y la guarda en la biblioteca como `.gp5`.
   Solo abre las que escribió.
 - **Partituras Guitar Pro:** muestra el pentagrama y la tablatura de las canciones que llevan un archivo adentro, y las
   reproduce.

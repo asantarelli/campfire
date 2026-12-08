@@ -112,7 +112,7 @@ impl Trainer {
         neck[rows - 1 - session.position.row][session.position.fret as usize] = Some(FretNote { degree: 0, is_root: true });
         let correct = session.trainer.pitch_class_at(session.position);
         let label = if session.answered.is_some() { note_label(correct, settings, false) } else { "?".to_string() };
-        egui::ScrollArea::horizontal().id_salt("trainer_neck").show(ui, |ui| fretboard(ui, &neck, &[label], colors));
+        egui::ScrollArea::horizontal().id_salt("trainer_neck").show(ui, |ui| fretboard(ui, &neck, &[label], colors, None));
         ui.add_space(8.0);
         let mut answer = None;
         if let Some(given) = session.answered {

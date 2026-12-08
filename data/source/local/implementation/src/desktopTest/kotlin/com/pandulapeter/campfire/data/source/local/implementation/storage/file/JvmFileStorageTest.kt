@@ -313,8 +313,11 @@ class JvmFileStorageTest {
         val storage = JvmFileStorage(root, isWindows = false)
 
         UNSTORABLE_ON_WINDOWS.forEach { assertTrue(storage.canHoldFileName(it), it) }
-        storage.writeText(StorageDirectory.SONGS, "who?.cho", "content")
-        assertEquals("content", storage.readText(StorageDirectory.SONGS, "who?.cho"))
+        // The file system under the test has its say too: on a Windows machine such a name can be asked about, never written.
+        if (!System.getProperty("os.name").startsWith("Windows")) {
+            storage.writeText(StorageDirectory.SONGS, "who?.cho", "content")
+            assertEquals("content", storage.readText(StorageDirectory.SONGS, "who?.cho"))
+        }
     }
 
     @Test

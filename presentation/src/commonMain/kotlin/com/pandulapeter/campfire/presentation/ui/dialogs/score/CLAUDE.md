@@ -14,8 +14,10 @@
   `PrepareImportUseCaseImpl`), so naming, collisions, tags, export and sync need nothing of their own. `Song.isScore`
   says it, and the song list marks every song with a letter in front of its title: G for a score, C for a chord sheet
   (`SongKindBadge`).
-- **Opening a score song shows this sheet instead of a page** (`Navigator.openSongDetails` and `openImportedSong`, whatever
-  reached them: the list, a setlist, an import's snackbar). `ScoreOpener` reads the file out of the song's text; a song
+- **Opening a score song shows this sheet instead of a page** (`Navigator.openSongDetails` and `openImportedSong`: the list,
+  an import's snackbar or screen), except in a setlist, where it is a page of the pager (`ScoreSongPage`, over the same
+  `ScoreContent`) so that the songs beside it are a step away. A page beside the one being read is silent and still.
+  `ScoreOpener` reads the file out of the song's text; a song
   that says it is a score but holds none that reads is a snackbar (`Message.ScoreUnreadable`), never an empty page. The
   sheet is read-only, and it is titled with the song's own title and artist. A score the tablature editor wrote
   (`Song.isEditableScore`) has an edit button there, which opens it in the editor (see `ui/screens/tabEditor`).

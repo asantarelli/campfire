@@ -48,7 +48,8 @@ asked, the sections marked) and the editor takes it as a new, unsaved score, ask
   (the smallest phone, a phone on its side). A narrow one keeps two rows of tools and one of playing, the rest in menus.
   A wide window keeps the track's settings beside the page; otherwise they are a sheet.
 - The keyboard writes while no sheet is up (`TabEditorKeys`): arrows, digits (two quick ones make one fret), `+`/`-` for
-  the figure, `.` dot, `R` rest, Delete, Space, Ctrl+Z/Y, and the save shortcut.
+  the figure, `.` dot, `R` rest, Insert, Delete, Space, Ctrl+Z/Y, and the save shortcut.
+- Repeats are in the measure menu. A narrow sheet takes a smaller staff (`NARROW_TAB_SPACE`), so that it fits a phone.
 - Playing is `ui/score`'s player; a bar practiced over and over is `measureLoop`.
 
 ## Not to be copied

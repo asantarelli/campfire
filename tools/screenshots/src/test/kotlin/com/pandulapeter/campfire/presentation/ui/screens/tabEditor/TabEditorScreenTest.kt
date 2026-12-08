@@ -13,15 +13,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import com.pandulapeter.campfire.data.model.importing.ImportedFile
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.import_files
+import com.pandulapeter.campfire.presentation.resources.import_review_confirm
 import com.pandulapeter.campfire.presentation.resources.instrument_bass
 import com.pandulapeter.campfire.presentation.resources.instrument_guitar
 import com.pandulapeter.campfire.presentation.resources.progression_generate
@@ -30,13 +35,18 @@ import com.pandulapeter.campfire.presentation.resources.progression_style_pop
 import com.pandulapeter.campfire.presentation.resources.progression_to_tab
 import com.pandulapeter.campfire.presentation.resources.progression_to_tab_bass
 import com.pandulapeter.campfire.presentation.resources.save
+import com.pandulapeter.campfire.presentation.resources.songs_new_song
+import com.pandulapeter.campfire.presentation.resources.tab_editor_edit
 import com.pandulapeter.campfire.presentation.resources.tab_editor_saved
 import com.pandulapeter.campfire.screenshots.TestWindow
 import com.pandulapeter.campfire.screenshots.openProgression
 import com.pandulapeter.campfire.screenshots.openTabEditor
 import com.pandulapeter.campfire.screenshots.runAppTest
 import com.pandulapeter.campfire.screenshots.tap
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
@@ -81,10 +91,46 @@ internal class TabEditorScreenTest {
         onNode(hasTestTag("tabNeck")).performScrollTo().assertIsDisplayed()
     }
 
+    @Test
+    fun `a saved tablature travels in a zip and can still be edited where it arrives`() {
+        var saved = ""
+        runAppTest {
+            openTabEditor()
+            onNode(hasTestTag("tabNeck")).performScrollTo().performTouchInput { click(Offset(x = 100f, y = 30f)) }
+            waitForIdle()
+            tap(hasContentDescription(string(Res.string.save)) and hasClickAction())
+            onAllNodes(hasSetTextAction())[0].performTextInput(TITLE)
+            waitForIdle()
+            tap(hasText(string(Res.string.save)) and hasClickAction())
+            waitForLibrary { savedScores().any { TITLE in it.readText() } }
+            saved = savedScores().single().readText()
+        }
+        val archive = ByteArrayOutputStream().also { bytes ->
+            ZipOutputStream(bytes).use { zip ->
+                zip.putNextEntry(ZipEntry("songs/riff.cho"))
+                zip.write(saved.encodeToByteArray())
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        runAppTest(pickedFiles = listOf(ImportedFile(name = "library.zip", bytes = archive))) {
+            tap(hasContentDescription(string(Res.string.songs_new_song)) and hasClickAction())
+            tap(hasText(string(Res.string.import_files)) and hasAnyAncestor(isPopup()))
+            val confirm = hasContentDescription(pluralString(Res.plurals.import_review_confirm, 1))
+            waitUntil(timeoutMillis = IMPORT_TIMEOUT_MILLIS) { onAllNodes(confirm).fetchSemanticsNodes().isNotEmpty() }
+            tap(confirm)
+            waitForLibrary { savedScores().singleOrNull()?.readText() == saved }
+            waitUntil(timeoutMillis = IMPORT_TIMEOUT_MILLIS) { onAllNodes(hasText(TITLE)).fetchSemanticsNodes().isNotEmpty() }
+            tap(hasText(TITLE))
+            tap(hasContentDescription(string(Res.string.tab_editor_edit)))
+            onNode(hasTestTag("tabSheet")).assertIsDisplayed()
+        }
+    }
+
     private fun com.pandulapeter.campfire.screenshots.AppTestScope.savedScores(): List<File> =
         songsFolder.listFiles().orEmpty().filter { "{meta: score-editor" in it.readText() }
 
     private companion object {
         const val TITLE = "My first riff"
+        const val IMPORT_TIMEOUT_MILLIS = 10_000L
     }
 }

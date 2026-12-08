@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -32,7 +33,6 @@ import com.pandulapeter.campfire.guitarpro.layout.ScoreLayouter
 import com.pandulapeter.campfire.guitarpro.model.Score
 import com.pandulapeter.campfire.presentation.ui.components.bounceScrollableContent
 import com.pandulapeter.campfire.presentation.ui.components.fadingTopEdge
-import com.pandulapeter.campfire.presentation.ui.dialogs.sheet.sheetContainerColor
 
 /**
  * One track of a score set in lines as wide as the sheet, one canvas to a line so that only the lines in sight are drawn. A change of
@@ -46,8 +46,8 @@ internal fun ColumnScope.ScorePage(
     contentPadding: PaddingValues,
     listState: LazyListState,
     player: ScorePlayer?,
+    background: Color,
 ) {
-    val background = sheetContainerColor()
     val colors = MaterialTheme.colorScheme
     val palette = remember(colors, background) {
         ScorePalette(ink = colors.onSurface, muted = colors.onSurfaceVariant, accent = colors.primary, background = background)

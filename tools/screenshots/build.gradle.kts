@@ -46,7 +46,7 @@ kotlin {
 // The tool is a friend of :presentation, so a shot can reach the state the screens keep internal (a list's scroll
 // position, the filter's codes) rather than the app's API being widened for a tool no build ships.
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
-    val presentation = configurations.compileClasspath.map { classpath -> classpath.files.filter { it.absolutePath.contains("/presentation/build/") } }
+    val presentation = configurations.compileClasspath.map { classpath -> classpath.files.filter { it.invariantSeparatorsPath.contains("/presentation/build/") } }
     compilerOptions.freeCompilerArgs.addAll(presentation.map { files -> files.map { "-Xfriend-paths=${it.absolutePath}" } })
 }
 
@@ -102,6 +102,8 @@ tasks.test {
     // Rewriting the goldens is asked for with a property, which a run that changed nothing else would not repeat.
     outputs.upToDateWhen { !isUpdatingGoldens }
     systemProperty("java.awt.headless", "true")
+    // Windows keeps the app's data under APPDATA rather than the home, which would be the user's own library.
+    environment.remove("APPDATA")
     systemProperty("campfire.screenshots.versionName", project.property("campfire.versionName").toString())
     systemProperty("campfire.screenshots.goldens", file("src/test/resources/goldens").absolutePath)
     systemProperty("campfire.screenshots.goldenOutput", layout.buildDirectory.dir("goldens").get().asFile.absolutePath)

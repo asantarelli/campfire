@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui.screens.progression
 
+import com.pandulapeter.campfire.presentation.ui.chords.pitches
 import com.pandulapeter.campfire.chordpro.chords.ChordNotation
 import com.pandulapeter.campfire.chordpro.progression.ProgressionChord
 import com.pandulapeter.campfire.chordpro.progression.ProgressionRhythm
@@ -59,14 +60,7 @@ internal data class ProgressionChords(
     }
 
     /** The MIDI notes of the shape or keys [chord] is drawn with, the lowest first, or of its bare notes without either. */
-    fun pitchesOf(chord: ProgressionChord): List<Int> {
-        val drawn = when (val voicing = voicingOf(chord)) {
-            is ChordVoicing.Fretted -> voicing.frets.mapIndexedNotNull { string, fret -> fret?.let { tuning?.strings?.getOrNull(string)?.plus(it) } }
-            is ChordVoicing.Keys -> listOfNotNull(voicing.bass?.let { BASS_C + it }) + voicing.notes.map { KEYS_C + it }
-            null -> emptyList()
-        }
-        return drawn.sorted().ifEmpty { chord.voicing() }
-    }
+    fun pitchesOf(chord: ProgressionChord): List<Int> = voicingOf(chord)?.pitches(tuning).orEmpty().ifEmpty { chord.voicing() }
 
     private fun voicingOf(chord: ProgressionChord): ChordVoicing? {
         val tuning = tuning ?: return null
@@ -74,11 +68,5 @@ internal data class ProgressionChords(
             voicings[chord] = practiceChord(standardName(chord), notation, tuning)?.let { selectShape(it, tuning, storedShapes).shape }
         }
         return voicings[chord]
-    }
-
-    private companion object {
-        /** The MIDI note of the C a keyboard diagram starts at, and of the one under it for a slash chord's bass. */
-        const val KEYS_C = 48
-        const val BASS_C = 36
     }
 }

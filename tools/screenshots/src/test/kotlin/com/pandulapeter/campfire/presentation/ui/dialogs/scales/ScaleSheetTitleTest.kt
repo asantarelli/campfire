@@ -11,10 +11,12 @@ package com.pandulapeter.campfire.presentation.ui.dialogs.scales
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
@@ -22,7 +24,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import com.pandulapeter.campfire.presentation.resources.Res
 import com.pandulapeter.campfire.presentation.resources.scale_dominant_diminished
 import com.pandulapeter.campfire.presentation.resources.scales_diagram
-import com.pandulapeter.campfire.presentation.resources.scales_labels_show_notes
+import com.pandulapeter.campfire.presentation.resources.scales_labels_show_degrees
 import com.pandulapeter.campfire.presentation.resources.scales_sheet_title
 import com.pandulapeter.campfire.presentation.ui.components.PINNED_SEARCH_INDEX
 import com.pandulapeter.campfire.screenshots.AppTestScope
@@ -60,6 +62,7 @@ internal class ScaleSheetTitleTest {
         val heading = onNode(hasText(title) and isHeading()).fetchSemanticsNode()
         val layout = mutableListOf<TextLayoutResult>().also { heading.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
         assertFalse(layout.isLineEllipsized(layout.lineCount - 1), "The sheet cuts \"$title\" short.")
-        onNode(hasContentDescription(string(Res.string.scales_labels_show_notes))).assertExists()
+        // The tab behind the sheet has a toggle of its own.
+        onNode(hasContentDescription(string(Res.string.scales_labels_show_degrees)) and hasAnyAncestor(isDialog())).assertExists()
     }
 }

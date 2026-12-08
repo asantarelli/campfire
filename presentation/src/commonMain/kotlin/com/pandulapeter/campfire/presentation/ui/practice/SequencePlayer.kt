@@ -71,6 +71,14 @@ internal class SequencePlayer(private val output: ScoreSoundOutput) {
         output.start(ScoreSynth(once.playback, output.sampleRate)) {}
     }
 
+    /** Sounds [pitches] once as a hand strums them, the lowest first, one right after the other. */
+    fun strum(pitches: List<Int>) {
+        stop()
+        val strikes = pitches.mapIndexed { index, pitch -> RhythmStrike(index * STRUM_STEP, STRUM_BEATS - index * STRUM_STEP, listOf(pitch)) }
+        val once = sequenceTimeline(listOf(SequenceStep(STRUM_BEATS.toInt(), strikes)), tempo = AUDITION_TEMPO, passes = 1)
+        if (once.playback.notes.isNotEmpty()) output.start(ScoreSynth(once.playback, output.sampleRate)) {}
+    }
+
     fun toggleClick() {
         isClickEnabled = !isClickEnabled
         synth?.isClickEnabled = isClickEnabled
@@ -96,6 +104,8 @@ internal class SequencePlayer(private val output: ScoreSoundOutput) {
     private companion object {
         const val MILLIS_PER_SECOND = 1000.0
         const val AUDITION_TEMPO = 60
+        const val STRUM_BEATS = 2.0
+        const val STRUM_STEP = 0.035 // Of a beat, which is a second at the audition's tempo.
     }
 }
 

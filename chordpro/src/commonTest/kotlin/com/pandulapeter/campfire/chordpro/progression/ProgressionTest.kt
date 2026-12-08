@@ -94,7 +94,25 @@ class ProgressionTest {
     }
 
     /** Enough songs of every style that every verse and chorus of its templates is among them. */
-    private fun everyTemplateSong(root: Int) = ProgressionStyle.entries.flatMap { style -> (0..40).map { ProgressionTemplates.song(style, root, random = Random(it)) } }
+    @Test
+    fun `a beginner's song has only major, minor and seventh chords with no bass of their own`() {
+        val chords = ProgressionStyle.entries
+            .flatMap { style -> (0..60).map { ProgressionTemplates.song(style, 9, random = Random(it), level = ProgressionLevel.BEGINNER) } }
+            .flatMap { it.sections }
+            .flatMap { it.steps }
+            .mapNotNull { it.chord }
+        assertTrue(chords.all { it.quality in setOf("", "m", "7") && it.bass == null })
+    }
+
+    @Test
+    fun `a style has many songs to draw up`() {
+        val songs = (0..60).map { ProgressionTemplates.song(ProgressionStyle.POP, 0, random = Random(it)) }
+        assertTrue(songs.distinct().size > 20)
+    }
+
+    private fun everyTemplateSong(root: Int) = ProgressionStyle.entries.flatMap { style ->
+        ProgressionLevel.entries.flatMap { level -> (0..60).map { ProgressionTemplates.song(style, root, random = Random(it), level = level) } }
+    }
 
     @Test
     fun `every rhythm fits its bar`() {

@@ -74,10 +74,12 @@ internal fun ScorePlaybackBar(
     listState: LazyListState,
     space: Int,
     player: ScorePlayer?,
+    isShown: Boolean,
 ) {
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
     val speed = userPreferences?.autoScrollSpeed ?: UserPreferences.DEFAULT_AUTO_SCROLL_SPEED
     var isScrolling by remember { mutableStateOf(false) }
+    LaunchedEffect(isShown) { if (!isShown) isScrolling = false }
     ScoreAutoScrollEffect(
         isRunning = isScrolling,
         listState = listState,

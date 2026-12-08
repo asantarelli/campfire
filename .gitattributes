@@ -1,0 +1,12 @@
+# This file is part of Campfire.
+# Copyright (c) Pandula Péter 2017-2026.
+# https://github.com/pandulapeter/campfire
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at
+# https://mozilla.org/MPL/2.0/.
+
+# Songs and setlists are shipped, planted in the library, and compared byte for byte by tests, so a checkout on Windows
+# keeps their line endings as committed whatever core.autocrlf says.
+*.cho text eol=lf
+*.setlist.json text eol=lf

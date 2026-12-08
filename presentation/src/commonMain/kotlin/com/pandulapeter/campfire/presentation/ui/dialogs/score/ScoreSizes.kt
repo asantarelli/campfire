@@ -28,5 +28,5 @@ internal object ScoreSizes {
     /** How wide a system is, in staff spaces, on a page [widthDp] wide where a space is [space] dp. */
     fun systemWidth(widthDp: Float, space: Int) = ((widthDp - 2 * PAGE_PADDING) / space).coerceAtLeast(MIN_SYSTEM_WIDTH)
 
-    private const val MIN_SYSTEM_WIDTH = 30f
+    private const val MIN_SYSTEM_WIDTH = 24f
 }

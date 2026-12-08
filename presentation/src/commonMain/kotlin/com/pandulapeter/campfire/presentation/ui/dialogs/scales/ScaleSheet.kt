@@ -9,6 +9,10 @@
  */
 package com.pandulapeter.campfire.presentation.ui.dialogs.scales
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.pandulapeter.campfire.presentation.resources.scales_note_positions
+import com.pandulapeter.campfire.presentation.resources.scales_note_hint
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -207,10 +211,15 @@ private fun ScaleSheetDiagram(
     val description = scaleDiagramDescription(scale, rootName, notation)
     val noteNames = remember(scale, rootName, notation) { shownScaleNoteNames(scale, rootName, notation) }
     val degrees = remember(scale) { scale.degrees.map(::displayedDegree) }
+    // The note whose places are picked out of the neck, by its place in the scale: pressing it again lets go of it.
+    var highlighted by remember(scale, rootName) { mutableStateOf<Int?>(null) }
+    val toggle = remember(scale, rootName) {
+        { note: ScaleDiagramGeometry.Fretboard.Note -> highlighted = note.degree.takeIf { it != highlighted } }
+    }
     Crossfade(
-        targetState = labels,
+        targetState = labels to highlighted,
         label = "scaleSheetLabels",
-    ) { shownLabels ->
+    ) { (shownLabels, shownHighlight) ->
         ScaleDiagram(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
@@ -223,6 +232,18 @@ private fun ScaleSheetDiagram(
                 else -> noteNames
             },
             description = description,
+            highlightedDegree = shownHighlight,
+            onNoteClicked = toggle,
+        )
+    }
+    if (geometry is ScaleDiagramGeometry.Fretboard) {
+        Text(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 16.dp, end = 16.dp),
+            text = highlighted?.let { degree -> stringResource(Res.string.scales_note_positions, noteNames[degree], geometry.notes.count { it.degree == degree }) }
+                ?: stringResource(Res.string.scales_note_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }

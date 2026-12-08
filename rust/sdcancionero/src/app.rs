@@ -250,10 +250,13 @@ impl App {
 
     fn open_song(&mut self, file_name: &str) {
         if self.is_score(file_name) {
+            self.from_setlist = None;
             return self.open_score_song(file_name);
         }
         match self.library.read_song(file_name) {
             Ok(Some(text)) => {
+                // Dropping the score stops what it was playing.
+                self.score = None;
                 self.open = Some(OpenSong::new(file_name.to_string(), &text, self.settings.prefer_flats));
                 self.from_setlist = None;
                 self.song_metronome = None;
@@ -1333,10 +1336,17 @@ impl eframe::App for App {
                     ScoreAction::None => {}
                     ScoreAction::Close => {
                         self.score = None;
-                        self.screen = Screen::Songs;
+                        self.screen = if self.from_setlist.is_some() { Screen::Setlist } else { Screen::Songs };
+                        self.from_setlist = None;
+                    }
+                    ScoreAction::Step(step) => {
+                        if let Some(index) = self.from_setlist.as_ref().map(|(_, index)| *index) {
+                            self.open_from_setlist((index as i32 + step).max(0) as usize);
+                        }
                     }
                     ScoreAction::Edit(file_name) => {
                         self.score = None;
+                        self.from_setlist = None;
                         self.tab_editor.request(Replacement::Open(file_name), &self.settings, &self.library);
                         self.open_tools(ToolTab::Tab);
                     }

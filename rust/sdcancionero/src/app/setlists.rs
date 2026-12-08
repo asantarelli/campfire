@@ -80,6 +80,22 @@ impl App {
             return;
         };
         let setlist_file = state.file_name.clone();
+        let count = state.setlist.songs.len();
+        if self.is_score(&entry.file) {
+            // A score is a page of the repertoire too, with the way to the songs beside it.
+            let previous = self.score.take();
+            self.open_score_song(&entry.file);
+            match &mut self.score {
+                Some(view) => {
+                    view.setlist_position = Some((index, count));
+                    self.from_setlist = Some((setlist_file, index));
+                    self.open = None;
+                    self.song_metronome = None;
+                }
+                None => self.score = previous,
+            }
+            return;
+        }
         self.open_song(&entry.file);
         let flats = self.settings.prefer_flats;
         if let Some(open) = &mut self.open {

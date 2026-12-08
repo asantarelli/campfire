@@ -56,6 +56,7 @@ private fun tabKeyAction(event: KeyEvent, controller: TabEditorController, onPla
         Key.Minus, Key.NumPadSubtract -> ({ controller.stepFigure(-1) })
         Key.Period, Key.NumPadDot -> ({ controller.toggleDot() })
         Key.R -> ({ controller.edit { it.rest() } })
+        Key.Insert -> ({ controller.edit { it.insert() } })
         Key.Delete, Key.Backspace -> ({ controller.edit { it.erase() } })
         Key.Spacebar -> onPlay
         else -> null

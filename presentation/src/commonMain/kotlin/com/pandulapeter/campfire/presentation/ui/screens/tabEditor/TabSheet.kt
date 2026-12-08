@@ -72,8 +72,10 @@ internal fun TabSheet(
     }
     val textMeasurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.bodyMedium
+    // A phone's page takes a smaller staff, so that a measure of short notes fits across it.
+    val staffSpace = if (maxWidth < NARROW_SHEET_WIDTH) NARROW_TAB_SPACE else TAB_SPACE
     val layout = remember(score, trackIndex, maxWidth) {
-        val options = LayoutOptions(width = ScoreSizes.systemWidth(maxWidth.value, TAB_SPACE), showNotation = false)
+        val options = LayoutOptions(width = ScoreSizes.systemWidth(maxWidth.value, staffSpace), showNotation = false)
         ScoreLayouter.layout(score = score, trackIndex = trackIndex, options = options)
     }
     val listState = rememberLazyListState()
@@ -97,16 +99,16 @@ internal fun TabSheet(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height((pitch * TAB_SPACE).dp)
+                    .height((pitch * staffSpace).dp)
                     .padding(horizontal = ScoreSizes.PAGE_PADDING.dp)
-                    .pointerInput(Unit) {
+                    .pointerInput(staffSpace) {
                         detectTapGestures { offset ->
-                            val space = TAB_SPACE.dp.toPx()
+                            val space = staffSpace.dp.toPx()
                             tabTargetOf(shown, offset.x / space, shown.top + offset.y / space)?.let { select(it) }
                         }
                     },
             ) {
-                val space = TAB_SPACE.dp.toPx()
+                val space = staffSpace.dp.toPx()
                 drawScoreSystem(system = system, space = space, palette = palette, textMeasurer = textMeasurer, textStyle = textStyle)
                 val playing = heard()
                 if (playing == null) {
@@ -142,6 +144,8 @@ private fun DrawScope.drawEditCursor(system: ScoreSystem, cursor: EditCursor, sp
 
 /** How many dp a staff space of the sheet takes: large enough for a finger to find a string. */
 private const val TAB_SPACE = 12
+private const val NARROW_TAB_SPACE = 10
+private val NARROW_SHEET_WIDTH = 480.dp
 private const val MARK_HALF_WIDTH = 1.1f
 private const val MARK_HALF_HEIGHT = 0.8f
 private const val BAND_ALPHA = 0.14f

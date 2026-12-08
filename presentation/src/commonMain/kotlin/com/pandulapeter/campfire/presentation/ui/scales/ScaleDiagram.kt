@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.campfire.presentation.ui.scales
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -38,6 +40,8 @@ import kotlin.math.min
  * as a chord diagram is ([com.pandulapeter.campfire.presentation.ui.chords.ChordDiagram]) with the root in the second
  * accent color. It is one node to a screen reader, [description] saying what a dot per note would only list.
  *
+ * @param highlightedDegree The note of the scale picked out of the neck, every other one faded, or null.
+ * @param onNoteClicked Told the dot pressed on a neck, null where the dots are only read.
  * @param labels What each of the scale's notes is labelled with inside its dot, by its place in the scale (its degree
  *   or its name), or null for none, as the small diagrams of the Scales tab are drawn. Fret numbers come with them.
  */
@@ -47,6 +51,8 @@ internal fun ScaleDiagram(
     geometry: ScaleDiagramGeometry,
     labels: List<String>?,
     description: String,
+    highlightedDegree: Int? = null,
+    onNoteClicked: ((ScaleDiagramGeometry.Fretboard.Note) -> Unit)? = null,
 ) {
     val lineColor = MaterialTheme.colorScheme.onSurface
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -57,9 +63,20 @@ internal fun ScaleDiagram(
     Spacer(
         modifier = modifier
             .semantics { contentDescription = description }
+            .then(
+                if (onNoteClicked == null || geometry !is ScaleDiagramGeometry.Fretboard) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(geometry, labels == null, onNoteClicked) {
+                        detectTapGestures { press ->
+                            scaleNoteAt(geometry, size.width.toFloat(), size.height.toFloat(), labels != null, press.x, press.y)?.let(onNoteClicked)
+                        }
+                    }
+                },
+            )
             .drawBehind {
                 when (geometry) {
-                    is ScaleDiagramGeometry.Fretboard -> drawFretboard(geometry, labels, lineColor, mutedColor, rootColor, backgroundColor, textMeasurer, fontFamily)
+                    is ScaleDiagramGeometry.Fretboard -> drawFretboard(geometry, labels, highlightedDegree, lineColor, mutedColor, rootColor, backgroundColor, textMeasurer, fontFamily)
                     is ScaleDiagramGeometry.Keyboard -> drawChordDiagram(
                         geometry = geometry.keyboard,
                         area = size,
@@ -85,6 +102,7 @@ internal fun ScaleDiagram(
 private fun DrawScope.drawFretboard(
     geometry: ScaleDiagramGeometry.Fretboard,
     labels: List<String>?,
+    highlightedDegree: Int?,
     lineColor: Color,
     mutedColor: Color,
     rootColor: Color,
@@ -156,14 +174,16 @@ private fun DrawScope.drawFretboard(
     }
     geometry.notes.forEach { note ->
         val dotCenter = Offset(center(note.fret), y(note.row))
-        val color = if (note.isRoot) rootColor else lineColor
+        // With a note picked out, the others step back into the neck and its own places are what is left to read.
+        val isFaded = highlightedDegree != null && note.degree != highlightedDegree
+        val color = (if (note.isRoot) rootColor else lineColor).let { if (isFaded) it.copy(alpha = FADED_ALPHA) else it }
         val isOpen = note.fret == geometry.stringStarts[note.row]
         if (isOpen) {
             drawCircle(color, radius = radius - thin / 2f, center = dotCenter, style = Stroke(thin * RING_WIDTH))
         } else {
             drawCircle(color, radius = radius, center = dotCenter)
         }
-        labels?.getOrNull(note.degree)?.let { text ->
+        labels?.getOrNull(note.degree)?.takeUnless { isFaded }?.let { text ->
             val layout = label(text, if (isOpen) color else backgroundColor)
             drawText(layout, topLeft = Offset(dotCenter.x - layout.size.width / 2f, dotCenter.y - layout.size.height / 2f))
         }
@@ -177,9 +197,10 @@ private fun DrawScope.drawFretboard(
 }
 
 /** How wide the column of open notes left of the nut is, in frets: room for a ring, and no more. */
-private const val OPEN_COLUMN = 0.62f
+internal const val OPEN_COLUMN = 0.62f
 /** How tall the band of fret numbers under the neck is, in frets. */
-private const val NUMBERS_BAND = 0.62f
+internal const val NUMBERS_BAND = 0.62f
+private const val FADED_ALPHA = 0.16f
 private const val NUMBER_TEXT = 0.44f
 private const val LINE_WIDTH = 0.06f
 private const val NUT_WIDTH = 3f

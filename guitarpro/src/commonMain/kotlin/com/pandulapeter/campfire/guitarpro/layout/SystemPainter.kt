@@ -19,6 +19,7 @@ import com.pandulapeter.campfire.guitarpro.draw.moved
 import com.pandulapeter.campfire.guitarpro.draw.textOf
 import com.pandulapeter.campfire.guitarpro.model.MeasureHeader
 import kotlin.math.max
+import kotlin.math.min
 
 /** One system of a track: the staves with their lines, clef and bar lines, and the measures between the bar lines. */
 internal class SystemPainter(private val context: LayoutContext) {
@@ -48,7 +49,12 @@ internal class SystemPainter(private val context: LayoutContext) {
         val fixed = prefix + plan.measures.sumOf { measureExtra(score, it).toDouble() }.toFloat()
         val bodies = plan.measures.sumOf { context.plans[it].body.toDouble() }.toFloat()
         val rawStretch = if (bodies <= 0f) 1f else (right - fixed) / bodies
-        val stretch = if (isLast) rawStretch.coerceIn(1f, 1.4f) else max(rawStretch, 1f)
+        // Under one only where a single measure is wider than the page, which is squeezed into it rather than cut off.
+        val stretch = when {
+            rawStretch < 1f -> max(rawStretch, MIN_STRETCH)
+            isLast -> min(rawStretch, 1.4f)
+            else -> rawStretch
+        }
 
         var x = prefix
         val spans = mutableListOf<MeasureSpan>()

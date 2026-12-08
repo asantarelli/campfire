@@ -18,6 +18,7 @@ import com.pandulapeter.campfire.guitarpro.draw.Tone
 import com.pandulapeter.campfire.guitarpro.draw.arc
 import com.pandulapeter.campfire.guitarpro.draw.bezier
 import com.pandulapeter.campfire.guitarpro.draw.dot
+import com.pandulapeter.campfire.guitarpro.draw.moved
 import com.pandulapeter.campfire.guitarpro.draw.polygonOf
 import com.pandulapeter.campfire.guitarpro.draw.textOf
 import com.pandulapeter.campfire.guitarpro.model.BeatStatus
@@ -47,6 +48,8 @@ internal class TabPainter(private val options: LayoutOptions) {
         for (column in columns) {
             serial++
             pending.entries.removeAll { it.value.third + 1 < serial }
+            // The staff draws the rests where there is one; on the tablature alone they are set across its strings.
+            if (!options.showNotation && column.beat.status == BeatStatus.REST) rest(draws, column, staves)
             for (note in column.beat.notes) {
                 if (note.string > staves.strings) continue
                 val y = staves.stringY(note.string)
@@ -61,6 +64,15 @@ internal class TabPainter(private val options: LayoutOptions) {
                 join(draws, note, Place(column.x, y, staves.system, note.fret))
                 marks(draws, note, column.x, y, staves)
             }
+        }
+    }
+
+    private fun rest(draws: MutableList<Draw>, column: Column, staves: Staves) {
+        // The rest's own shape is four spaces tall, as a staff of five lines is.
+        val top = (staves.tabTop + staves.tabBottom) / 2f - 2f
+        draws += Glyphs.rest(column.x, column.beat.duration.value).map { it.moved(0f, top) }
+        if (column.beat.duration.isDotted) {
+            draws += dot(column.x + 0.9f, top + 1.4f, 0.17f)
         }
     }
 

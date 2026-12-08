@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import com.pandulapeter.campfire.guitarpro.editing.ScoreEditing
 import com.pandulapeter.campfire.guitarpro.model.BeatStatus
 import com.pandulapeter.campfire.presentation.localization.stringResource
 import com.pandulapeter.campfire.presentation.resources.Res
+import com.pandulapeter.campfire.presentation.resources.ic_add
 import com.pandulapeter.campfire.presentation.resources.ic_delete
 import com.pandulapeter.campfire.presentation.resources.ic_next
 import com.pandulapeter.campfire.presentation.resources.ic_previous
@@ -41,10 +43,15 @@ import com.pandulapeter.campfire.presentation.resources.tab_editor_figure_quarte
 import com.pandulapeter.campfire.presentation.resources.tab_editor_figure_sixteenth
 import com.pandulapeter.campfire.presentation.resources.tab_editor_figure_thirty_second
 import com.pandulapeter.campfire.presentation.resources.tab_editor_figure_whole
+import com.pandulapeter.campfire.presentation.resources.tab_editor_insert
 import com.pandulapeter.campfire.presentation.resources.tab_editor_measure
 import com.pandulapeter.campfire.presentation.resources.tab_editor_next
 import com.pandulapeter.campfire.presentation.resources.tab_editor_previous
 import com.pandulapeter.campfire.presentation.resources.tab_editor_remove_measure
+import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_close
+import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_close_remove
+import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open
+import com.pandulapeter.campfire.presentation.resources.tab_editor_repeat_open_remove
 import com.pandulapeter.campfire.presentation.resources.tab_editor_rest
 import com.pandulapeter.campfire.presentation.ui.components.controls.PickerChip
 import com.pandulapeter.campfire.presentation.ui.components.controls.SelectableChip
@@ -62,7 +69,8 @@ internal fun TabEditorTools(
     onChord: () -> Unit,
 ) = FlowRow(
     modifier = modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    // Closer together on a narrow page, where the second row would otherwise break into a third.
+    horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 4.dp else 8.dp, Alignment.CenterHorizontally),
     verticalArrangement = Arrangement.spacedBy(4.dp),
     itemVerticalAlignment = Alignment.CenterVertically,
 ) {
@@ -84,6 +92,9 @@ internal fun TabEditorTools(
     }
     ToolChip(label = stringResource(Res.string.tab_editor_rest), isSelected = editing.beat.status == BeatStatus.REST) {
         controller.edit { it.rest() }
+    }
+    IconButton(onClick = { controller.edit { it.insert() } }) {
+        Icon(painter = painterResource(Res.drawable.ic_add), contentDescription = stringResource(Res.string.tab_editor_insert))
     }
     ToolChip(label = editing.beat.chord ?: stringResource(Res.string.tab_editor_chord), isSelected = editing.beat.chord != null, onClick = onChord)
     IconButton(onClick = { controller.edit { it.erase() } }, enabled = editing.beat.notes.any { it.string == editing.cursor.string }) {
@@ -110,8 +121,30 @@ private fun MeasureMenu(editing: ScoreEditing, controller: TabEditorController, 
             text = { Text(stringResource(Res.string.tab_editor_remove_measure)) },
             onClick = { select { controller.edit { it.removeMeasure() } } },
         )
+        HorizontalDivider()
+        val header = editing.score.headers[editing.cursor.measure]
+        DropdownMenuItem(
+            text = { Text(stringResource(if (header.isRepeatOpen) Res.string.tab_editor_repeat_open_remove else Res.string.tab_editor_repeat_open)) },
+            onClick = { select { controller.edit { it.toggleRepeatOpen() } } },
+        )
+        REPEAT_CHOICES.forEach { times ->
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.tab_editor_repeat_close, times)) },
+                enabled = header.repeatClose != times,
+                onClick = { select { controller.edit { it.repeatClose(times) } } },
+            )
+        }
+        if (header.repeatClose > -1) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.tab_editor_repeat_close_remove)) },
+                onClick = { select { controller.edit { it.repeatClose(0) } } },
+            )
+        }
     }
 }
+
+/** The numbers of times a repeat is offered to be played. */
+private val REPEAT_CHOICES = listOf(2, 3, 4)
 
 @Composable
 private fun ToolChip(label: String, isSelected: Boolean, onClick: () -> Unit) = SelectableChip(

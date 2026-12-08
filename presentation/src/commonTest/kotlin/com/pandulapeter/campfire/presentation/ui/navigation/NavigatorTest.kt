@@ -84,14 +84,22 @@ class NavigatorTest {
     }
 
     @Test
-    fun `a song that holds a score opens its score instead of a page, however it is reached`() = runTest {
+    fun `a song that holds a score opens its score instead of a page, outside a setlist`() = runTest {
         val navigator = navigator(backgroundScope)
         scoreFileNames += "score.cho"
         navigator.openSong(song("score.cho"))
-        navigator.openSongInSetlist(setlist("set.setlist.json", "a.cho", "score.cho"), song("score.cho"))
         navigator.openImportedSong("score.cho")
-        assertEquals(listOf("score.cho", "score.cho", "score.cho"), openedScores)
+        assertEquals(listOf("score.cho", "score.cho"), openedScores)
         assertEquals(listOf<CampfireDestination>(CampfireDestination.Songs), navigator.backStack.toList())
+    }
+
+    @Test
+    fun `a score of a setlist opens as a page of it`() = runTest {
+        val navigator = navigator(backgroundScope)
+        scoreFileNames += "score.cho"
+        navigator.openSongInSetlist(setlist("set.setlist.json", "a.cho", "score.cho"), song("score.cho"))
+        assertEquals(emptyList(), openedScores)
+        assertEquals("score.cho", navigator.currentSongFileName(navigator.backStack.last() as CampfireDestination.SongDetails))
     }
 
     @Test
