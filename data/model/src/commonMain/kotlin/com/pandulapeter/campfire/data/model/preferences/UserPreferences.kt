@@ -229,6 +229,11 @@ data class UserPreferences(
      * exported or synced.
      */
     val demoLibraryContentHashes: Map<String, String> = emptyMap(),
+    /**
+     * The folder of this device whose audio files the songs are played along with, as the platform names it (a path, or a tree
+     * address on Android); empty for none. A device's own, so it is neither exported nor synced.
+     */
+    val audioFolder: String = "",
     /** The service the song's listen button looks the song up on. */
     val musicSearchService: MusicSearchService = MusicSearchService.YOUTUBE,
     /** How many columns a song is set in, [AUTOMATIC_SONG_COLUMNS] leaving that to the width of the window. */

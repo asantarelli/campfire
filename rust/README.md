@@ -32,6 +32,9 @@ así que se puede pasar de una a otra con un zip.
   reproduce. Importa archivos `.gp3`, `.gp4`, `.gp5`, `.gpx` (Guitar Pro 6), `.gp` (7 y 8) y MIDI (`.mid`); los tres
   últimos se guardan convertidos al formato de Guitar Pro 5.
 - **Escuchar:** busca la canción en YouTube, YouTube Music o Spotify, en el navegador.
+- **Audio de las canciones:** con una carpeta de audios elegida en la configuración, la canción que tiene su pista
+  («Artista - Título.mp3», o la elegida en el menú **Audio**) la reproduce debajo, más lenta sin cambiar el tono y
+  repitiendo una parte. Necesita [VLC](https://www.videolan.org) instalado.
 - **Zip:** importar y exportar la biblioteca completa.
 - **PDF:** exportar una canción, una partitura o un repertorio entero (cada canción en su página y en el tono del repertorio),
   e importar un PDF con texto, que se convierte a canción con sus acordes sobre la letra. Una hoja escaneada no tiene texto.

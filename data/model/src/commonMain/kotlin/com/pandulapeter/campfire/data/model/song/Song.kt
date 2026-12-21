@@ -86,6 +86,8 @@ data class Song(
      * as a staff and a tablature instead of a page of chords (see `ScoreSongText`).
      */
     val isScore: Boolean = false,
+    /** The name of the audio file the song declares (`{meta: audio}`), null where it declares none and it is found by name. */
+    val audio: String? = null,
 ) {
 
     companion object {

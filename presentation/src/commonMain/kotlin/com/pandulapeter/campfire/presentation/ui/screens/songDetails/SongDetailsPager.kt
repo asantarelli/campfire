@@ -93,6 +93,7 @@ internal fun SongDetailsPager(
     isTunerEnabled: Boolean,
     isTunerSheetShown: Boolean,
     isMetronomePanelShown: Boolean,
+    hasBackingTrack: Boolean,
     isBeatFlashEnabled: Boolean,
     canPage: Boolean,
     settledWidth: Dp,
@@ -199,6 +200,7 @@ internal fun SongDetailsPager(
         scrollState = currentPageScrollState().takeUnless { isScorePage },
         end = stepButtonsEnd,
         bottom = stepButtonsBottom + STEP_BUTTON_SIZE + STEP_BUTTON_GAP,
+        isExternalPlayerShown = !hasBackingTrack,
     )
 }
 

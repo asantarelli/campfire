@@ -147,8 +147,10 @@ variedad y con nivel. Queda por definir «importar canciones editadas en Cancion
    tablatura; en un repertorio, la partitura es una página más desde la 5.10.1.
 2. **Ideas cortas (hecho):** tocar una nota de una escala y ver todos sus lugares en el mástil; escuchar un acorde al
    tocar su diagrama en la hoja del acorde.
-3. **Reproductor externo:** probar los botones con Spotify premium, VLC y Poweramp, y buscar alternativas para
-   **Escuchar**. Depende de las pruebas en el teléfono.
+3. **Reproductor de pistas (hecho, 6.1.0), en las dos versiones:** en lugar de manejar reproductores ajenos, la app
+   toca la pista de cada canción desde una carpeta de audios del dispositivo («Artista - Título.mp3», o la que diga
+   `{meta: audio …}`), con pausa, velocidad sin cambiar el tono y repetición de A a B. En Windows usa VLC sin ventana;
+   en Android, el reproductor del sistema. Probada y aprobada.
 4. **Más formatos Guitar Pro (hecho, 5.10.3):** se leen `.gpx` (6) y `.gp` (7 y 8) en las dos versiones, y se guardan
    convertidos a `.gp5`. Quedan afuera la tercera y la cuarta voz, el segundo pentagrama, las cuerdas después de la
    séptima, los saltos, el doble puntillo y el sonido. Se contrastó con los archivos de prueba de alphaTab, que no van

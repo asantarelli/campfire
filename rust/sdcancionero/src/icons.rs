@@ -25,6 +25,7 @@ pub const LISTEN: &str = "\u{E7F6}";
 pub const RESTART: &str = "\u{E892}";
 pub const PLAY_PAUSE: &str = "\u{E768}\u{E769}";
 pub const PLAY: &str = "\u{E768}";
+pub const PAUSE: &str = "\u{E769}";
 pub const STOP: &str = "\u{E71A}";
 
 /// The words of a button with its picture in front, or the words alone where there is no font for it.

@@ -81,6 +81,11 @@ The `expect` declarations and the interfaces the platform shells provide.
   second ahead; `heardFrame` is the device's position, which the cursor follows. null on iOS and the web. It takes no audio
   focus: the metronome's click owns that.
 
+### `BackingTrackPlayer.kt` and `AudioFolder.kt`
+
+- The player and the folder of a song's audio (`ui/backingTrack`), null on iOS and the web. Android reads the folder
+  through the storage access framework (a persisted grant, no storage permission) and takes the audio focus to play.
+
 ### The platform's side
 
 - `MetronomeNotifier` (`BackgroundMetronome.kt`) is provided like `SyncNotifier`, and only told a click ended once it

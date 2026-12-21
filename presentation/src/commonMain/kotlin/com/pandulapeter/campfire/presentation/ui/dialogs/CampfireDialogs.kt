@@ -40,6 +40,7 @@ import com.pandulapeter.campfire.presentation.ui.dialogs.pickers.SongPicker
 import com.pandulapeter.campfire.presentation.ui.dialogs.labels.SelectionLanguagesSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.labels.SelectionTagsSheet
 import com.pandulapeter.campfire.presentation.ui.dialogs.labels.SongLanguagesDialog
+import com.pandulapeter.campfire.presentation.ui.dialogs.pickers.SongAudioPicker
 import com.pandulapeter.campfire.presentation.ui.dialogs.labels.SongTagsDialog
 import com.pandulapeter.campfire.presentation.ui.dialogs.forms.NewSongDialog
 import com.pandulapeter.campfire.presentation.ui.dialogs.forms.SetlistDatePickerSheet
@@ -318,6 +319,11 @@ private fun CampfireDialog(
         )
 
         is DialogType.SongLinks -> SongLinksDialog(
+            viewModel = viewModel,
+            dialog = dialog,
+        )
+
+        is DialogType.SongAudio -> SongAudioPicker(
             viewModel = viewModel,
             dialog = dialog,
         )

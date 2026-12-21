@@ -10,6 +10,7 @@
 //!
 //! It depends on no interface and on no file system, so every part of it is tested with plain text.
 
+pub mod audio;
 pub mod chord;
 pub mod chord_names;
 pub mod convert;

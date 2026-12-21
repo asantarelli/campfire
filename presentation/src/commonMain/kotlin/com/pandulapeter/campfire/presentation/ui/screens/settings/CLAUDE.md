@@ -24,7 +24,7 @@ as do the wide layout's pages.
   written in the picked notation, never in the language.
 - **Song view** (after Display, leaving with the Songs switch too): the number of columns (Auto, 1 to 4), where the
   chord diagrams are pinned (in the song, top, right; off with the chords or their diagrams), and which service the
-  listen button searches.
+  listen button searches. The folder of the songs' audio files is here too (`ui/backingTrack`).
 - **Library**: Sync, Import and export, then On this device last, since its rows can't be undone. Deleting the library
   goes through `DeleteLibraryDialog`, which wants `DELETE` typed in every language (into a capitalizing field).
 - **Features**: Playing switches first, in the navigation's tab order (songs, setlists, metronome, tuner, chords, chord

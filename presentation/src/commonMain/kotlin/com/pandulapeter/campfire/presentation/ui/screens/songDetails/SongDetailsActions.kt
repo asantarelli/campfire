@@ -44,6 +44,8 @@ import com.pandulapeter.campfire.presentation.ui.components.actions.SongActionHa
 import com.pandulapeter.campfire.presentation.ui.components.actions.SongActions
 import com.pandulapeter.campfire.presentation.ui.components.menu.overlappingAction
 import com.pandulapeter.campfire.presentation.ui.components.actions.setlistAssignmentsAction
+import com.pandulapeter.campfire.presentation.ui.backingTrack.chooseAudioAction
+import com.pandulapeter.campfire.presentation.ui.dialogs.DialogType
 import com.pandulapeter.campfire.presentation.ui.tuner.tunerAction
 
 /**
@@ -158,6 +160,11 @@ internal fun RowScope.SongDetailsActions(
                         )
                     },
                     tunerAction,
+                    if (isReadOnly || userPreferences?.audioFolder.isNullOrEmpty()) {
+                        null
+                    } else {
+                        chooseAudioAction(onClick = { viewModel.dialogHost.showDialog(DialogType.SongAudio(song)) })
+                    },
                     if (showsListenInBar) null else listenToSongAction(song = song, service = musicSearchService, urlOpener = urlOpener),
                 )
             },

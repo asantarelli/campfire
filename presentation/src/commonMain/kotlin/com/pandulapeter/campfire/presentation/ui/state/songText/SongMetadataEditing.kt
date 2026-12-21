@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.campfire.presentation.ui.state.songText
 
+import com.pandulapeter.campfire.chordpro.edit.ChordProAudio
 import com.pandulapeter.campfire.chordpro.edit.ChordProLinks
 import com.pandulapeter.campfire.chordpro.edit.ChordProLanguages
 import com.pandulapeter.campfire.chordpro.edit.ChordProCoverArt
@@ -170,6 +171,11 @@ internal class SongMetadataEditing(
      */
     fun setSongCoverArt(target: SongEditTarget, url: String?) = editSong(target) { text ->
         ChordProCoverArt.set(text, url)
+    }
+
+    /** Makes [fileName] the audio the song is played along with, or leaves it to be found by name for null. */
+    fun setSongAudio(songFileName: String, fileName: String?) = editSong(SongEditTarget.File(songFileName)) { text ->
+        ChordProAudio.set(text, fileName)
     }
 
     /**

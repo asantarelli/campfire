@@ -188,6 +188,9 @@ sealed interface DialogType {
     ) : SongEdit
     /** A snapshot of the links offered by the overflow menu's link editor. */
     data class SongLinks(override val song: Song, val links: List<ChordProLink>, override val target: SongEditTarget) : SongEdit
+    /** The files of the audio folder, to pick the one [song] is played along with. */
+    data class SongAudio(val song: Song) : DialogType
+
     /** Opened from the same menu, and asking about every language at once rather than one at a time. */
     data class SongLanguages(override val song: Song, override val target: SongEditTarget) : SongEdit
 

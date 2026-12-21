@@ -15,7 +15,7 @@
 - What travels where: `chordVoicings`, `tagColors`, and the per-song transpositions, tempos, capos, and `beatLevels`
   sync through `preferences.json` but are never exported. `tagColors` are never pruned when a tag's last song goes.
   Local only: `instrument`/`tunings`, `foldedSections` (one reader's choice), `tunerSettings`, `seenWhatsNewVersions`,
-  `isOnboardingPending` (default false so old installations are never sent through onboarding), and
+  `audioFolder` (a path of this device), `isOnboardingPending` (default false so old installations are never sent through onboarding), and
   `demoLibraryContentHashes` (sync uses it to prefer the cloud's copy of an untouched demo file). Song filters are never
   stored (`SongFilter` in `:domain:api`).
 - `instrument` ids are the tuner's standard tuning ids and, for the five with shapes, `:chordpro`'s; `ofTuningId`

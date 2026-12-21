@@ -116,6 +116,8 @@ pub struct Settings {
     pub neck_attempts: u32,
     pub study_hits: u32,
     pub study_attempts: u32,
+    /// The folder of the audio files the songs are played along with, empty for none.
+    pub audio_folder: String,
 }
 
 impl Default for Settings {
@@ -142,6 +144,7 @@ impl Default for Settings {
             neck_attempts: 0,
             study_hits: 0,
             study_attempts: 0,
+            audio_folder: String::new(),
         }
     }
 }
@@ -213,6 +216,7 @@ impl Settings {
             neck_attempts: count("neckAttempts"),
             study_hits: count("studyHits"),
             study_attempts: count("studyAttempts"),
+            audio_folder: object.get("audioFolder").and_then(Value::as_str).unwrap_or_default().to_string(),
         })
     }
 
@@ -240,6 +244,7 @@ impl Settings {
         object.insert("neckAttempts".into(), Value::from(self.neck_attempts));
         object.insert("studyHits".into(), Value::from(self.study_hits));
         object.insert("studyAttempts".into(), Value::from(self.study_attempts));
+        object.insert("audioFolder".into(), Value::from(self.audio_folder.clone()));
         object.insert("instrument".into(), Value::from(if self.instrument == Instrument::Ukulele { "ukulele" } else { "guitar" }));
         serde_json::to_string_pretty(&Value::Object(object)).expect("a JSON value always serializes")
     }
@@ -273,6 +278,7 @@ mod tests {
             neck_attempts: 20,
             study_hits: 3,
             study_attempts: 4,
+            audio_folder: r"D:\Pistas".into(),
         };
         assert_eq!(Settings::decode(&settings.encode()), Some(settings));
     }

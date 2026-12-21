@@ -69,7 +69,8 @@ import org.jetbrains.compose.resources.painterResource
  * song that has something to scroll to, and stop by themselves when anything else moves the song, when it reaches its
  * end and when the page changes (see [AutoScrollEffect]).
  *
- * [bottom] is where the column of buttons ends, above the step button that is the last of that strip.
+ * [bottom] is where the column of buttons ends, above the step button that is the last of that strip. The buttons of the
+ * device's music player leave ([isExternalPlayerShown]) where the song has a track of its own, whose bar is under the pages.
  */
 @Composable
 internal fun BoxScope.AutoScrollControls(
@@ -77,6 +78,7 @@ internal fun BoxScope.AutoScrollControls(
     scrollState: ScrollState?,
     end: Dp,
     bottom: Dp,
+    isExternalPlayerShown: Boolean,
 ) {
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
     val speed = userPreferences?.autoScrollSpeed ?: UserPreferences.DEFAULT_AUTO_SCROLL_SPEED
@@ -90,7 +92,7 @@ internal fun BoxScope.AutoScrollControls(
         onFinished = { isRunning = false },
     )
     val hasSomethingToScroll = (scrollState?.maxValue ?: 0) > 0
-    val externalPlayer = rememberExternalPlayerControl()
+    val externalPlayer = rememberExternalPlayerControl()?.takeIf { isExternalPlayerShown }
     AnimatedVisibility(
         modifier = Modifier.align(Alignment.BottomEnd).padding(end = end, bottom = bottom),
         visible = hasSomethingToScroll || isRunning || externalPlayer != null,

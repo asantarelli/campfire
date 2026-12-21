@@ -153,6 +153,10 @@ internal fun SongReadingSection(
         )
     }
     ExternalPlayerSettings()
+    AudioFolderSettings(
+        folder = userPreferences?.audioFolder.orEmpty(),
+        onFolderChanged = viewModel.preferencesController::setAudioFolder,
+    )
     SettingsSubsection(
         title = stringResource(Res.string.settings_music_search),
         description = stringResource(Res.string.settings_music_search_description),

@@ -32,6 +32,9 @@ Only these, all in `:data:source:remote:implementation`, the only module that ma
   iOS a device-bound Keychain item, `FileStorage.keepOutOfDeviceBackup`, and the share inbox's own exclusion). A launch
   with no preferences document forgets any credentials it finds, since the iOS Keychain outlives an uninstall.
 
+The desktop also speaks to the VLC it starts for a song's audio over this computer's own loopback address
+(`:presentation`, `ui/backingTrack`); nothing of that leaves the computer.
+
 ## Architecture
 
 Strict `api` / `implementation` split at every layer. Only `:app:*` modules see implementations; everything else
@@ -176,6 +179,9 @@ One line each; the detail is in the file named (`ui/` = `presentation/src/common
 - The tablature editor (a tool of its own) writes a score of tracks on a neck, plays it, and saves it as a score song;
   an imported score opens as a copy, never to be written over: `ui/screens/tabEditor`, `guitarpro`.
 - The tuner asks for the microphone only on a tap, listens only while on screen, keeps nothing: `ui/tuner`.
+- A song's audio (a file of a folder the device names, found as `Artist - Title` or by `{meta: audio}`) plays inside
+  the app, through Android's player or a VLC without a window, slower at the same pitch and with a stretch repeated:
+  `ui/backingTrack`.
 - The demo library (two songs, one setlist) is planted once on a fresh install through the import: `ui/firstRun`.
 - Under three songs, the songs list ends in a hint on pasting from a website and importing another app's songs:
   `ui/screens/songs`.

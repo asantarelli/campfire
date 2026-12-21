@@ -14,6 +14,7 @@
 mod academy;
 mod app;
 mod audio;
+mod backing;
 mod diagnostics;
 mod diagram;
 mod editor;

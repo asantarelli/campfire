@@ -188,6 +188,8 @@ internal class PreferencesController(
 
     fun setLanguageSortingMode(value: UserPreferences.LabelSortingMode) = changeUserPreferences { copy(languageSortingMode = value) }
 
+    fun setAudioFolder(value: String) = changeUserPreferences { copy(audioFolder = value) }
+
     fun setMusicSearchService(value: UserPreferences.MusicSearchService) = changeUserPreferences { copy(musicSearchService = value) }
 
     fun setSongColumns(value: Int) = changeUserPreferences {

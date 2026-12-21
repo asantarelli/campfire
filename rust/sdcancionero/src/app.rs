@@ -28,6 +28,7 @@ use crate::tab::{Replacement, TabEditor, TabEvent};
 use crate::tools::{self, SongMetronome, SongTiming, ToolTab, Tools};
 use crate::tree::Tree;
 
+mod backing;
 mod print;
 mod setlists;
 use setlists::{SetlistState, SongsTab};
@@ -124,6 +125,9 @@ pub struct App {
     tree: Tree,
     tab_editor: TabEditor,
     song_metronome: Option<SongMetronome>,
+    backing: crate::backing::Backing,
+    /// What is typed to narrow the menu of audio files.
+    audio_search: String,
     songs_tab: SongsTab,
     setlists: Vec<(String, library::Setlist)>,
     new_setlist_title: String,
@@ -154,6 +158,7 @@ impl App {
         let settings_path = Settings::path_for(&root);
         let library = Library::open(&root).unwrap_or_else(|error| panic!("No se pudo abrir la biblioteca en {}: {error}", root.display()));
         let settings = Settings::load(&settings_path);
+        let backing = crate::backing::Backing::new(&settings.audio_folder);
         let tab_editor = TabEditor::new(settings_path.with_file_name("tab-draft.json"));
         let mut app = App {
             library,
@@ -168,6 +173,8 @@ impl App {
             tree: Tree::default(),
             tab_editor,
             song_metronome: None,
+            backing,
+            audio_search: String::new(),
             songs_tab: SongsTab::Songs,
             setlists: Vec::new(),
             new_setlist_title: String::new(),
@@ -261,6 +268,7 @@ impl App {
                 // Dropping the score stops what it was playing.
                 self.score = None;
                 self.open = Some(OpenSong::new(file_name.to_string(), &text, self.settings.prefer_flats));
+                self.backing.list(&self.settings.audio_folder);
                 self.from_setlist = None;
                 self.song_metronome = None;
                 self.screen = Screen::Song;
@@ -906,6 +914,7 @@ impl App {
         let mut toggle_scroll = false;
         let mut changed_settings = false;
         let speed = self.settings.autoscroll_speed;
+        let (semitones, is_auto_scrolling) = (open.transposition, open.is_auto_scrolling);
         ui.horizontal_wrapped(|ui| {
             if ui.button("← Canciones").clicked() {
                 leave = true;
@@ -935,7 +944,7 @@ impl App {
             }
             ui.separator();
             ui.menu_button(icons::label(icons::LISTEN, "Escuchar ▾"), |ui| {
-                let query = listen::search_query(&title, open.shown.metadata.artist.as_deref());
+                let query = listen::search_query(&title, artist.as_deref());
                 for service in Service::ALL {
                     if ui.button(service.name()).on_hover_text("Busca la canción en el navegador").clicked() {
                         ui.ctx().open_url(egui::OpenUrl::new_tab(service.search_url(&query)));
@@ -943,11 +952,15 @@ impl App {
                     }
                 }
             });
-            if ui.button(icons::label(icons::RESTART, "Inicio")).on_hover_text("Volver al inicio en el reproductor de música").clicked() {
-                crate::media::restart();
-            }
-            if ui.button(icons::label(icons::PLAY_PAUSE, "Play / Pausa")).on_hover_text("Reproducir o pausar el reproductor de música").clicked() {
-                crate::media::play_pause();
+            self.audio_menu(ui);
+            // A song with a track of its own has its bar below instead of the buttons of the computer's player.
+            if !self.backing.has_track() {
+                if ui.button(icons::label(icons::RESTART, "Inicio")).on_hover_text("Volver al inicio en el reproductor de música").clicked() {
+                    crate::media::restart();
+                }
+                if ui.button(icons::label(icons::PLAY_PAUSE, "Play / Pausa")).on_hover_text("Reproducir o pausar el reproductor de música").clicked() {
+                    crate::media::play_pause();
+                }
             }
             if ui.checkbox(&mut self.settings.pin_chord_diagrams, "Diagramas").on_hover_text("Los acordes de la canción, dibujados al costado").changed() {
                 changed_settings = true;
@@ -956,7 +969,6 @@ impl App {
             if ui.button("−").on_hover_text("Bajar un semitono").clicked() {
                 transpose = -1;
             }
-            let semitones = open.transposition;
             ui.label(if semitones == 0 { "Tono original".to_string() } else { format!("{semitones:+}") });
             if ui.button("+").on_hover_text("Subir un semitono").clicked() {
                 transpose = 1;
@@ -974,7 +986,7 @@ impl App {
                 changed_settings = true;
             }
             ui.separator();
-            let scroll_label = if open.is_auto_scrolling { icons::label(icons::STOP, "Detener") } else { icons::label(icons::PLAY, "Autoscroll") };
+            let scroll_label = if is_auto_scrolling { icons::label(icons::STOP, "Detener") } else { icons::label(icons::PLAY, "Autoscroll") };
             if ui.button(scroll_label).on_hover_text("Espacio").clicked() {
                 toggle_scroll = true;
             }
@@ -1108,6 +1120,7 @@ impl App {
                 changed |= ui.radio_value(&mut self.settings.instrument, Instrument::Ukulele, "Ukelele").changed();
             });
             ui.end_row();
+            changed |= self.audio_folder_setting(ui);
             ui.label("Diagramas de acordes");
             changed |= ui.checkbox(&mut self.settings.pin_chord_diagrams, "Fijarlos junto a la canción").changed();
             ui.end_row();
@@ -1195,6 +1208,7 @@ impl App {
 impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.tab_editor.leave();
+        self.backing.set_current(None);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -1226,6 +1240,8 @@ impl eframe::App for App {
                 ui.ctx().request_repaint_after(Duration::from_millis(60));
             }
         }
+        self.follow_backing_track();
+        self.backing.show_bar(ui);
         if self.screen == Screen::Song && self.settings.pin_chord_diagrams {
             if let Some(open) = &self.open {
                 let colors = SongColors::of(self.settings.is_dark);

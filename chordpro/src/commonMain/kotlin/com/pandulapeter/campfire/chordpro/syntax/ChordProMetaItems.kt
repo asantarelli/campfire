@@ -30,6 +30,9 @@ internal object ChordProMetaItems {
 
     /** The `{meta}` key a link about the song is written under, one directive per link. */
     const val LINK_NAME = "link"
+
+    /** The `{meta}` key the name of the song's audio file is written under, see `ChordProAudio`. */
+    const val AUDIO_NAME = "audio"
     internal const val LANGUAGE_SHORT_NAME = "lang"
 
     /**
@@ -173,6 +176,8 @@ internal object ChordProMetaItems {
     }
 
     /** True for a `{meta}` directive whose key names a link, whatever its value then turns out to be worth. */
+    fun isAudioMeta(directive: Directive) = metaKey(directive)?.equals(AUDIO_NAME, ignoreCase = true) == true
+
     fun isLinkMeta(directive: Directive) = metaKey(directive)?.equals(LINK_NAME, ignoreCase = true) == true
 
     /** The key of a `{meta}` directive, the first word of its value, or null for every other directive. */

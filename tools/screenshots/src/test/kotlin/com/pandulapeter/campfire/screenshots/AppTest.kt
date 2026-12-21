@@ -75,6 +75,8 @@ internal data class TestAppearance(
  * covers are switched off unless [isCoverArtEnabled], and nothing else reaches outside unless a test opens a song
  * details lookup. The current version's What's new counts as seen.
  *
+ * [audioFolder] is the folder of audio files the preferences name, none by default.
+ *
  * With [isFirstRun] the data directory starts empty instead, as a fresh install's does: no preferences, so the
  * onboarding opens and the demo library is planted, and the language is the system's, which the test pins to English.
  */
@@ -88,6 +90,7 @@ internal fun runAppTest(
     appearance: TestAppearance = TestAppearance(),
     isCoverArtEnabled: Boolean = false,
     isFirstRun: Boolean = false,
+    audioFolder: File? = null,
     onFileSaved: ((ExportedFile) -> Unit)? = null,
     test: suspend AppTestScope.() -> Unit,
 ) {
@@ -105,7 +108,7 @@ internal fun runAppTest(
             filePicker = TestFilePicker(pickedFiles, onFileSaved),
             appearance = appearance,
             writeData = { dataDirectory ->
-                if (!isFirstRun) writeLibrary(dataDirectory, songs, setlists, fontScale, appearance, isCoverArtEnabled)
+                if (!isFirstRun) writeLibrary(dataDirectory, songs, setlists, fontScale, appearance, isCoverArtEnabled, audioFolder)
             },
             test = test,
         )
@@ -224,6 +227,7 @@ private fun writeLibrary(
     fontScale: Float,
     appearance: TestAppearance,
     isCoverArtEnabled: Boolean,
+    audioFolder: File?,
 ) {
     val songsFolder = File(dataDirectory, "library/songs").apply { mkdirs() }
     listOf(HOUSE_OF_THE_RISING_SUN, HOME_ON_THE_RANGE).forEach { File(songsFolder, it).writeText(demoSongText(it)) }
@@ -234,6 +238,7 @@ private fun writeLibrary(
         put("language", appearance.language.id)
         put("uiMode", if (appearance.isDark) UserPreferences.UiMode.DARK.id else UserPreferences.UiMode.LIGHT.id)
         put("isCoverArtEnabled", isCoverArtEnabled)
+        audioFolder?.let { put("audioFolder", it.absolutePath) }
         put("fontScale", fontScale)
         putJsonArray("seenWhatsNewVersions") { add(JsonPrimitive(System.getProperty("campfire.screenshots.versionName"))) }
     }

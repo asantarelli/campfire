@@ -88,6 +88,7 @@ internal data class UserPreferencesDocument(
     val seenWhatsNewVersions: Set<String> = emptySet(),
     val isOnboardingPending: Boolean = false,
     val demoLibraryContentHashes: Map<String, String> = emptyMap(),
+    val audioFolder: String = "",
     val musicSearchService: String = "",
     val songColumns: Int = 0,
     val pinnedChordsPosition: String = "",

@@ -57,6 +57,8 @@ import com.pandulapeter.campfire.presentation.ui.dialogs.DialogType
 import com.pandulapeter.campfire.presentation.ui.dialogs.SongEditTarget
 import com.pandulapeter.campfire.presentation.ui.metronome.SongTiming
 import com.pandulapeter.campfire.presentation.ui.CampfireViewModel
+import com.pandulapeter.campfire.presentation.ui.backingTrack.BackingTrackBar
+import com.pandulapeter.campfire.presentation.ui.backingTrack.rememberBackingTrack
 import com.pandulapeter.campfire.presentation.ui.components.SHORT_WINDOW_HEIGHT
 import com.pandulapeter.campfire.presentation.ui.navigation.CampfireDestination
 import kotlinx.coroutines.CoroutineScope
@@ -155,6 +157,7 @@ internal fun SongDetailsScreen(
     val areSetlistsEnabled = userPreferences?.areSetlistsEnabled != false
     val isCoverArtEnabled = userPreferences?.isCoverArtEnabled == true
     val currentSongText = currentSong?.let { songTexts[it.fileName] }
+    val backingTrack = rememberBackingTrack(folder = userPreferences?.audioFolder.orEmpty(), song = currentSong)
     // The sheet of what the song is, opened from the app bar's title. Performance mode edits nothing, so there it is only
     // offered where it has something in it, and it is read from the song's text, so nowhere before that is at hand.
     // Outside performance mode it is offered wherever the text is, so nothing of the text needs to be read for it.
@@ -271,7 +274,7 @@ internal fun SongDetailsScreen(
         )
         // The paging bar sits below the pager and covers the bottom inset for it, so the pages only keep the
         // padding that is still theirs to apply.
-        val pageContentPadding = if (hasPagerControls) {
+        val pageContentPadding = if (hasPagerControls || backingTrack != null) {
             PaddingValues(
                 start = contentPadding.calculateStartPadding(layoutDirection),
                 end = contentPadding.calculateEndPadding(layoutDirection),
@@ -296,6 +299,7 @@ internal fun SongDetailsScreen(
             isTunerEnabled = isTunerEnabled,
             isTunerSheetShown = visibleDialog is DialogType.Tuner,
             isMetronomePanelShown = isMetronomePanelShown,
+            hasBackingTrack = backingTrack != null,
             isBeatFlashEnabled = metronomeSettings.isVisualBeatEnabled,
             canPage = canPage,
             settledWidth = settledWidth,
@@ -316,6 +320,7 @@ internal fun SongDetailsScreen(
                 currentPageStepper = stepper
             },
         )
+        BackingTrackBar(match = backingTrack, contentPadding = contentPadding, isAboveOtherBar = hasPagerControls)
         if (hasPagerControls) {
             SongPagerControls(
                 setlistTitle = setlistTitle,
